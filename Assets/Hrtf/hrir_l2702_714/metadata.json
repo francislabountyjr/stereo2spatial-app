@@ -1,0 +1,26 @@
+{
+  "asset_kind": "stereo2spatial_hrtf_bank",
+  "asset_id": "hrir_l2702_714",
+  "asset_version": "1",
+  "source_sofa_name": "HRIR_L2702.sofa",
+  "sample_rate": 48000,
+  "channel_layout": "7.1.4",
+  "channel_order": [
+    "FL",
+    "FR",
+    "FC",
+    "LFE",
+    "BL",
+    "BR",
+    "SL",
+    "SR",
+    "TFL",
+    "TFR",
+    "TBL",
+    "TBR"
+  ],
+  "wave_extensible_mask": 185919,
+  "filter_length": 128,
+  "normalize_peak_default": true,
+  "tensor_filename": "hrtf_bank.safetensors"
+}

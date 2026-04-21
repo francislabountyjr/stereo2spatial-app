@@ -1,0 +1,39 @@
+{
+  "policy_kind": "approved_huggingface_bundle",
+  "schema_version": 1,
+  "repo_id": "francislabounty/stereo2spatial-v1",
+  "requested_revision": "fe6683ab883474fabd38e83cbbdd6f72fbf5c903",
+  "resolved_revision": "fe6683ab883474fabd38e83cbbdd6f72fbf5c903",
+  "files": [
+    {
+      "relative_path": ".gitattributes",
+      "sha256": "3b6300daf8b8718a49de01999b869da4f38d6bbc7cc7202c1ef2a65a79398d7b",
+      "size_bytes": 1578
+    },
+    {
+      "relative_path": "README.md",
+      "sha256": "5f8096a385603eef12ace3c82656d4c0b77bf0b5cf31b27f7bfcaec78ccc87bb",
+      "size_bytes": 3236
+    },
+    {
+      "relative_path": "config.json",
+      "sha256": "47acf06d7e8be6d7f771693cd861c8fca21fa33b01b31a3c3332fb1566a7ea32",
+      "size_bytes": 592
+    },
+    {
+      "relative_path": "model.safetensors",
+      "sha256": "2bed64c792059092186c07fc82c3753e22e7f17624cb013a7a80d2b15c9b6ad2",
+      "size_bytes": 1451011544
+    },
+    {
+      "relative_path": "vae/ear_vae_v2.json",
+      "sha256": "7797e3d5e7560487690987a0a52e3b2c715ba44dad6caca61ff8d920b93b8ba8",
+      "size_bytes": 666
+    },
+    {
+      "relative_path": "vae/ear_vae_v2_48k.pyt",
+      "sha256": "cc53f3f043aaae01307ffe1439b3a1c9d9e019652e6c13e089cd18d6037c2d3f",
+      "size_bytes": 673753246
+    }
+  ]
+}
