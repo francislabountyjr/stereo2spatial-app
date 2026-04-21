@@ -1,0 +1,41 @@
+{
+  "name": "Stereo2Spatial Windows GPU runtime",
+  "version": "2.10.0+cu130",
+  "libtorch": {
+    "root": ".deps/windows/libtorch-2.10.0-cu130/libtorch",
+    "extract_root": ".deps/windows/libtorch-2.10.0-cu130",
+    "required_paths": [
+      "include/torch/csrc/api/include/torch/torch.h",
+      "include/torch/csrc/api/include/torch/cuda.h",
+      "lib/torch.lib",
+      "lib/torch_cpu.lib",
+      "lib/torch_cuda.lib",
+      "lib/c10.lib",
+      "lib/c10_cuda.lib",
+      "lib/caffe2_nvrtc.lib",
+      "lib/torch_cuda.dll",
+      "lib/cudart64_13.dll",
+      "lib/cudnn64_9.dll"
+    ]
+  },
+  "artifacts": [
+    {
+      "name": "libtorch",
+      "url": "https://download.pytorch.org/libtorch/cu130/libtorch-win-shared-with-deps-2.10.0%2Bcu130.zip",
+      "sha256": "6B7C7A2301556764F1681E764993490B42BDA2624ECB1E1F464E0507AD4A21F2",
+      "target": ".deps/windows/downloads/libtorch-win-shared-with-deps-2.10.0+cu130.zip"
+    },
+    {
+      "name": "cuda-eula",
+      "url": "https://docs.nvidia.com/cuda/pdf/EULA.pdf",
+      "sha256": "5FD9AD333F81863750BAC9D471EC48303E36FCD26A493341F02A1AD5561A1B8C",
+      "target": "ThirdParty/Notices/NvidiaCuda/CUDA-EULA.pdf"
+    },
+    {
+      "name": "cudnn-sla",
+      "url": "https://docs.nvidia.com/deeplearning/cudnn/archives/cudnn-895/pdf/cuDNN-SLA.pdf",
+      "sha256": "0338DD84170D58850AD36DAFDC9B0E36EE95C2F18087FCD9212068C2C6576776",
+      "target": "ThirdParty/Notices/NvidiaCudnn/cuDNN-SLA.pdf"
+    }
+  ]
+}
