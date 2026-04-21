@@ -1,0 +1,17 @@
+import "Shell/Catalog/Models/LibraryQueueItem.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellQueueSectionHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellQueueSectionHost();
+        Boolean HasLibraryQueue{ get; };
+        Boolean IsLibraryQueueEmpty{ get; };
+        Windows.Foundation.Collections.IObservableVector<LibraryQueueItem> LibraryQueue{ get; };
+        void OnPrioritizeQueueJobClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnCancelQueueJobClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnRetryQueueJobClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnRemoveQueueJobClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+    }
+}

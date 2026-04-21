@@ -1,0 +1,88 @@
+<UserControl
+    x:Class="Stereo2Spatial.ShellLibraryRootsPaneView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:local="using:Stereo2Spatial"
+    Foreground="{ThemeResource AppThemeTextStrongBrush}"
+    mc:Ignorable="d">
+    <Grid RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Style="{StaticResource ShellSectionCardStyle}" Padding="18">
+            <Grid RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock FontSize="18" FontWeight="SemiBold" Text="Folders" />
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
+                    <Button Click="{x:Bind Host.OnAddLibraryFolderClick}" Content="Add library folder" />
+                    <Button
+                        x:Name="CancelLibraryImportButton"
+                        Click="{x:Bind Host.OnCancelImportLibraryRootClick}"
+                        Content="Cancel import"
+                        x:Load="{x:Bind Host.CanCancelLibraryImport, Mode=OneWay}" />
+                    <Button Click="{x:Bind Host.OnRescanLibraryClick}" Content="Rescan roots" />
+                    <Button
+                        x:Name="CancelLibraryRescanButton"
+                        Click="{x:Bind Host.OnCancelRescanLibraryClick}"
+                        Content="Cancel refresh"
+                        x:Load="{x:Bind Host.CanCancelLibraryRescan, Mode=OneWay}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border
+            x:Name="LibraryRootsEmptyState"
+            Grid.Row="1"
+            Padding="18"
+            Style="{StaticResource ShellQuietCardStyle}"
+            x:Load="{x:Bind Host.IsLibraryRootsEmpty, Mode=OneWay}">
+            <TextBlock
+                Opacity="0.78"
+                Text="No library roots are configured yet."
+                TextWrapping="WrapWholeWords" />
+        </Border>
+        <controls:ListView
+            x:Name="LibraryRootsListView"
+            Grid.Row="1"
+            HorizontalContentAlignment="Stretch"
+            ItemsSource="{x:Bind Host.LibraryRoots, Mode=OneWay}"
+            SelectionMode="None"
+            Style="{StaticResource ShellListViewStyle}"
+            x:Load="{x:Bind Host.HasLibraryRoots, Mode=OneWay}">
+            <controls:ListView.ItemTemplate>
+                <DataTemplate x:DataType="local:LibraryRootItem">
+                    <Grid Padding="6" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid RowSpacing="4">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock FontWeight="SemiBold" Text="{x:Bind Title, Mode=OneTime}" />
+                            <TextBlock Grid.Row="1" Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.78" Text="{x:Bind Summary, Mode=OneTime}" TextWrapping="WrapWholeWords" />
+                            <TextBlock Grid.Row="2" Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.7" Text="{x:Bind PathText, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                        <Button
+                            Grid.Column="1"
+                            automation:AutomationProperties.AutomationId="RemoveLibraryRootButton"
+                            VerticalAlignment="Top"
+                            Click="OnRemoveLibraryRootClick"
+                            Content="Remove" />
+                    </Grid>
+                </DataTemplate>
+            </controls:ListView.ItemTemplate>
+        </controls:ListView>
+    </Grid>
+</UserControl>

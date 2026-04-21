@@ -1,0 +1,13 @@
+import "Shell/Activity/ShellHistorySectionHost.idl";
+import "Shell/Activity/ShellQueueSectionHost.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellActivitySurfaceHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellActivitySurfaceHost();
+        ShellHistorySectionHost HistorySectionHost{ get; };
+        ShellQueueSectionHost QueueSectionHost{ get; };
+    }
+}

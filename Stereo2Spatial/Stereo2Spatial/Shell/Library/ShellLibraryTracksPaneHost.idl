@@ -1,0 +1,32 @@
+import "Shell/Catalog/Models/LibraryTrackItem.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellLibraryTracksPaneHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellLibraryTracksPaneHost();
+        String LibraryQueueDefaultsSummary{ get; };
+        String LibrarySelectionSummary{ get; };
+        Boolean HasLibraryTracks{ get; };
+        Boolean IsLibraryEmpty{ get; };
+        Boolean CanClearLibraryTrackSelection{ get; };
+        Boolean CanQueueSelectedLibraryTracks{ get; };
+        Boolean CanDeleteSelectedSpatialArtifacts{ get; };
+        Boolean CanDeleteSelectedBinauralArtifacts{ get; };
+        Windows.Foundation.Collections.IObservableVector<LibraryTrackItem> LibraryTracks{ get; };
+        void OnLibraryTrackListViewLoaded(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnLibraryTrackListViewUnloaded(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnLibraryTrackSelectionChanged(Object sender, Microsoft.UI.Xaml.Controls.SelectionChangedEventArgs args);
+        void OnPlayLibraryTrackSourceClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnPlayLibraryTrackSpatialClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnPlayLibraryTrackBinauralClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnPlayLibraryTrackComparisonClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnQueueLibraryTrackClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnSelectAllLibraryTracksClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnClearLibraryTrackSelectionClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnQueueSelectedLibraryTracksClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnDeleteSelectedSpatialArtifactsClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnDeleteSelectedBinauralArtifactsClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+    }
+}

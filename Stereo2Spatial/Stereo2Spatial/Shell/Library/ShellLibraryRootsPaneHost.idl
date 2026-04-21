@@ -1,0 +1,20 @@
+import "Shell/Catalog/Models/LibraryRootItem.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellLibraryRootsPaneHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellLibraryRootsPaneHost();
+        Windows.Foundation.Collections.IObservableVector<LibraryRootItem> LibraryRoots{ get; };
+        Boolean HasLibraryRoots{ get; };
+        Boolean IsLibraryRootsEmpty{ get; };
+        Boolean CanCancelLibraryImport{ get; };
+        Boolean CanCancelLibraryRescan{ get; };
+        void OnAddLibraryFolderClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnCancelImportLibraryRootClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnRescanLibraryClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnCancelRescanLibraryClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnRemoveLibraryRootClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+    }
+}

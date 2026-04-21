@@ -1,0 +1,15 @@
+import "Shell/Catalog/Models/HistoryJobItem.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellHistorySectionHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellHistorySectionHost();
+        Boolean HasHistoryJobs{ get; };
+        Boolean IsHistoryEmpty{ get; };
+        Windows.Foundation.Collections.IObservableVector<HistoryJobItem> HistoryJobs{ get; };
+        void OnRemoveHistoryJobClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnClearHistoryClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+    }
+}

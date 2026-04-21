@@ -1,0 +1,15 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass LibraryRootItem
+    {
+        LibraryRootItem(
+            String title,
+            String summary,
+            String pathText);
+
+        String Title{ get; };
+        String Summary{ get; };
+        String PathText{ get; };
+    }
+}

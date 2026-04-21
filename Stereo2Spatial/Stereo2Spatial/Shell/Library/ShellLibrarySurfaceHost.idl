@@ -1,0 +1,15 @@
+import "Shell/Library/ShellLibraryRootsPaneHost.idl";
+import "Shell/Library/ShellLibrarySelectionCardHost.idl";
+import "Shell/Library/ShellLibraryTracksPaneHost.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellLibrarySurfaceHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellLibrarySurfaceHost();
+        ShellLibraryRootsPaneHost LibraryRootsPaneHost{ get; };
+        ShellLibrarySelectionCardHost LibrarySelectionCardHost{ get; };
+        ShellLibraryTracksPaneHost LibraryTracksPaneHost{ get; };
+    }
+}

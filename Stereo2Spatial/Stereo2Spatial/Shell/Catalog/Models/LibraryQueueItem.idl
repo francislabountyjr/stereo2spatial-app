@@ -1,0 +1,27 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass LibraryQueueItem : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        LibraryQueueItem(
+            Int64 queueJobId,
+            String title,
+            String summary,
+            String status,
+            String pathText,
+            Boolean canPrioritize,
+            Boolean canCancel,
+            Boolean canRetry,
+            Boolean canRemove);
+
+        Int64 QueueJobId{ get; };
+        String Title{ get; };
+        String Summary{ get; set; };
+        String Status{ get; set; };
+        String PathText{ get; };
+        Boolean CanPrioritize{ get; set; };
+        Boolean CanCancel{ get; set; };
+        Boolean CanRetry{ get; set; };
+        Boolean CanRemove{ get; set; };
+    }
+}

@@ -1,0 +1,13 @@
+import "Shell/Library/ShellLibrarySelectionCardHost.idl";
+
+namespace Stereo2Spatial
+{
+    runtimeclass ShellLibrarySelectionCardHost;
+
+    [default_interface]
+    runtimeclass ShellLibrarySelectionCardView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellLibrarySelectionCardView();
+        ShellLibrarySelectionCardHost Host{ get; set; };
+    }
+}

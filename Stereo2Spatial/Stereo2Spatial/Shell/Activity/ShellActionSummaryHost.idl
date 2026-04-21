@@ -1,0 +1,10 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellActionSummaryHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellActionSummaryHost();
+        String LastActionSummary{ get; };
+        Boolean HasActionSummary{ get; };
+    }
+}

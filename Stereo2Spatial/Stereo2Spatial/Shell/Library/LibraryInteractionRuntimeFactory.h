@@ -1,0 +1,35 @@
+#pragma once
+
+#include "Shell/Library/LibraryInteractionHandlers.h"
+
+namespace Stereo2Spatial
+{
+struct ShellLibraryInteractionRuntimeServices
+{
+    std::function<bool()> hasLibraryTracks;
+    std::function<bool()> librarySearchActive;
+    std::function<size_t()> latestLibraryTrackTotalCount;
+    std::function<size_t()> totalProjectedLibraryTrackCount;
+    std::function<winrt::Windows::Foundation::IAsyncAction(uint32_t desiredCount)> ensureLibraryTracksLoadedAsync;
+    std::function<void(uint32_t desiredCount)> ensureLibraryTrackVisibleCount;
+    std::function<ShellLibraryTrackBulkSelectionResult()> selectAllVisibleLibraryTracks;
+    std::function<void()> clearLibraryTrackSelection;
+    std::function<void(int64_t trackId)> queueLibraryTrackGeneration;
+    std::function<void(std::wstring rootPath, std::wstring displayName)> removeLibraryRoot;
+    std::function<void()> queueSelectedLibraryTracks;
+    std::function<void(bool deleteSpatialArtifacts, bool deleteBinauralArtifacts)> deleteSelectedLibraryArtifacts;
+    std::function<void(int64_t queueJobId, ShellLibraryQueueMutationAction action)> modifyLibraryQueueJob;
+    std::function<void(int64_t historyJobId, std::wstring title)> removeHistoryJob;
+    std::function<void()> clearHistory;
+    std::function<void(winrt::hstring const& summary)> updateActionSummary;
+    std::function<void(
+        std::exception_ptr const& error,
+        std::wstring_view diagnosticsEventName,
+        std::wstring_view diagnosticsMessage,
+        std::wstring_view userSummary)>
+        reportUnexpectedAsyncFailure;
+};
+
+ShellLibraryInteractionContext BuildShellLibraryInteractionContext(
+    ShellLibraryInteractionRuntimeServices const& services);
+} // namespace Stereo2Spatial

@@ -1,0 +1,44 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass LibraryTrackItem : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        LibraryTrackItem(
+            Int64 trackId,
+            String title,
+            String browseSummary,
+            String summary,
+            String status,
+            String badgeText,
+            String pathText,
+            String spatialPath,
+            String binauralPath,
+            String queueActionLabel,
+            String artist,
+            String albumTitle,
+            Boolean hasSpatial,
+            Boolean hasBinaural,
+            Boolean canQueueGeneration);
+
+        Int64 TrackId{ get; };
+        String TrackToken{ get; };
+        String Title{ get; };
+        String BrowseSummary{ get; };
+        String Summary{ get; set; };
+        String Status{ get; set; };
+        String BadgeText{ get; set; };
+        String PathText{ get; };
+        String SpatialPath{ get; set; };
+        String BinauralPath{ get; set; };
+        String QueueActionLabel{ get; set; };
+        String Artist{ get; };
+        String AlbumTitle{ get; };
+        Boolean CanPlaySource{ get; };
+        Boolean CanPlaySpatial{ get; };
+        Boolean CanPlayBinaural{ get; };
+        Boolean CanPlayComparison{ get; };
+        Boolean HasSpatial{ get; set; };
+        Boolean HasBinaural{ get; set; };
+        Boolean CanQueueGeneration{ get; set; };
+    }
+}

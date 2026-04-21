@@ -1,0 +1,107 @@
+<UserControl
+    x:Class="Stereo2Spatial.ShellQueueSectionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:local="using:Stereo2Spatial"
+    Foreground="{ThemeResource AppThemeTextStrongBrush}"
+    mc:Ignorable="d">
+    <Grid>
+        <Border
+            x:Name="LibraryQueueEmptyState"
+            automation:AutomationProperties.AutomationId="LibraryQueueEmptyState"
+            Padding="18"
+            Style="{StaticResource ShellQuietCardStyle}"
+            x:Load="{x:Bind Host.IsLibraryQueueEmpty, Mode=OneWay}">
+            <TextBlock
+                Opacity="0.78"
+                Text="No queued library jobs exist yet."
+                TextWrapping="WrapWholeWords" />
+        </Border>
+        <controls:ListView
+            x:Name="LibraryQueueListView"
+            automation:AutomationProperties.AutomationId="LibraryQueueListView"
+            HorizontalContentAlignment="Stretch"
+            ItemsSource="{x:Bind Host.LibraryQueue, Mode=OneWay}"
+            Loaded="OnLibraryQueueListViewLoaded"
+            SelectionMode="None"
+            Style="{StaticResource ShellListViewStyle}"
+            x:Load="{x:Bind Host.HasLibraryQueue, Mode=OneWay}">
+            <controls:ListView.ItemTemplate>
+                <DataTemplate x:DataType="local:LibraryQueueItem">
+                    <Grid Padding="6" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid RowSpacing="4">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock FontWeight="SemiBold" Text="{x:Bind Title, Mode=OneTime}" />
+                            <TextBlock Grid.Row="1" Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.78" Text="{x:Bind Summary, Mode=OneWay}" TextWrapping="WrapWholeWords" />
+                            <TextBlock Grid.Row="2" Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.7" Text="{x:Bind PathText, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                        <Grid Grid.Column="1" RowSpacing="8" HorizontalAlignment="Right">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border
+                                Grid.Row="0"
+                                Padding="10,4"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6">
+                                <TextBlock Text="{x:Bind Status, Mode=OneWay}" />
+                            </Border>
+                            <Grid Grid.Row="1" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button
+                                    x:Name="PrioritizeQueueButton"
+                                    Padding="12,4"
+                                    Click="OnPrioritizeQueueJobClick"
+                                    Content="Prioritize"
+                                    x:Load="{x:Bind CanPrioritize, Mode=OneWay}" />
+                                <Button
+                                    Grid.Column="1"
+                                    x:Name="CancelQueueButton"
+                                    Padding="12,4"
+                                    Click="OnCancelQueueJobClick"
+                                    Content="Cancel"
+                                    x:Load="{x:Bind CanCancel, Mode=OneWay}" />
+                                <Button
+                                    Grid.Column="2"
+                                    x:Name="RetryQueueButton"
+                                    Padding="12,4"
+                                    Click="OnRetryQueueJobClick"
+                                    Content="Retry"
+                                    x:Load="{x:Bind CanRetry, Mode=OneWay}" />
+                                <Button
+                                    Grid.Column="3"
+                                    x:Name="RemoveQueueButton"
+                                    Padding="12,4"
+                                    Click="OnRemoveQueueJobClick"
+                                    Content="Remove"
+                                    x:Load="{x:Bind CanRemove, Mode=OneWay}" />
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </DataTemplate>
+            </controls:ListView.ItemTemplate>
+        </controls:ListView>
+    </Grid>
+</UserControl>

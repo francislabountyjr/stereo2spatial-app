@@ -1,0 +1,19 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ModelInventoryItem : Windows.Foundation.IStringable
+    {
+        ModelInventoryItem(
+            String title,
+            String summary,
+            String status,
+            String pathText,
+            String contractSummary);
+
+        String Title{ get; };
+        String Summary{ get; };
+        String Status{ get; };
+        String PathText{ get; };
+        String ContractSummary{ get; };
+    }
+}

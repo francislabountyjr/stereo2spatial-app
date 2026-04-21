@@ -1,0 +1,23 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass HistoryJobItem
+    {
+        HistoryJobItem(
+            Int64 historyJobId,
+            String title,
+            String summary,
+            String status,
+            String pathText,
+            String artifactSummary,
+            String inferenceSummary);
+
+        Int64 HistoryJobId{ get; };
+        String Title{ get; };
+        String Summary{ get; };
+        String Status{ get; };
+        String PathText{ get; };
+        String ArtifactSummary{ get; };
+        String InferenceSummary{ get; };
+    }
+}

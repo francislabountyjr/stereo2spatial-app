@@ -1,0 +1,13 @@
+import "Shell/Library/ShellLibraryRootsPaneHost.idl";
+
+namespace Stereo2Spatial
+{
+    runtimeclass ShellLibraryRootsPaneHost;
+
+    [default_interface]
+    runtimeclass ShellLibraryRootsPaneView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellLibraryRootsPaneView();
+        ShellLibraryRootsPaneHost Host{ get; set; };
+    }
+}

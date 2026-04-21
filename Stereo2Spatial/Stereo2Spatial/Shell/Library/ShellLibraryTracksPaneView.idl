@@ -1,0 +1,13 @@
+import "Shell/Library/ShellLibraryTracksPaneHost.idl";
+
+namespace Stereo2Spatial
+{
+    runtimeclass ShellLibraryTracksPaneHost;
+
+    [default_interface]
+    runtimeclass ShellLibraryTracksPaneView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellLibraryTracksPaneView();
+        ShellLibraryTracksPaneHost Host{ get; set; };
+    }
+}

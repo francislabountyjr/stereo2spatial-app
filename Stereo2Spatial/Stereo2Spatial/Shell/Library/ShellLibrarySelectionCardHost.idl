@@ -1,0 +1,13 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellLibrarySelectionCardHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellLibrarySelectionCardHost();
+        String SelectedLibraryTrackTitle{ get; };
+        String SelectedLibraryTrackSummary{ get; };
+        String SelectedLibraryTrackTechnicalSummary{ get; };
+        String SelectedLibraryTrackPath{ get; };
+        String SelectedLibraryTrackBadge{ get; };
+    }
+}

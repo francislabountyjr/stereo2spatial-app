@@ -1,0 +1,13 @@
+import "Shell/Activity/ShellHistorySectionHost.idl";
+
+namespace Stereo2Spatial
+{
+    runtimeclass ShellHistorySectionHost;
+
+    [default_interface]
+    runtimeclass ShellHistorySectionView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellHistorySectionView();
+        ShellHistorySectionHost Host{ get; set; };
+    }
+}
