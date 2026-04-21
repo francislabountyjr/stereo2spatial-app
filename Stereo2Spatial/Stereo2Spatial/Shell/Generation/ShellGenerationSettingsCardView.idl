@@ -1,0 +1,13 @@
+import "Shell/Generation/ShellGenerationSettingsCardHost.idl";
+
+namespace Stereo2Spatial
+{
+    runtimeclass ShellGenerationSettingsCardHost;
+
+    [default_interface]
+    runtimeclass ShellGenerationSettingsCardView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellGenerationSettingsCardView();
+        ShellGenerationSettingsCardHost Host{ get; set; };
+    }
+}

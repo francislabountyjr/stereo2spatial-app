@@ -1,0 +1,27 @@
+import "Shell/Catalog/Models/ModelInventoryItem.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellGenerationSettingsCardHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellGenerationSettingsCardHost();
+        Windows.Foundation.Collections.IObservableVector<ModelInventoryItem> ModelInventory{ get; };
+        ModelInventoryItem SelectedModel{ get; set; };
+        Boolean HasModelInventory{ get; };
+        Boolean IsModelInventoryEmpty{ get; };
+        String SelectedModelSummary{ get; };
+        Boolean CanDownloadModelFromHuggingFace{ get; };
+        Boolean CanCancelRecommendedModelDownload{ get; };
+        Boolean CanToggleSelectedModelResidency{ get; };
+        String ModelResidencyButtonLabel{ get; };
+        String SelectedHrtfSummary{ get; };
+        String HuggingFaceModelDownloadSummary{ get; };
+        Boolean IsRecommendedModelDownloadInFlight{ get; };
+        Boolean PreferGpuEnabled{ get; set; };
+        Int32 GenerationSolverSelectionIndex{ get; set; };
+        Double GenerationSolverSteps{ get; set; };
+        Double GenerationSeed{ get; set; };
+        String LibraryQueueDefaultsSummary{ get; };
+    }
+}
