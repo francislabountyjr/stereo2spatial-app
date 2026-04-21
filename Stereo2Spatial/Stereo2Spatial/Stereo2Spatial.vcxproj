@@ -1,0 +1,1237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\build\Microsoft.Windows.SDK.BuildTools.props" Condition="Exists('..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\build\Microsoft.Windows.SDK.BuildTools.props')" />
+  <Import Project="..\packages\Microsoft.Windows.CppWinRT.2.0.250303.1\build\native\Microsoft.Windows.CppWinRT.props" Condition="Exists('..\packages\Microsoft.Windows.CppWinRT.2.0.250303.1\build\native\Microsoft.Windows.CppWinRT.props')" />
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.1.8.260317003\build\native\Microsoft.WindowsAppSDK.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.1.8.260317003\build\native\Microsoft.WindowsAppSDK.props')" />
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.WinUI.1.8.260224000\build\native\Microsoft.WindowsAppSDK.WinUI.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.WinUI.1.8.260224000\build\native\Microsoft.WindowsAppSDK.WinUI.props')" />
+  <!-- These explicit transitive references are required by Windows App SDK 1.8 in packages.config-based native projects even though the app does not author directly against them. -->
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.Widgets.1.8.251231004\build\native\Microsoft.WindowsAppSDK.Widgets.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Widgets.1.8.251231004\build\native\Microsoft.WindowsAppSDK.Widgets.props')" />
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.Runtime.1.8.260317003\build\native\Microsoft.WindowsAppSDK.Runtime.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Runtime.1.8.260317003\build\native\Microsoft.WindowsAppSDK.Runtime.props')" />
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.ML.1.8.2141\build\native\Microsoft.WindowsAppSDK.ML.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.ML.1.8.2141\build\native\Microsoft.WindowsAppSDK.ML.props')" />
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.AI.1.8.53\build\native\Microsoft.WindowsAppSDK.AI.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.AI.1.8.53\build\native\Microsoft.WindowsAppSDK.AI.props')" />
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.Foundation.1.8.260222000\build\native\Microsoft.WindowsAppSDK.Foundation.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Foundation.1.8.260222000\build\native\Microsoft.WindowsAppSDK.Foundation.props')" />
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.InteractiveExperiences.1.8.260125001\build\native\Microsoft.WindowsAppSDK.InteractiveExperiences.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.InteractiveExperiences.1.8.260125001\build\native\Microsoft.WindowsAppSDK.InteractiveExperiences.props')" />
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.DWrite.1.8.25122902\build\Microsoft.WindowsAppSDK.DWrite.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.DWrite.1.8.25122902\build\Microsoft.WindowsAppSDK.DWrite.props')" />
+  <Import Project="..\packages\Microsoft.WindowsAppSDK.Base.1.8.251216001\build\native\Microsoft.WindowsAppSDK.Base.props" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Base.1.8.251216001\build\native\Microsoft.WindowsAppSDK.Base.props')" />
+  <Import Project="..\packages\Microsoft.Windows.SDK.BuildTools.MSIX.1.7.20250829.1\build\Microsoft.Windows.SDK.BuildTools.MSIX.props" Condition="Exists('..\packages\Microsoft.Windows.SDK.BuildTools.MSIX.1.7.20250829.1\build\Microsoft.Windows.SDK.BuildTools.MSIX.props')" />
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Automation|x64">
+      <Configuration>Automation</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <CppWinRTOptimized>true</CppWinRTOptimized>
+    <CppWinRTRootNamespaceAutoMerge>true</CppWinRTRootNamespaceAutoMerge>
+    <MinimalCoreWin>true</MinimalCoreWin>
+    <ProjectGuid>{6a04f3e2-77f9-4435-8b6e-23b5e0c577b1}</ProjectGuid>
+    <ProjectName>Stereo2Spatial</ProjectName>
+    <RootNamespace>Stereo2Spatial</RootNamespace>
+    <!--
+      $(TargetName) should be same as $(RootNamespace) so that the produced binaries (.exe/.pri/etc.)
+      have a name that matches the .winmd
+    -->
+    <TargetName>$(RootNamespace)</TargetName>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <MinimumVisualStudioVersion>16.0</MinimumVisualStudioVersion>
+    <AppContainerApplication>false</AppContainerApplication>
+    <AppxPackage>true</AppxPackage>
+    <ApplicationType>Windows Store</ApplicationType>
+    <ApplicationTypeRevision>10.0</ApplicationTypeRevision>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.17763.0</WindowsTargetPlatformMinVersion>
+    <UseWinUI>true</UseWinUI>
+    <WinUISDKReferences>false</WinUISDKReferences>
+    <EnableMsixTooling>true</EnableMsixTooling>
+  </PropertyGroup>
+  <Import Project="Packaging.props" Condition="Exists('Packaging.props')" />
+  <Import Project="Packaging.Local.props" Condition="Exists('Packaging.Local.props')" />
+  <PropertyGroup>
+    <PackageIdentityChannel Condition="'$(PackageIdentityChannel)' == '' and '$(Configuration)' == 'Automation'">Automation</PackageIdentityChannel>
+    <PackageIdentityChannel Condition="'$(PackageIdentityChannel)' == ''">Dev</PackageIdentityChannel>
+    <PackageManifestPath Condition="'$(PackageManifestPath)' == '' and '$(PackageIdentityChannel)' == 'Store'">Package.Store.appxmanifest</PackageManifestPath>
+    <PackageManifestPath Condition="'$(PackageManifestPath)' == '' and '$(PackageIdentityChannel)' == 'Automation'">Package.Automation.appxmanifest</PackageManifestPath>
+    <PackageManifestPath Condition="'$(PackageManifestPath)' == ''">Package.appxmanifest</PackageManifestPath>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Automation|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &lt; '18.0'">v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <DesktopCompatible>true</DesktopCompatible>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &lt; '18.0'">v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <DesktopCompatible>true</DesktopCompatible>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &lt; '18.0'">v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <DesktopCompatible>true</DesktopCompatible>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <LinkIncremental>true</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Automation'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Automation' and '$(EnableInternalAutomation)'==''">
+    <EnableInternalAutomation>true</EnableInternalAutomation>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug' and '$(EnableInternalAutomation)'==''">
+    <EnableInternalAutomation>true</EnableInternalAutomation>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'!='Debug' and '$(Configuration)'!='Automation' and '$(EnableInternalAutomation)'==''">
+    <EnableInternalAutomation>false</EnableInternalAutomation>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)' != '' and '$(Platform)' != ''">
+    <BuildOutputConfigurationName Condition="'$(BuildOutputConfigurationName)' == '' and '$(Configuration)' == 'Release' and '$(PackageIdentityChannel)' == 'Store'">ReleaseStore</BuildOutputConfigurationName>
+    <BuildOutputConfigurationName Condition="'$(BuildOutputConfigurationName)' == ''">$(Configuration)</BuildOutputConfigurationName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' != '' and '$(Platform)' != ''">
+    <OutDir>$(ProjectDir)..\$(Platform)\$(BuildOutputConfigurationName)\</OutDir>
+    <IntDir>$(ProjectDir)..\$(Platform)\$(BuildOutputConfigurationName)\obj\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)\..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\bin\10.0.28000.0\x64\MakeAppx.exe')">
+    <WindowsSDKBuildToolsArchFolder>x64</WindowsSDKBuildToolsArchFolder>
+    <MakePriExeFullPath>$(MSBuildProjectDirectory)\..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\bin\10.0.28000.0\x64\makepri.exe</MakePriExeFullPath>
+    <MakeAppxExeFullPath>$(MSBuildProjectDirectory)\..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\bin\10.0.28000.0\x64\makeappx.exe</MakeAppxExeFullPath>
+    <SignAppxPackageExeFullPath>$(MSBuildProjectDirectory)\..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\bin\10.0.28000.0\x64\signtool.exe</SignAppxPackageExeFullPath>
+    <AppxPackagingComponentManifestPath>$(MSBuildProjectDirectory)\..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\bin\10.0.28000.0\x64\Microsoft.Windows.Build.Appx.AppxPackaging.dll.manifest</AppxPackagingComponentManifestPath>
+    <MrmSupportLibraryPath>$(MSBuildProjectDirectory)\..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\bin\10.0.28000.0\x64\MrmSupport.dll</MrmSupportLibraryPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildThisFileDirectory)..\..\</RepoRoot>
+    <VendoredLibTorchVersion>2.10.0+cu130</VendoredLibTorchVersion>
+    <VendoredLibTorchRoot>$(RepoRoot).deps\windows\libtorch-2.10.0-cu130\libtorch</VendoredLibTorchRoot>
+    <GeneratedXamlIncludeDirectories>$(ProjectDir)Generated Files\Shell\About;$(ProjectDir)Generated Files\Shell\Activity;$(ProjectDir)Generated Files\Shell\Composition;$(ProjectDir)Generated Files\Shell\Generation;$(ProjectDir)Generated Files\Shell\Library;$(ProjectDir)Generated Files\Shell\Playback;$(ProjectDir)Generated Files\Shell\Settings;$(ProjectDir)Generated Files\Shell\Theme</GeneratedXamlIncludeDirectories>
+  </PropertyGroup>
+  <Target Name="VerifyVendoredLibTorch" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(VendoredLibTorchRoot)\include\torch\csrc\api\include\torch\torch.h')" Text="Missing vendored LibTorch at $(VendoredLibTorchRoot). Run Scripts\\Windows\\FetchRuntimeDeps.ps1 first." />
+    <Error Condition="!Exists('$(VendoredLibTorchRoot)\lib\torch.lib')" Text="Vendored LibTorch is incomplete at $(VendoredLibTorchRoot). Run Scripts\\Windows\\FetchRuntimeDeps.ps1 first." />
+  </Target>
+  <Target Name="ValidatePackagingContract" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(WindowsPackageType)'!='None' and !Exists('$(MSBuildProjectDirectory)\\$(PackageManifestPath)')" Text="Package manifest '$(PackageManifestPath)' was not found. Set PackageIdentityChannel to Dev, Automation, or Store, or override PackageManifestPath explicitly." />
+    <Error Condition="'$(AppxPackageSigningEnabled)' == 'true' and '$(PackageCertificateKeyFile)' == '' and '$(PackageCertificateThumbprint)' == ''" Text="Package signing is enabled, but no PackageCertificateKeyFile or PackageCertificateThumbprint was provided." />
+  </Target>
+  <Target Name="ValidateInternalAutomationContract" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(Configuration)'!='Debug' and '$(Configuration)'!='Automation' and '$(EnableInternalAutomation)'=='true'" Text="Internal automation is only supported in Debug or Automation builds. Shipping Release builds must not set EnableInternalAutomation=true." />
+  </Target>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile>
+      <ProgramDataBaseFileName>$(IntDir)</ProgramDataBaseFileName>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <LanguageStandard Condition="'$(VisualStudioVersion)' &gt;= '18.0'">stdcpp20</LanguageStandard>
+      <LanguageStandard Condition="'$(VisualStudioVersion)' &lt; '18.0'">stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Backend;$(ProjectDir)Backend\ThirdParty;$(VendoredLibTorchRoot)\include;$(VendoredLibTorchRoot)\include\torch\csrc\api\include;%(AdditionalIncludeDirectories);$(GeneratedXamlIncludeDirectories);$(ProjectDir)Infrastructure;$(ProjectDir)App\Recovery;$(ProjectDir)App\State;$(ProjectDir)Shell\About;$(ProjectDir)Shell\Activity;$(ProjectDir)Shell\Catalog;$(ProjectDir)Shell\Catalog\Discovery;$(ProjectDir)Shell\Catalog\Models;$(ProjectDir)Shell\Composition;$(ProjectDir)Shell\Generation;$(ProjectDir)Shell\Generation\ModelBundles;$(ProjectDir)Shell\Interaction;$(ProjectDir)Shell\Infrastructure;$(ProjectDir)Shell\Library;$(ProjectDir)Shell\Maintenance;$(ProjectDir)Shell\Navigation;$(ProjectDir)Shell\Playback;$(ProjectDir)Shell\Playback\Backends;$(ProjectDir)Shell\Playback\SystemMedia;$(ProjectDir)Shell\Settings;$(ProjectDir)Shell\Startup;$(ProjectDir)Shell\Theme</AdditionalIncludeDirectories>
+      <!-- Keep this list in sync with Scripts\Windows\NativeStaticAnalysisBaseline.psd1. New suppressions require a justification there and review in RunNativeStaticAnalysis.ps1. -->
+      <DisableSpecificWarnings>4251;4275;4702;4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <AdditionalOptions>%(AdditionalOptions) /bigobj /FS /external:I "$(VendoredLibTorchRoot)\include" /external:I "$(VendoredLibTorchRoot)\include\torch\csrc\api\include"</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(VendoredLibTorchRoot)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>c10.lib;c10_cuda.lib;caffe2_nvrtc.lib;torch.lib;torch_cuda.lib;torch_cpu.lib;Mfplat.lib;Mfreadwrite.lib;Mfuuid.lib;Ole32.lib;Propsys.lib;Strmiids.lib;Mmdevapi.lib;Uuid.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions>/INCLUDE:?warp_size@cuda@at@@YAHXZ %(AdditionalOptions)</AdditionalOptions>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <PreprocessorDefinitions>_DEBUG;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Automation'">
+    <ClCompile>
+      <PreprocessorDefinitions>NDEBUG;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="('$(Configuration)'=='Debug' or '$(Configuration)'=='Automation') and '$(EnableInternalAutomation)'=='true'">
+    <ClCompile>
+      <PreprocessorDefinitions>STEREO2SPATIAL_INTERNAL_AUTOMATION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <PreprocessorDefinitions>NDEBUG;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(WindowsPackageType)'!='None'">
+    <AppxManifest Include="$(PackageManifestPath)">
+      <SubType>Designer</SubType>
+    </AppxManifest>
+  </ItemGroup>
+  <ItemGroup>
+    <Manifest Include="app.manifest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="App\AppProcessLaunch.h" />
+    <ClInclude Include="App\AppTheme.h" />
+    <ClInclude Include="App\AppLaunchWorkflow.h" />
+    <ClInclude Include="Workers\BrokeredGenerationRuntime.h" />
+    <ClInclude Include="Workers\BrokeredNativePlaybackService.h" />
+    <ClInclude Include="Workers\BrokeredNativePlaybackService.Internal.h" />
+    <ClInclude Include="App.xaml.h">
+      <DependentUpon>App.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Diagnostics\DiagnosticsService.h" />
+    <ClInclude Include="Diagnostics\DiagnosticsService.Internal.h" />
+    <ClInclude Include="Shell\Generation\ModelBundles\HuggingFaceBundleInstall.h" />
+    <ClInclude Include="Shell\Generation\ModelBundles\HuggingFaceBundleInstall.Internal.h" />
+    <ClInclude Include="Shell\Generation\ModelBundles\HuggingFaceHubClient.Transport.Internal.h" />
+    <ClInclude Include="Shell\Catalog\Models\HistoryJobItem.h" />
+    <ClInclude Include="Shell\Activity\ShellActionSummaryHost.h" />
+    <ClInclude Include="Shell\Activity\ActivityCommands.h" />
+    <ClInclude Include="Shell\About\AboutWorkflow.h" />
+    <ClInclude Include="Shell\About\ShellAboutSectionHost.h" />
+    <ClInclude Include="Shell\Activity\ShellActivitySurfaceHost.h" />
+    <ClInclude Include="Shell\Settings\ShellBehaviorSettingsCardHost.h" />
+    <ClInclude Include="Shell\Navigation\ShellChromeCommands.h" />
+    <ClInclude Include="Shell\Composition\ShellChromeSurfaceHost.h" />
+    <ClInclude Include="Shell\Settings\ShellDiagnosticsSettingsCardHost.h" />
+    <ClInclude Include="Shell\Generation\ShellGenerationSettingsCardHost.h" />
+    <ClInclude Include="Shell\Activity\HistoryListAdapter.h" />
+    <ClInclude Include="Shell\Activity\ShellHistorySectionHost.h" />
+    <ClInclude Include="Shell\Library\LibraryMaintenanceCommands.h" />
+    <ClInclude Include="Shell\Library\ShellLibrarySurfaceHost.h" />
+    <ClInclude Include="Shell\Library\ShellLibraryRootsPaneHost.h" />
+    <ClInclude Include="Shell\Library\ShellLibrarySelectionCardHost.h" />
+    <ClInclude Include="Shell\Library\ShellLibraryTracksPaneHost.h" />
+    <ClInclude Include="Shell\Playback\ShellPlaybackBarHost.h" />
+    <ClInclude Include="Shell\Playback\PlaybackCommands.h" />
+    <ClInclude Include="Shell\Infrastructure\ShellPropertyChangeNotifier.h" />
+    <ClInclude Include="Shell\Activity\ShellQueueSectionHost.h" />
+    <ClInclude Include="Shell\Composition\ShellSectionPresentationHost.h" />
+    <ClInclude Include="Shell\Settings\SettingsCommands.h" />
+    <ClInclude Include="Shell\Settings\ShellSettingsSurfaceHost.h" />
+    <ClInclude Include="Shell\Theme\ShellThemeSettingsCardHost.h" />
+    <ClInclude Include="Shell\Library\LibraryCommands.h" />
+    <ClInclude Include="Shell\Library\LibraryTracksListAdapter.h" />
+    <ClInclude Include="Shell\Navigation\ShellNavigationAdapter.h" />
+    <ClInclude Include="Shell\Composition\ShellViewSurfaceHost.h" />
+    <ClInclude Include="Shell\Generation\ModelBundles\HuggingFaceHubClient.h" />
+    <ClInclude Include="Shell\Generation\ModelBundles\HuggingFaceSnapshotContract.h" />
+    <ClInclude Include="Shell\Catalog\Models\LibraryQueueItem.h" />
+    <ClInclude Include="Shell\Catalog\Models\LibraryRootItem.h" />
+    <ClInclude Include="Data\LibraryStateDatabase.h" />
+    <ClInclude Include="Data\LibraryStateDatabase.Internal.h" />
+    <ClInclude Include="Data\LibraryStateDatabase.Roots.Internal.h" />
+    <ClInclude Include="Shell\Catalog\Models\LibraryTrackItem.h" />
+    <ClInclude Include="App\LaunchOverrides.h" />
+    <ClInclude Include="App\State\StateRootIsolation.h" />
+    <ClInclude Include="Workers\GenerationWorkerHost.h" />
+    <ClInclude Include="Data\GenerationHistoryDatabase.h" />
+    <ClInclude Include="Data\SqliteUtils.h" />
+    <ClInclude Include="Workers\GenerationWorkerProtocol.h" />
+    <ClInclude Include="Shell\Library\LibraryMaintenance.h" />
+    <ClInclude Include="Shell\Maintenance\ShellMaintenanceCommands.h" />
+    <ClInclude Include="Shell\Maintenance\ShellMaintenanceOperationState.h" />
+    <ClInclude Include="MainWindow.xaml.h">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\ModelBundles\ModelBundleValidation.h" />
+    <ClInclude Include="Shell\Catalog\Models\ModelInventoryItem.h" />
+    <ClInclude Include="Runtime\NativeGenerationRequestContract.h" />
+    <ClInclude Include="Runtime\NativeGenerationRuntime.h" />
+    <ClInclude Include="App\Recovery\InterruptedWorkloadRecovery.h" />
+    <ClInclude Include="Runtime\NativePlaybackAudioPreparation.h" />
+    <ClInclude Include="Runtime\NativePlaybackRequestContract.h" />
+    <ClInclude Include="Runtime\NativePlaybackService.h" />
+    <ClInclude Include="Runtime\NativePlaybackService.Execution.h" />
+    <ClInclude Include="Runtime\NativePlaybackService.Shared.h" />
+    <ClInclude Include="Workers\PlaybackWorkerHost.h" />
+    <ClInclude Include="Workers\PlaybackWorkerProtocol.h" />
+    <ClInclude Include="Shell\Generation\GenerationAssetCommands.h" />
+    <ClInclude Include="Shell\Generation\GenerationAssetRuntimeFactory.h" />
+    <ClInclude Include="Shell\Generation\GenerationAssets.h" />
+    <ClInclude Include="Shell\Generation\GenerationAssets.Internal.h" />
+    <ClInclude Include="Shell\Generation\GenerationAssetsDomainState.h" />
+    <ClInclude Include="Shell\Generation\GenerationAssetsReadAccess.h" />
+    <ClInclude Include="Shell\Generation\GenerationAssetViewState.h" />
+    <ClInclude Include="Shell\Infrastructure\ShellRetainedAsyncActionUtilities.h" />
+    <ClInclude Include="Shell\Settings\ShellBehaviorSettingsCardView.xaml.h">
+      <DependentUpon>ShellBehaviorSettingsCardView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Settings\ShellDiagnosticsSettingsCardView.xaml.h">
+      <DependentUpon>ShellDiagnosticsSettingsCardView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\ShellGenerationSettingsCardView.xaml.h">
+      <DependentUpon>ShellGenerationSettingsCardView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Activity\ShellHistorySectionView.xaml.h">
+      <DependentUpon>ShellHistorySectionView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibraryRootsPaneView.xaml.h">
+      <DependentUpon>ShellLibraryRootsPaneView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibrarySelectionCardView.xaml.h">
+      <DependentUpon>ShellLibrarySelectionCardView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibraryTracksPaneView.xaml.h">
+      <DependentUpon>ShellLibraryTracksPaneView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\About\ShellAboutSectionView.xaml.h">
+      <DependentUpon>ShellAboutSectionView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Activity\ShellQueueSectionView.xaml.h">
+      <DependentUpon>ShellQueueSectionView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Theme\ShellThemeSettingsCardView.xaml.h">
+      <DependentUpon>ShellThemeSettingsCardView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Catalog\CatalogDomainState.h" />
+    <ClInclude Include="Shell\Settings\DiagnosticsWorkflow.h" />
+    <ClInclude Include="Shell\Infrastructure\ShellFolderPickerWorkflow.h" />
+    <ClInclude Include="Shell\Library\LibraryInteractionHandlers.h" />
+    <ClInclude Include="Shell\Library\LibraryInteractionRuntimeFactory.h" />
+    <ClInclude Include="Shell\Library\LibraryQueueCommands.h" />
+    <ClInclude Include="Shell\Library\LibraryQueueCommands.Internal.h" />
+    <ClInclude Include="Shell\Library\LibraryQueueRuntimeFactory.h" />
+    <ClInclude Include="Shell\Activity\ShellNotificationWorkflow.h" />
+    <ClInclude Include="Shell\Library\LibraryQueueWorkflow.h" />
+    <ClInclude Include="Shell\Library\LibraryQueueWorker.h" />
+    <ClInclude Include="Shell\Settings\SettingsStore.h" />
+    <ClInclude Include="Shell\Settings\SettingsWorkflow.h" />
+    <ClInclude Include="Shell\Catalog\CatalogReadAccess.h" />
+    <ClInclude Include="Shell\Catalog\CatalogLoader.h" />
+    <ClInclude Include="Shell\Catalog\CatalogCollectionPresenter.h" />
+    <ClInclude Include="Shell\Catalog\CatalogCollectionPresenter.Internal.h" />
+    <ClInclude Include="Shell\Catalog\CatalogProjectionCommands.h" />
+    <ClInclude Include="Shell\Catalog\CatalogViewport.h" />
+    <ClInclude Include="Shell\Infrastructure\ShellConfigurationDomainState.h" />
+    <ClInclude Include="Shell\Infrastructure\ShellCollectionReconcilePlan.h" />
+    <ClInclude Include="Shell\Interaction\ShellCoreInteractionRuntimeFactory.h" />
+    <ClInclude Include="Shell\Library\LibrarySelectionCoordinator.h" />
+    <ClInclude Include="Shell\Settings\SettingsCoordinator.h" />
+    <ClInclude Include="Shell\Settings\SettingsInteractionHandlers.h" />
+    <ClInclude Include="Shell\Startup\ShellStartupCoordinator.h" />
+    <ClInclude Include="Shell\Startup\ShellStartupCommands.h" />
+    <ClInclude Include="Shell\Playback\SystemMedia\ShellSystemMediaCoordinator.h" />
+    <ClInclude Include="Shell\Playback\SystemMedia\ShellSystemMediaTransportBridge.h" />
+    <ClInclude Include="Shell\Playback\ShellPlaybackBarView.xaml.h">
+      <DependentUpon>ShellPlaybackBarView.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackCoordinator.h" />
+    <ClInclude Include="Shell\Playback\PlaybackDomainState.h" />
+    <ClInclude Include="Shell\Playback\PlaybackInteractionHandlers.h" />
+    <ClInclude Include="Shell\Playback\PlaybackPanePresenter.h" />
+    <ClInclude Include="Shell\Playback\PlaybackPresentation.h" />
+    <ClInclude Include="Shell\Playback\PlaybackReadAccess.h" />
+    <ClInclude Include="Shell\Playback\PlaybackRuntimeFactory.h" />
+    <ClInclude Include="Shell\Playback\PlaybackSeekTimerHandlers.h" />
+    <ClInclude Include="Shell\Interaction\ShellProgressInteractionHandlers.h" />
+    <ClInclude Include="Shell\Playback\PlaybackSessionCommands.h" />
+    <ClInclude Include="Shell\Interaction\ShellSelectionInteractionHandlers.h" />
+    <ClInclude Include="Shell\Playback\PlaybackWorkflow.h" />
+    <ClInclude Include="Shell\Navigation\ShellSectionInteractionHandlers.h" />
+    <ClInclude Include="Shell\Navigation\ShellSectionWorkflow.h" />
+    <ClInclude Include="Shell\Refresh\RefreshInteractionHandlers.h" />
+    <ClInclude Include="Shell\Theme\ThemeInteractionHandlers.h" />
+    <ClInclude Include="Shell\Theme\ThemeResourceApplication.h" />
+    <ClInclude Include="Shell\Theme\ThemeVisualProbe.h" />
+    <ClInclude Include="Shell\Theme\ThemeVisualProbeAdapter.h" />
+    <ClInclude Include="Shell\Composition\ShellViewLifecycleHandlers.h" />
+    <ClInclude Include="Shell\Composition\ShellViewLifecycleState.h" />
+    <ClInclude Include="Shell\Composition\ShellViewportInteractionHandlers.h" />
+    <ClInclude Include="Shell\Composition\ShellViewportUtilities.h" />
+    <ClInclude Include="Shell\Theme\ThemeWorkflow.h" />
+    <ClInclude Include="Shell\Generation\GenerationWorkflow.h" />
+    <ClInclude Include="Shell\Infrastructure\ShellSelectionRestore.h" />
+    <ClInclude Include="Shell\Refresh\RefreshCoordinator.h" />
+    <ClInclude Include="Shell\Snapshot\SnapshotRefreshCommands.h" />
+    <ClInclude Include="Shell\Snapshot\SnapshotRefreshRuntimeFactory.h" />
+    <ClInclude Include="Shell\Theme\ThemeCoordinator.h" />
+    <ClInclude Include="Shell\Snapshot\SnapshotPublicationPlan.h" />
+    <ClInclude Include="Shell\Snapshot\SnapshotPublicationCommands.h" />
+    <ClInclude Include="Shell\Snapshot\SnapshotPublicationRuntimeFactory.h" />
+    <ClInclude Include="App\AppLifecycleWorkflow.h" />
+    <ClInclude Include="Shell\Playback\Backends\WindowsMediaPlaybackService.h" />
+    <ClInclude Include="Shell\Generation\GenerationJobRunner.h" />
+    <ClInclude Include="Shell\Catalog\Discovery\ShellDataDiscovery.h" />
+    <ClInclude Include="Shell\Snapshot\SnapshotState.h" />
+    <ClInclude Include="Data\ShellStateDatabase.h" />
+    <ClInclude Include="Data\ShellStateDatabase.Internal.h" />
+    <ClInclude Include="Shell\Catalog\ShellViewProjection.h" />
+    <ClInclude Include="Shell\Catalog\ShellViewProjection.Internal.h" />
+    <ClInclude Include="Backend\Model\Stereo2SpatialPipelineContract.h" />
+    <ClInclude Include="Shell\Composition\ShellView.xaml.h">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml" />
+    <Page Include="MainWindow.xaml" />
+    <Page Include="Shell\Settings\ShellBehaviorSettingsCardView.xaml" />
+    <Page Include="Shell\Settings\ShellDiagnosticsSettingsCardView.xaml" />
+    <Page Include="Shell\Generation\ShellGenerationSettingsCardView.xaml" />
+    <Page Include="Shell\Activity\ShellHistorySectionView.xaml" />
+    <Page Include="Shell\About\ShellAboutSectionView.xaml" />
+    <Page Include="Shell\Library\ShellLibraryRootsPaneView.xaml" />
+    <Page Include="Shell\Library\ShellLibrarySelectionCardView.xaml" />
+    <Page Include="Shell\Library\ShellLibraryTracksPaneView.xaml" />
+    <Page Include="Shell\Playback\ShellPlaybackBarView.xaml" />
+    <Page Include="Shell\Activity\ShellQueueSectionView.xaml" />
+    <Page Include="Shell\Theme\ShellThemeSettingsCardView.xaml" />
+    <Page Include="Shell\Composition\ShellView.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="App\AppProcessLaunch.cpp" />
+    <ClCompile Include="App\AppTheme.cpp" />
+    <ClCompile Include="App\AppLifecycleWorkflow.cpp" />
+    <ClCompile Include="App\AppLaunchWorkflow.cpp" />
+    <ClCompile Include="Workers\BrokeredGenerationRuntime.cpp" />
+    <ClCompile Include="Workers\BrokeredNativePlaybackService.cpp" />
+    <ClCompile Include="Workers\BrokeredNativePlaybackService.Callbacks.cpp" />
+    <ClCompile Include="Workers\BrokeredNativePlaybackService.Commands.cpp" />
+    <ClCompile Include="Workers\BrokeredNativePlaybackService.Transport.cpp" />
+    <ClCompile Include="App.xaml.cpp">
+      <DependentUpon>App.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsService.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsService.Core.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsService.LocalDumps.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsService.Logging.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsService.Export.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceBundleInstall.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceBundleInstall.Helpers.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\Models\HistoryJobItem.cpp" />
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceHubClient.cpp" />
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceHubClient.Download.cpp" />
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceHubClient.Transport.cpp" />
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceSnapshotContract.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Workers\GenerationWorkerHost.cpp" />
+    <ClCompile Include="Workers\GenerationWorkerProtocol.cpp" />
+    <ClCompile Include="Shell\Catalog\Models\LibraryQueueItem.cpp" />
+    <ClCompile Include="Shell\Catalog\Models\LibraryRootItem.cpp" />
+    <ClCompile Include="Data\LibraryStateDatabase.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Execution.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Roots.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Roots.Scan.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Search.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Artifacts.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Queue.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\Models\LibraryTrackItem.cpp" />
+    <ClCompile Include="App\LaunchOverrides.cpp" />
+    <ClCompile Include="App\State\StateRootIsolation.cpp" />
+    <ClCompile Include="Shell\Library\LibraryMaintenance.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Maintenance\ShellMaintenanceCommands.cpp" />
+    <ClCompile Include="MainWindow.xaml.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\ModelBundleValidation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\Models\ModelInventoryItem.cpp" />
+    <ClCompile Include="Runtime\NativeGenerationRequestContract.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativeGenerationRuntime.cpp">
+      <!-- LibTorch 2.10 currently instantiates MSVC STL narrowing warnings through external template chains here. Keep the exception scoped to this translation unit instead of suppressing 4267 project-wide. -->
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="App\Recovery\InterruptedWorkloadRecovery.cpp" />
+    <ClCompile Include="Runtime\NativePlaybackAudioPreparation.cpp" />
+    <ClCompile Include="Runtime\NativePlaybackService.Audio.cpp" />
+    <ClCompile Include="Runtime\NativePlaybackRequestContract.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackService.Control.cpp" />
+    <ClCompile Include="Runtime\NativePlaybackService.Rendering.cpp" />
+    <ClCompile Include="Runtime\NativePlaybackService.Shared.cpp" />
+    <ClCompile Include="Runtime\NativePlaybackService.cpp" />
+    <ClCompile Include="Workers\PlaybackWorkerHost.cpp" />
+    <ClCompile Include="Workers\PlaybackWorkerProtocol.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationAssetCommands.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationAssetRuntimeFactory.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationAssets.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssets.Download.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationAssets.Local.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationAssets.ViewState.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\DiagnosticsWorkflow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Infrastructure\ShellFolderPickerWorkflow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueCommands.cpp" />
+    <ClCompile Include="Shell\Library\LibraryQueueCommands.Mutations.cpp" />
+    <ClCompile Include="Shell\Library\LibraryQueueCommands.Pump.cpp" />
+    <ClCompile Include="Shell\Library\LibraryQueueRuntimeFactory.cpp" />
+    <ClCompile Include="Shell\Library\LibraryInteractionHandlers.cpp" />
+    <ClCompile Include="Shell\Library\LibraryInteractionRuntimeFactory.cpp" />
+    <ClCompile Include="Shell\Activity\ShellNotificationWorkflow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueWorkflow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueWorker.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsStore.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsWorkflow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogLoader.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogCollectionPresenter.cpp" />
+    <ClCompile Include="Shell\Catalog\CatalogCollectionPresenter.Activity.cpp" />
+    <ClCompile Include="Shell\Catalog\CatalogCollectionPresenter.Tracks.cpp" />
+    <ClCompile Include="Shell\Catalog\CatalogProjectionCommands.cpp" />
+    <ClCompile Include="Shell\Catalog\CatalogLoaderProjection.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogViewport.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Interaction\ShellCoreInteractionRuntimeFactory.cpp" />
+    <ClCompile Include="Shell\Library\LibrarySelectionCoordinator.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsCoordinator.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsInteractionHandlers.cpp" />
+    <ClCompile Include="Shell\Startup\ShellStartupCoordinator.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Startup\ShellStartupCommands.cpp" />
+    <ClCompile Include="Shell\Playback\SystemMedia\ShellSystemMediaCoordinator.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\SystemMedia\ShellSystemMediaTransportBridge.cpp" />
+    <ClCompile Include="Shell\Playback\ShellPlaybackBarView.xaml.cpp">
+      <DependentUpon>ShellPlaybackBarView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackCoordinator.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackInteractionHandlers.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackPanePresenter.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackPresentation.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackRuntimeFactory.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackSeekTimerHandlers.cpp" />
+    <ClCompile Include="Shell\Interaction\ShellProgressInteractionHandlers.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackSessionCommands.cpp" />
+    <ClCompile Include="Shell\Interaction\ShellSelectionInteractionHandlers.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackWorkflow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Navigation\ShellSectionInteractionHandlers.cpp" />
+    <ClCompile Include="Shell\Navigation\ShellSectionWorkflow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Refresh\RefreshInteractionHandlers.cpp" />
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationRuntimeFactory.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeInteractionHandlers.cpp" />
+    <ClCompile Include="Shell\Snapshot\SnapshotRefreshRuntimeFactory.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeResourceApplication.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeVisualProbe.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeVisualProbeAdapter.cpp" />
+    <ClCompile Include="Shell\Composition\ShellViewLifecycleHandlers.cpp" />
+    <ClCompile Include="Shell\Composition\ShellViewportInteractionHandlers.cpp" />
+    <ClCompile Include="Shell\Composition\ShellViewportUtilities.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeWorkflow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationWorkflow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ActivityCommands.cpp" />
+    <ClCompile Include="Shell\About\ShellAboutSectionHost.cpp" />
+    <ClCompile Include="Shell\Activity\ShellActivitySurfaceHost.cpp" />
+    <ClCompile Include="Shell\Settings\ShellBehaviorSettingsCardHost.cpp" />
+    <ClCompile Include="Shell\Navigation\ShellChromeCommands.cpp" />
+    <ClCompile Include="Shell\Composition\ShellChromeSurfaceHost.cpp" />
+    <ClCompile Include="Shell\Settings\ShellBehaviorSettingsCardView.xaml.cpp">
+      <DependentUpon>ShellBehaviorSettingsCardView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\ShellDiagnosticsSettingsCardHost.cpp" />
+    <ClCompile Include="Shell\Settings\ShellDiagnosticsSettingsCardView.xaml.cpp">
+      <DependentUpon>ShellDiagnosticsSettingsCardView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardView.xaml.cpp">
+      <DependentUpon>ShellGenerationSettingsCardView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellHistorySectionHost.cpp" />
+    <ClCompile Include="Shell\Activity\ShellHistorySectionHost.Actions.cpp" />
+    <ClCompile Include="Shell\Activity\ShellHistorySectionHost.Presentation.cpp" />
+    <ClCompile Include="Shell\Activity\HistoryListAdapter.cpp" />
+    <ClCompile Include="Shell\Activity\ShellHistorySectionView.xaml.cpp">
+      <DependentUpon>ShellHistorySectionView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryMaintenanceCommands.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibrarySurfaceHost.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibraryRootsPaneHost.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibraryRootsPaneHost.Actions.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibraryRootsPaneHost.Presentation.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibraryRootsPaneView.xaml.cpp">
+      <DependentUpon>ShellLibraryRootsPaneView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibrarySelectionCardHost.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibrarySelectionCardView.xaml.cpp">
+      <DependentUpon>ShellLibrarySelectionCardView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneHost.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneHost.Actions.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneHost.Presentation.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneHost.Selection.cpp" />
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneView.xaml.cpp">
+      <DependentUpon>ShellLibraryTracksPaneView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\About\ShellAboutSectionView.xaml.cpp">
+      <DependentUpon>ShellAboutSectionView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellQueueSectionHost.cpp" />
+    <ClCompile Include="Shell\Activity\ShellQueueSectionHost.Actions.cpp" />
+    <ClCompile Include="Shell\Activity\ShellQueueSectionHost.Presentation.cpp" />
+    <ClCompile Include="Shell\Activity\ShellQueueSectionView.xaml.cpp">
+      <DependentUpon>ShellQueueSectionView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ShellThemeSettingsCardView.xaml.cpp">
+      <DependentUpon>ShellThemeSettingsCardView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellActionSummaryHost.cpp" />
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.cpp" />
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.Assets.cpp" />
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.Assets.Actions.cpp" />
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.Defaults.cpp" />
+    <ClCompile Include="Shell\Playback\ShellPlaybackBarHost.cpp" />
+    <ClCompile Include="Shell\Playback\ShellPlaybackBarHost.Actions.cpp" />
+    <ClCompile Include="Shell\Playback\ShellPlaybackBarHost.Presentation.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackCommands.cpp" />
+    <ClCompile Include="Shell\Composition\ShellSectionPresentationHost.cpp" />
+    <ClCompile Include="Shell\Settings\SettingsCommands.cpp" />
+    <ClCompile Include="Shell\Settings\ShellSettingsSurfaceHost.cpp" />
+    <ClCompile Include="Shell\Theme\ShellThemeSettingsCardHost.cpp" />
+    <ClCompile Include="Shell\Theme\ShellThemeSettingsCardHost.Actions.cpp" />
+    <ClCompile Include="Shell\Theme\ShellThemeSettingsCardHost.Presentation.cpp" />
+    <ClCompile Include="Shell\Library\LibraryCommands.cpp" />
+    <ClCompile Include="Shell\Library\LibraryTracksListAdapter.cpp" />
+    <ClCompile Include="Shell\Composition\ShellViewSurfaceHost.cpp" />
+    <ClCompile Include="Shell\Composition\ShellViewSurfaceHost.Inventory.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationRequestBuilder.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Refresh\RefreshCoordinator.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationCommands.cpp" />
+    <ClCompile Include="Shell\Snapshot\SnapshotRefreshCommands.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeCoordinator.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\Backends\WindowsMediaPlaybackService.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationJobRunner.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\Discovery\ShellDataDiscovery.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotState.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Data\ShellStateDatabase.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Data\ShellStateDatabase.Queue.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Bindings.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Activity.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Infrastructure.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Library.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Settings.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Theme.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Timers.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Startup.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Teardown.Primitives.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Teardown.Operations.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Teardown.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Collections.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Activity.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Core.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.GenerationAssets.Runtime.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Maintenance.Runtime.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Progress.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Configuration.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Configuration.Theme.Application.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Configuration.Theme.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Catalog.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Catalog.Viewports.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Catalog.Viewports.Library.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.Selection.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.Session.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.Runtime.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.Runtime.SystemMedia.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Queue.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.Runtime.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.Startup.Deferred.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.Startup.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.Publication.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.Projection.Loaders.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.Projection.View.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.Projection.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.SelectionRestore.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Backends.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Services.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Controls.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Controls.Seek.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.State.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Transport.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Diagnostics.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Diagnostics.Failures.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Folders.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Settings.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Theme.Probe.Context.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Theme.Probe.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Theme.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.State.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.State.Progress.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.State.Catalog.Viewport.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.State.Catalog.Queue.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Policy.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Search.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Tracks.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.xaml.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Backend\Audio\AudioFile.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Backend\Audio\WavIO.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\BinauralRenderer.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\EarVaeConfig.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\EarVaeModel.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\EarVaeModelManager.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\EarVaeWeights.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\HrtfBank.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\SafeTensorsIndex.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\SafeTensorsTensorLoader.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\SpatialDiTConfig.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\SpatialDiTModel.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\SpatialDiTModelManager.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\SpatialDiTWeights.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\Stereo2SpatialPipelineContract.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\Stereo2SpatialPipeline.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\TorchDevice.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\WeightsOnlyArchive.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\WeightsOnlyStateDict.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\ZipArchive.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Backend\Platform\Windows\SpatialAudio.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Backend\Platform\Windows\WasapiAudio.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Midl Include="Shell\Catalog\Models\HistoryJobItem.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Catalog\Models\LibraryQueueItem.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Catalog\Models\LibraryRootItem.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Catalog\Models\LibraryTrackItem.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="MainWindow.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Activity\ShellActivitySurfaceHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Composition\ShellChromeSurfaceHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Settings\ShellBehaviorSettingsCardHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Settings\ShellBehaviorSettingsCardView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellBehaviorSettingsCardView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Settings\ShellDiagnosticsSettingsCardHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Settings\ShellDiagnosticsSettingsCardView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellDiagnosticsSettingsCardView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Generation\ShellGenerationSettingsCardView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellGenerationSettingsCardView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Activity\ShellHistorySectionHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Activity\ShellHistorySectionView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellHistorySectionView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\About\ShellAboutSectionHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\About\ShellAboutSectionView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellAboutSectionView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Library\ShellLibrarySurfaceHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Library\ShellLibraryRootsPaneHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Library\ShellLibraryRootsPaneView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellLibraryRootsPaneView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Library\ShellLibrarySelectionCardHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Library\ShellLibrarySelectionCardView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellLibrarySelectionCardView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Library\ShellLibraryTracksPaneHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Library\ShellLibraryTracksPaneView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellLibraryTracksPaneView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Activity\ShellQueueSectionHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Playback\ShellPlaybackBarView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellPlaybackBarView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Activity\ShellQueueSectionView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellQueueSectionView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Theme\ShellThemeSettingsCardView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellThemeSettingsCardView.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="Shell\Theme\ShellThemeSettingsCardHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Generation\ShellGenerationSettingsCardHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Playback\ShellPlaybackBarHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Activity\ShellActionSummaryHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Composition\ShellSectionPresentationHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Settings\ShellSettingsSurfaceHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Composition\ShellViewSurfaceHost.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Catalog\Models\ModelInventoryItem.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Composition\ShellView.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </Midl>
+  </ItemGroup>
+  <ItemGroup Condition="Exists('$(VendoredLibTorchRoot)\\lib')">
+    <Content Include="$(VendoredLibTorchRoot)\lib\*.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <DeploymentContent>true</DeploymentContent>
+      <Visible>false</Visible>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\Assets\hrtf\hrir_l2702_714\**\*">
+      <Link>BundledHrtf\hrir_l2702_714\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <DeploymentContent>true</DeploymentContent>
+      <Visible>false</Visible>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\ThirdParty\Notices\**\*">
+      <Link>ThirdPartyNotices\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <DeploymentContent>true</DeploymentContent>
+      <Visible>false</Visible>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\Assets\ModelPolicy\RecommendedHuggingFaceBundlePolicy.json">
+      <Link>ReleasePolicy\RecommendedHuggingFaceBundlePolicy.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <DeploymentContent>true</DeploymentContent>
+      <Visible>false</Visible>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Assets\LockScreenLogo.scale-200.png" />
+    <Image Include="Assets\SplashScreen.scale-200.png" />
+    <Image Include="Assets\Square150x150Logo.scale-200.png" />
+    <Image Include="Assets\Square44x44Logo.scale-200.png" />
+    <Image Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
+    <Image Include="Assets\StoreLogo.png" />
+    <Image Include="Assets\Wide310x150Logo.scale-200.png" />
+  </ItemGroup>
+  <!--
+    Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
+    Tools extension to be activated for this project even if the Windows App SDK Nuget
+    package has not yet been restored.
+  -->
+  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <ProjectCapability Include="Msix" />
+  </ItemGroup>
+  <!--
+    Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
+    Explorer "Package and Publish" context menu entry to be enabled for this project even if
+    the Windows App SDK Nuget package has not yet been restored.
+  -->
+  <ItemGroup>
+    <None Include="packages.config" />
+    <None Include="Package.Automation.appxmanifest" />
+    <None Include="Package.Store.appxmanifest" />
+    <None Include="Package.StoreAssociation.xml" Condition="Exists('Package.StoreAssociation.xml')" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <!-- WinUI metadata projection still requires the WebView2 WinMD surface because Microsoft.UI.Xaml.winmd exposes IWebView2 types. -->
+    <Import Project="..\packages\Microsoft.Web.WebView2.1.0.3179.45\build\native\Microsoft.Web.WebView2.targets" Condition="Exists('..\packages\Microsoft.Web.WebView2.1.0.3179.45\build\native\Microsoft.Web.WebView2.targets')" />
+    <Import Project="..\packages\Microsoft.Windows.SDK.BuildTools.MSIX.1.7.20250829.1\build\Microsoft.Windows.SDK.BuildTools.MSIX.targets" Condition="Exists('..\packages\Microsoft.Windows.SDK.BuildTools.MSIX.1.7.20250829.1\build\Microsoft.Windows.SDK.BuildTools.MSIX.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.Base.1.8.251216001\build\native\Microsoft.WindowsAppSDK.Base.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Base.1.8.251216001\build\native\Microsoft.WindowsAppSDK.Base.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.DWrite.1.8.25122902\build\Microsoft.WindowsAppSDK.DWrite.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.DWrite.1.8.25122902\build\Microsoft.WindowsAppSDK.DWrite.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.InteractiveExperiences.1.8.260125001\build\native\Microsoft.WindowsAppSDK.InteractiveExperiences.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.InteractiveExperiences.1.8.260125001\build\native\Microsoft.WindowsAppSDK.InteractiveExperiences.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.Foundation.1.8.260222000\build\native\Microsoft.WindowsAppSDK.Foundation.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Foundation.1.8.260222000\build\native\Microsoft.WindowsAppSDK.Foundation.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.AI.1.8.53\build\native\Microsoft.WindowsAppSDK.AI.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.AI.1.8.53\build\native\Microsoft.WindowsAppSDK.AI.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.ML.1.8.2141\build\native\Microsoft.WindowsAppSDK.ML.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.ML.1.8.2141\build\native\Microsoft.WindowsAppSDK.ML.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.Runtime.1.8.260317003\build\native\Microsoft.WindowsAppSDK.Runtime.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Runtime.1.8.260317003\build\native\Microsoft.WindowsAppSDK.Runtime.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.Widgets.1.8.251231004\build\native\Microsoft.WindowsAppSDK.Widgets.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Widgets.1.8.251231004\build\native\Microsoft.WindowsAppSDK.Widgets.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.WinUI.1.8.260224000\build\native\Microsoft.WindowsAppSDK.WinUI.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.WinUI.1.8.260224000\build\native\Microsoft.WindowsAppSDK.WinUI.targets')" />
+    <Import Project="..\packages\Microsoft.WindowsAppSDK.1.8.260317003\build\native\Microsoft.WindowsAppSDK.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.1.8.260317003\build\native\Microsoft.WindowsAppSDK.targets')" />
+    <Import Project="..\packages\Microsoft.Windows.CppWinRT.2.0.250303.1\build\native\Microsoft.Windows.CppWinRT.targets" Condition="Exists('..\packages\Microsoft.Windows.CppWinRT.2.0.250303.1\build\native\Microsoft.Windows.CppWinRT.targets')" />
+    <Import Project="..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\build\Microsoft.Windows.SDK.BuildTools.targets" Condition="Exists('..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\build\Microsoft.Windows.SDK.BuildTools.targets')" />
+    <Import Project="..\packages\Microsoft.Windows.ImplementationLibrary.1.0.260126.7\build\native\Microsoft.Windows.ImplementationLibrary.targets" Condition="Exists('..\packages\Microsoft.Windows.ImplementationLibrary.1.0.260126.7\build\native\Microsoft.Windows.ImplementationLibrary.targets')" />
+  </ImportGroup>
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\packages\Microsoft.Web.WebView2.1.0.3179.45\build\native\Microsoft.Web.WebView2.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Web.WebView2.1.0.3179.45\build\native\Microsoft.Web.WebView2.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Windows.SDK.BuildTools.MSIX.1.7.20250829.1\build\Microsoft.Windows.SDK.BuildTools.MSIX.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Windows.SDK.BuildTools.MSIX.1.7.20250829.1\build\Microsoft.Windows.SDK.BuildTools.MSIX.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Windows.SDK.BuildTools.MSIX.1.7.20250829.1\build\Microsoft.Windows.SDK.BuildTools.MSIX.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Windows.SDK.BuildTools.MSIX.1.7.20250829.1\build\Microsoft.Windows.SDK.BuildTools.MSIX.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.Base.1.8.251216001\build\native\Microsoft.WindowsAppSDK.Base.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.Base.1.8.251216001\build\native\Microsoft.WindowsAppSDK.Base.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.Base.1.8.251216001\build\native\Microsoft.WindowsAppSDK.Base.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.Base.1.8.251216001\build\native\Microsoft.WindowsAppSDK.Base.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.DWrite.1.8.25122902\build\Microsoft.WindowsAppSDK.DWrite.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.DWrite.1.8.25122902\build\Microsoft.WindowsAppSDK.DWrite.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.DWrite.1.8.25122902\build\Microsoft.WindowsAppSDK.DWrite.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.DWrite.1.8.25122902\build\Microsoft.WindowsAppSDK.DWrite.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.InteractiveExperiences.1.8.260125001\build\native\Microsoft.WindowsAppSDK.InteractiveExperiences.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.InteractiveExperiences.1.8.260125001\build\native\Microsoft.WindowsAppSDK.InteractiveExperiences.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.InteractiveExperiences.1.8.260125001\build\native\Microsoft.WindowsAppSDK.InteractiveExperiences.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.InteractiveExperiences.1.8.260125001\build\native\Microsoft.WindowsAppSDK.InteractiveExperiences.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.Foundation.1.8.260222000\build\native\Microsoft.WindowsAppSDK.Foundation.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.Foundation.1.8.260222000\build\native\Microsoft.WindowsAppSDK.Foundation.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.Foundation.1.8.260222000\build\native\Microsoft.WindowsAppSDK.Foundation.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.Foundation.1.8.260222000\build\native\Microsoft.WindowsAppSDK.Foundation.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.AI.1.8.53\build\native\Microsoft.WindowsAppSDK.AI.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.AI.1.8.53\build\native\Microsoft.WindowsAppSDK.AI.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.AI.1.8.53\build\native\Microsoft.WindowsAppSDK.AI.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.AI.1.8.53\build\native\Microsoft.WindowsAppSDK.AI.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.ML.1.8.2141\build\native\Microsoft.WindowsAppSDK.ML.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.ML.1.8.2141\build\native\Microsoft.WindowsAppSDK.ML.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.ML.1.8.2141\build\native\Microsoft.WindowsAppSDK.ML.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.ML.1.8.2141\build\native\Microsoft.WindowsAppSDK.ML.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.Runtime.1.8.260317003\build\native\Microsoft.WindowsAppSDK.Runtime.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.Runtime.1.8.260317003\build\native\Microsoft.WindowsAppSDK.Runtime.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.Runtime.1.8.260317003\build\native\Microsoft.WindowsAppSDK.Runtime.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.Runtime.1.8.260317003\build\native\Microsoft.WindowsAppSDK.Runtime.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.Widgets.1.8.251231004\build\native\Microsoft.WindowsAppSDK.Widgets.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.Widgets.1.8.251231004\build\native\Microsoft.WindowsAppSDK.Widgets.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.Widgets.1.8.251231004\build\native\Microsoft.WindowsAppSDK.Widgets.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.Widgets.1.8.251231004\build\native\Microsoft.WindowsAppSDK.Widgets.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.WinUI.1.8.260224000\build\native\Microsoft.WindowsAppSDK.WinUI.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.WinUI.1.8.260224000\build\native\Microsoft.WindowsAppSDK.WinUI.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.WinUI.1.8.260224000\build\native\Microsoft.WindowsAppSDK.WinUI.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.WinUI.1.8.260224000\build\native\Microsoft.WindowsAppSDK.WinUI.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.1.8.260317003\build\native\Microsoft.WindowsAppSDK.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.1.8.260317003\build\native\Microsoft.WindowsAppSDK.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.1.8.260317003\build\native\Microsoft.WindowsAppSDK.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.1.8.260317003\build\native\Microsoft.WindowsAppSDK.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Windows.CppWinRT.2.0.250303.1\build\native\Microsoft.Windows.CppWinRT.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Windows.CppWinRT.2.0.250303.1\build\native\Microsoft.Windows.CppWinRT.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Windows.CppWinRT.2.0.250303.1\build\native\Microsoft.Windows.CppWinRT.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Windows.CppWinRT.2.0.250303.1\build\native\Microsoft.Windows.CppWinRT.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\build\Microsoft.Windows.SDK.BuildTools.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\build\Microsoft.Windows.SDK.BuildTools.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\build\Microsoft.Windows.SDK.BuildTools.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.1721\build\Microsoft.Windows.SDK.BuildTools.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Windows.ImplementationLibrary.1.0.260126.7\build\native\Microsoft.Windows.ImplementationLibrary.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Windows.ImplementationLibrary.1.0.260126.7\build\native\Microsoft.Windows.ImplementationLibrary.targets'))" />
+  </Target>
+</Project>

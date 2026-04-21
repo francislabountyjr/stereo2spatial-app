@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Automation|x64">
+      <Configuration>Automation</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{B7B96FE7-20B6-4AA6-9CA0-2D24DAB44E1C}</ProjectGuid>
+    <RootNamespace>Stereo2SpatialPackagedUITests</RootNamespace>
+    <ProjectName>Stereo2Spatial.PackagedUITests</ProjectName>
+    <TargetName>Stereo2Spatial.PackagedUITests</TargetName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.17763.0</WindowsTargetPlatformMinVersion>
+    <ProjectSubType>NativeUnitTestProject</ProjectSubType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <ItemGroup>
+    <ProjectCapability Include="TestContainer" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Automation|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &lt; '18.0'">v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &lt; '18.0'">v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &lt; '18.0'">v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <AppProjectDir>$(MSBuildThisFileDirectory)..\Stereo2Spatial\</AppProjectDir>
+    <SharedTestSupportDir>$(MSBuildThisFileDirectory)..\Stereo2Spatial.TestSupport\</SharedTestSupportDir>
+    <PackagesDir>$(MSBuildThisFileDirectory)..\packages\</PackagesDir>
+    <OutDir>$(MSBuildThisFileDirectory)..\$(Platform)\$(Configuration)\PackagedUITests\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\$(Platform)\$(Configuration)\obj\Stereo2Spatial.PackagedUITests\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ProgramDataBaseFileName>$(IntDir)</ProgramDataBaseFileName>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <LanguageStandard Condition="'$(VisualStudioVersion)' &gt;= '18.0'">stdcpp20</LanguageStandard>
+      <LanguageStandard Condition="'$(VisualStudioVersion)' &lt; '18.0'">stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory);$(AppProjectDir);$(AppProjectDir)Data;$(AppProjectDir)Backend;$(AppProjectDir)Backend\ThirdParty;$(SharedTestSupportDir);$(PackagesDir)Microsoft.Windows.ImplementationLibrary.1.0.260126.7\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- Keep this list in sync with Scripts\Windows\NativeStaticAnalysisBaseline.psd1. New suppressions require a justification there and review in RunNativeStaticAnalysis.ps1. -->
+      <DisableSpecificWarnings>4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <PreprocessorDefinitions>NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/bigobj /FS %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>Microsoft.VisualStudio.TestTools.CppUnitTestFramework.lib;gdiplus.lib;gdi32.lib;runtimeobject.lib;ole32.lib;oleaut32.lib;uiautomationcore.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)'=='x64'">
+    <Link>
+      <AdditionalLibraryDirectories>$(VCInstallDir)Auxiliary\VS\UnitTest\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\Stereo2Spatial\Diagnostics\DiagnosticsService.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.Internal.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceSnapshotContract.h" />
+    <ClInclude Include="..\Stereo2Spatial\Data\LibraryStateDatabase.h" />
+    <ClInclude Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Roots.Internal.h" />
+    <ClInclude Include="..\Stereo2Spatial\ModelBundleValidation.h" />
+    <ClInclude Include="..\Stereo2Spatial\Data\ShellStateDatabase.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.h" />
+    <ClInclude Include="..\Stereo2Spatial.TestSupport\TestSupport.h" />
+    <ClInclude Include="Infrastructure\PackagedTestRuntime.h" />
+    <ClInclude Include="Infrastructure\PackagedUiAutomation.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\Stereo2Spatial.TestSupport\AudioFileProbeStub.cpp" />
+    <ClCompile Include="..\Stereo2Spatial.TestSupport\DiagnosticsServiceStub.cpp" />
+    <ClCompile Include="Shell\About\PackagedShellAboutTests.cpp" />
+    <ClCompile Include="Shell\Activity\PackagedShellActivityTests.cpp" />
+    <ClCompile Include="Shell\Composition\PackagedShellCompositionTests.cpp" />
+    <ClCompile Include="Shell\Generation\PackagedShellGenerationTests.cpp" />
+    <ClCompile Include="Shell\Playback\PackagedShellPlaybackTests.cpp" />
+    <ClCompile Include="Shell\Settings\PackagedShellSettingsTests.cpp" />
+    <ClCompile Include="Shell\StoreAssets\PackagedShellStoreAssetTests.cpp" />
+    <ClCompile Include="Shell\Theme\PackagedShellThemeTests.cpp" />
+    <ClCompile Include="..\Stereo2Spatial.TestSupport\TestSupport.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.Helpers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceSnapshotContract.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Artifacts.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Execution.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Queue.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Roots.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Roots.Scan.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Search.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\ModelBundleValidation.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\ShellStateDatabase.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Activity.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Collections.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Policy.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Search.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Tracks.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Backend\Model\EarVaeConfig.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Backend\Model\SpatialDiTConfig.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Stereo2Spatial\Stereo2Spatial.vcxproj">
+      <Project>{6A04F3E2-77F9-4435-8B6E-23B5E0C577B1}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+      <UseLibraryDependencyInputs>false</UseLibraryDependencyInputs>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>

@@ -1,0 +1,1088 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Page Include="MainWindow.xaml" />
+    <Page Include="Shell\Settings\ShellBehaviorSettingsCardView.xaml"><Filter>Shell\Settings</Filter></Page>
+    <Page Include="Shell\Settings\ShellDiagnosticsSettingsCardView.xaml"><Filter>Shell\Settings</Filter></Page>
+    <Page Include="Shell\Generation\ShellGenerationSettingsCardView.xaml"><Filter>Shell\Generation</Filter></Page>
+    <Page Include="Shell\Activity\ShellHistorySectionView.xaml"><Filter>Shell\Activity</Filter></Page>
+    <Page Include="Shell\About\ShellAboutSectionView.xaml"><Filter>Shell\About</Filter></Page>
+    <Page Include="Shell\Library\ShellLibraryRootsPaneView.xaml"><Filter>Shell\Library</Filter></Page>
+    <Page Include="Shell\Library\ShellLibrarySelectionCardView.xaml"><Filter>Shell\Library</Filter></Page>
+    <Page Include="Shell\Library\ShellLibraryTracksPaneView.xaml"><Filter>Shell\Library</Filter></Page>
+    <Page Include="Shell\Playback\ShellPlaybackBarView.xaml"><Filter>Shell\Playback</Filter></Page>
+    <Page Include="Shell\Activity\ShellQueueSectionView.xaml"><Filter>Shell\Activity</Filter></Page>
+    <Page Include="Shell\Theme\ShellThemeSettingsCardView.xaml"><Filter>Shell\Theme</Filter></Page>
+  </ItemGroup>
+  <ItemGroup>
+    <Midl Include="MainWindow.idl" />
+    <Midl Include="Shell\Activity\ShellActivitySurfaceHost.idl"><Filter>Shell\Activity</Filter></Midl>
+    <Midl Include="Shell\Activity\ShellActionSummaryHost.idl"><Filter>Shell\Activity</Filter></Midl>
+    <Midl Include="Shell\Composition\ShellChromeSurfaceHost.idl"><Filter>Shell\Composition</Filter></Midl>
+    <Midl Include="Shell\Settings\ShellBehaviorSettingsCardHost.idl"><Filter>Shell\Settings</Filter></Midl>
+    <Midl Include="Shell\Settings\ShellBehaviorSettingsCardView.idl"><Filter>Shell\Settings</Filter></Midl>
+    <Midl Include="Shell\Settings\ShellDiagnosticsSettingsCardHost.idl"><Filter>Shell\Settings</Filter></Midl>
+    <Midl Include="Shell\Settings\ShellDiagnosticsSettingsCardView.idl"><Filter>Shell\Settings</Filter></Midl>
+    <Midl Include="Shell\Generation\ShellGenerationSettingsCardHost.idl"><Filter>Shell\Generation</Filter></Midl>
+    <Midl Include="Shell\Generation\ShellGenerationSettingsCardView.idl"><Filter>Shell\Generation</Filter></Midl>
+    <Midl Include="Shell\Activity\ShellHistorySectionHost.idl"><Filter>Shell\Activity</Filter></Midl>
+    <Midl Include="Shell\Activity\ShellHistorySectionView.idl"><Filter>Shell\Activity</Filter></Midl>
+    <Midl Include="Shell\About\ShellAboutSectionHost.idl"><Filter>Shell\About</Filter></Midl>
+    <Midl Include="Shell\About\ShellAboutSectionView.idl"><Filter>Shell\About</Filter></Midl>
+    <Midl Include="Shell\Library\ShellLibrarySurfaceHost.idl"><Filter>Shell\Library</Filter></Midl>
+    <Midl Include="Shell\Library\ShellLibraryRootsPaneHost.idl"><Filter>Shell\Library</Filter></Midl>
+    <Midl Include="Shell\Library\ShellLibraryRootsPaneView.idl"><Filter>Shell\Library</Filter></Midl>
+    <Midl Include="Shell\Library\ShellLibrarySelectionCardHost.idl"><Filter>Shell\Library</Filter></Midl>
+    <Midl Include="Shell\Library\ShellLibrarySelectionCardView.idl"><Filter>Shell\Library</Filter></Midl>
+    <Midl Include="Shell\Library\ShellLibraryTracksPaneHost.idl"><Filter>Shell\Library</Filter></Midl>
+    <Midl Include="Shell\Library\ShellLibraryTracksPaneView.idl"><Filter>Shell\Library</Filter></Midl>
+    <Midl Include="Shell\Playback\ShellPlaybackBarHost.idl"><Filter>Shell\Playback</Filter></Midl>
+    <Midl Include="Shell\Activity\ShellQueueSectionHost.idl"><Filter>Shell\Activity</Filter></Midl>
+    <Midl Include="Shell\Playback\ShellPlaybackBarView.idl"><Filter>Shell\Playback</Filter></Midl>
+    <Midl Include="Shell\Activity\ShellQueueSectionView.idl"><Filter>Shell\Activity</Filter></Midl>
+    <Midl Include="Shell\Composition\ShellSectionPresentationHost.idl"><Filter>Shell\Composition</Filter></Midl>
+    <Midl Include="Shell\Settings\ShellSettingsSurfaceHost.idl"><Filter>Shell\Settings</Filter></Midl>
+    <Midl Include="Shell\Theme\ShellThemeSettingsCardView.idl"><Filter>Shell\Theme</Filter></Midl>
+    <Midl Include="Shell\Theme\ShellThemeSettingsCardHost.idl"><Filter>Shell\Theme</Filter></Midl>
+    <Midl Include="Shell\Composition\ShellViewSurfaceHost.idl"><Filter>Shell\Composition</Filter></Midl>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="pch.cpp" />
+    <ClCompile Include="Diagnostics\DiagnosticsService.cpp">
+      <Filter>Diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsService.Core.cpp">
+      <Filter>Diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsService.LocalDumps.cpp">
+      <Filter>Diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsService.Logging.cpp">
+      <Filter>Diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsService.Export.cpp">
+      <Filter>Diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\BrokeredGenerationRuntime.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\BrokeredNativePlaybackService.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\BrokeredNativePlaybackService.Callbacks.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\BrokeredNativePlaybackService.Commands.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\BrokeredNativePlaybackService.Transport.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\GenerationWorkerHost.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\GenerationWorkerProtocol.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\PlaybackWorkerHost.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\PlaybackWorkerProtocol.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativeGenerationRequestContract.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativeGenerationRuntime.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackAudioPreparation.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackService.Audio.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackService.Control.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackRequestContract.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackService.Rendering.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackService.Shared.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackService.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="App.xaml.cpp" />
+    <ClCompile Include="App\AppLaunchWorkflow.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="App\AppLifecycleWorkflow.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="App\AppProcessLaunch.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="App\AppTheme.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="App\LaunchOverrides.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogCollectionPresenter.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogCollectionPresenter.Activity.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogCollectionPresenter.Tracks.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ActivityCommands.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellActivitySurfaceHost.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellActionSummaryHost.cpp"><Filter>Shell\Activity</Filter></ClCompile>
+    <ClCompile Include="Shell\Navigation\ShellChromeCommands.cpp"><Filter>Shell\Navigation</Filter></ClCompile>
+    <ClCompile Include="Shell\Composition\ShellChromeSurfaceHost.cpp"><Filter>Shell\Composition</Filter></ClCompile>
+    <ClCompile Include="Shell\Settings\ShellBehaviorSettingsCardHost.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\ShellBehaviorSettingsCardView.xaml.cpp"><Filter>Shell\Settings</Filter></ClCompile>
+    <ClCompile Include="Shell\Settings\ShellDiagnosticsSettingsCardHost.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\ShellDiagnosticsSettingsCardView.xaml.cpp"><Filter>Shell\Settings</Filter></ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssetCommands.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssetRuntimeFactory.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssets.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssets.Download.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssets.Local.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssets.ViewState.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.Assets.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.Assets.Actions.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.Defaults.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardView.xaml.cpp"><Filter>Shell\Generation</Filter></ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationWorkflow.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationRequestBuilder.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationJobRunner.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceBundleInstall.Helpers.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceHubClient.Download.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceHubClient.Transport.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellHistorySectionHost.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellHistorySectionHost.Actions.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellHistorySectionHost.Presentation.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\HistoryListAdapter.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellHistorySectionView.xaml.cpp"><Filter>Shell\Activity</Filter></ClCompile>
+    <ClCompile Include="Shell\Library\LibraryMaintenance.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryMaintenanceCommands.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueCommands.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueCommands.Mutations.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueCommands.Pump.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueRuntimeFactory.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryInteractionHandlers.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryInteractionRuntimeFactory.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueWorkflow.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueWorker.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibrarySelectionCoordinator.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibrarySurfaceHost.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryRootsPaneHost.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryRootsPaneHost.Actions.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryRootsPaneHost.Presentation.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryRootsPaneView.xaml.cpp"><Filter>Shell\Library</Filter></ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibrarySelectionCardHost.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibrarySelectionCardView.xaml.cpp"><Filter>Shell\Library</Filter></ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneHost.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneHost.Actions.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneHost.Presentation.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneHost.Selection.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\ShellLibraryTracksPaneView.xaml.cpp"><Filter>Shell\Library</Filter></ClCompile>
+    <ClCompile Include="Shell\Playback\ShellPlaybackBarHost.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\ShellPlaybackBarHost.Actions.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\ShellPlaybackBarHost.Presentation.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackCommands.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackCoordinator.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackInteractionHandlers.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackPanePresenter.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackPresentation.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackRuntimeFactory.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackSeekTimerHandlers.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackSessionCommands.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackWorkflow.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellQueueSectionHost.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellQueueSectionHost.Actions.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellQueueSectionHost.Presentation.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\About\ShellAboutSectionHost.cpp">
+      <Filter>Shell\About</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\ShellPlaybackBarView.xaml.cpp"><Filter>Shell\Playback</Filter></ClCompile>
+    <ClCompile Include="Shell\About\ShellAboutSectionView.xaml.cpp"><Filter>Shell\About</Filter></ClCompile>
+    <ClCompile Include="Shell\Activity\ShellQueueSectionView.xaml.cpp"><Filter>Shell\Activity</Filter></ClCompile>
+    <ClCompile Include="Shell\Composition\ShellSectionPresentationHost.cpp"><Filter>Shell\Composition</Filter></ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsCommands.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\ShellSettingsSurfaceHost.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ShellThemeSettingsCardView.xaml.cpp"><Filter>Shell\Theme</Filter></ClCompile>
+    <ClCompile Include="Shell\Theme\ShellThemeSettingsCardHost.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ShellThemeSettingsCardHost.Actions.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ShellThemeSettingsCardHost.Presentation.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryCommands.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryTracksListAdapter.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeVisualProbeAdapter.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellViewLifecycleHandlers.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellViewportInteractionHandlers.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="MainWindow.xaml.cpp" />
+    <ClCompile Include="Shell\Composition\ShellViewSurfaceHost.cpp"><Filter>Shell\Composition</Filter></ClCompile>
+    <ClCompile Include="Shell\Composition\ShellViewSurfaceHost.Inventory.cpp"><Filter>Shell\Composition</Filter></ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Bindings.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Core.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.GenerationAssets.Runtime.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Progress.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Configuration.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Configuration.Theme.Application.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Configuration.Theme.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Catalog.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Catalog.Viewports.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Catalog.Viewports.Library.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Maintenance.Runtime.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.Selection.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.Session.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.Runtime.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Playback.Runtime.SystemMedia.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Queue.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.Runtime.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.Startup.Deferred.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.Startup.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.Publication.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.Projection.Loaders.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.Projection.View.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.Projection.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.SelectionRestore.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Contexts.Snapshot.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Backends.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Services.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Controls.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Controls.Seek.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.State.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Playback.Transport.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Diagnostics.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Diagnostics.Failures.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Folders.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Settings.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Theme.Probe.Context.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Theme.Probe.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.Theme.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Runtime.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.State.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.State.Progress.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.State.Catalog.Viewport.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellViewportUtilities.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.State.Catalog.Queue.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Activity.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Infrastructure.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Library.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Settings.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Initialization.Theme.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Timers.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Startup.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Teardown.Primitives.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Teardown.Operations.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.Lifecycle.Teardown.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Collections.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Activity.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Policy.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Search.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjection.Tracks.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Refresh\RefreshCoordinator.cpp">
+      <Filter>Shell\Refresh</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Refresh\RefreshInteractionHandlers.cpp">
+      <Filter>Shell\Refresh</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationCommands.cpp">
+      <Filter>Shell\Snapshot</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationRuntimeFactory.cpp">
+      <Filter>Shell\Snapshot</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotRefreshCommands.cpp">
+      <Filter>Shell\Snapshot</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotRefreshRuntimeFactory.cpp">
+      <Filter>Shell\Snapshot</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotState.cpp">
+      <Filter>Shell\Snapshot</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Execution.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Roots.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Search.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Artifacts.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Queue.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\ShellStateDatabase.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\ShellStateDatabase.Queue.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="Diagnostics\DiagnosticsService.h">
+      <Filter>Diagnostics</Filter>
+    </ClInclude>
+    <ClInclude Include="Diagnostics\DiagnosticsService.Internal.h">
+      <Filter>Diagnostics</Filter>
+    </ClInclude>
+    <ClInclude Include="Workers\BrokeredGenerationRuntime.h">
+      <Filter>Workers</Filter>
+    </ClInclude>
+    <ClInclude Include="Workers\BrokeredNativePlaybackService.h">
+      <Filter>Workers</Filter>
+    </ClInclude>
+    <ClInclude Include="Workers\BrokeredNativePlaybackService.Internal.h">
+      <Filter>Workers</Filter>
+    </ClInclude>
+    <ClInclude Include="Workers\GenerationWorkerHost.h">
+      <Filter>Workers</Filter>
+    </ClInclude>
+    <ClInclude Include="Workers\GenerationWorkerProtocol.h">
+      <Filter>Workers</Filter>
+    </ClInclude>
+    <ClInclude Include="Workers\PlaybackWorkerHost.h">
+      <Filter>Workers</Filter>
+    </ClInclude>
+    <ClInclude Include="Workers\PlaybackWorkerProtocol.h">
+      <Filter>Workers</Filter>
+    </ClInclude>
+    <ClInclude Include="Runtime\NativeGenerationRequestContract.h">
+      <Filter>Runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="Runtime\NativeGenerationRuntime.h">
+      <Filter>Runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="Runtime\NativePlaybackAudioPreparation.h">
+      <Filter>Runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="Runtime\NativePlaybackService.Execution.h">
+      <Filter>Runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="Runtime\NativePlaybackRequestContract.h">
+      <Filter>Runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="Runtime\NativePlaybackService.h">
+      <Filter>Runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="Runtime\NativePlaybackService.Shared.h">
+      <Filter>Runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="App.xaml.h" />
+    <ClInclude Include="App\AppLaunchWorkflow.h">
+      <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="App\AppLifecycleWorkflow.h">
+      <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="App\AppProcessLaunch.h">
+      <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="App\AppTheme.h">
+      <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="App\LaunchOverrides.h">
+      <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="MainWindow.xaml.h" />
+    <ClInclude Include="Shell\Catalog\CatalogDomainState.h">
+      <Filter>Shell\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Activity\ActivityCommands.h">
+      <Filter>Shell\Activity</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Activity\ShellActivitySurfaceHost.h"><Filter>Shell\Activity</Filter></ClInclude>
+    <ClInclude Include="Shell\Activity\ShellActionSummaryHost.h"><Filter>Shell\Activity</Filter></ClInclude>
+    <ClInclude Include="Shell\Navigation\ShellChromeCommands.h"><Filter>Shell\Navigation</Filter></ClInclude>
+    <ClInclude Include="Shell\Composition\ShellChromeSurfaceHost.h"><Filter>Shell\Composition</Filter></ClInclude>
+    <ClInclude Include="Shell\Settings\ShellBehaviorSettingsCardHost.h"><Filter>Shell\Settings</Filter></ClInclude>
+    <ClInclude Include="Shell\Settings\ShellBehaviorSettingsCardView.xaml.h"><Filter>Shell\Settings</Filter></ClInclude>
+    <ClInclude Include="Shell\Settings\ShellDiagnosticsSettingsCardHost.h"><Filter>Shell\Settings</Filter></ClInclude>
+    <ClInclude Include="Shell\Infrastructure\ShellConfigurationDomainState.h"><Filter>Shell\Infrastructure</Filter></ClInclude>
+    <ClInclude Include="Shell\Settings\ShellDiagnosticsSettingsCardView.xaml.h"><Filter>Shell\Settings</Filter></ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationAssetCommands.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationAssetRuntimeFactory.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationAssets.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationAssets.Internal.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationAssetsDomainState.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationAssetsReadAccess.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationAssetViewState.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Infrastructure\ShellRetainedAsyncActionUtilities.h"><Filter>Shell\Infrastructure</Filter></ClInclude>
+    <ClInclude Include="Shell\Generation\ShellGenerationSettingsCardHost.h"><Filter>Shell\Generation</Filter></ClInclude>
+    <ClInclude Include="Shell\Generation\ShellGenerationSettingsCardView.xaml.h"><Filter>Shell\Generation</Filter></ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationWorkflow.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationJobRunner.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Activity\HistoryListAdapter.h">
+      <Filter>Shell\Activity</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Activity\ShellHistorySectionHost.h"><Filter>Shell\Activity</Filter></ClInclude>
+    <ClInclude Include="Shell\Library\LibraryMaintenance.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibraryMaintenanceCommands.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibraryInteractionHandlers.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibraryInteractionRuntimeFactory.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibraryQueueCommands.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibraryQueueCommands.Internal.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibraryQueueRuntimeFactory.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibraryQueueWorkflow.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibraryQueueWorker.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibrarySelectionCoordinator.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Composition\ShellViewLifecycleHandlers.h">
+      <Filter>Shell\Composition</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Composition\ShellViewLifecycleState.h">
+      <Filter>Shell\Composition</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Composition\ShellViewportInteractionHandlers.h">
+      <Filter>Shell\Composition</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Composition\ShellViewportUtilities.h">
+      <Filter>Shell\Composition</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Activity\ShellHistorySectionView.xaml.h"><Filter>Shell\Activity</Filter></ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibrarySurfaceHost.h"><Filter>Shell\Library</Filter></ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibraryRootsPaneHost.h"><Filter>Shell\Library</Filter></ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibraryRootsPaneView.xaml.h"><Filter>Shell\Library</Filter></ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibrarySelectionCardHost.h"><Filter>Shell\Library</Filter></ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibrarySelectionCardView.xaml.h"><Filter>Shell\Library</Filter></ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibraryTracksPaneHost.h"><Filter>Shell\Library</Filter></ClInclude>
+    <ClInclude Include="Shell\Library\ShellLibraryTracksPaneView.xaml.h"><Filter>Shell\Library</Filter></ClInclude>
+    <ClInclude Include="Shell\Playback\ShellPlaybackBarHost.h"><Filter>Shell\Playback</Filter></ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackCommands.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackCoordinator.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackDomainState.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackInteractionHandlers.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackPanePresenter.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackPresentation.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackReadAccess.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackRuntimeFactory.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackSeekTimerHandlers.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackSessionCommands.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Playback\PlaybackWorkflow.h">
+      <Filter>Shell\Playback</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\About\AboutWorkflow.h">
+      <Filter>Shell\About</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\About\ShellAboutSectionHost.h">
+
+    <Filter>Shell\About</Filter></ClInclude>
+    <ClInclude Include="Shell\Infrastructure\ShellPropertyChangeNotifier.h"><Filter>Shell\Infrastructure</Filter></ClInclude>
+    <ClInclude Include="Shell\Activity\ShellQueueSectionHost.h"><Filter>Shell\Activity</Filter></ClInclude>
+    <ClInclude Include="Shell\Playback\ShellPlaybackBarView.xaml.h"><Filter>Shell\Playback</Filter></ClInclude>
+    <ClInclude Include="Shell\About\ShellAboutSectionView.xaml.h"><Filter>Shell\About</Filter></ClInclude>
+    <ClInclude Include="Shell\Activity\ShellQueueSectionView.xaml.h"><Filter>Shell\Activity</Filter></ClInclude>
+    <ClInclude Include="Shell\Composition\ShellSectionPresentationHost.h"><Filter>Shell\Composition</Filter></ClInclude>
+    <ClInclude Include="Shell\Settings\SettingsCommands.h">
+      <Filter>Shell\Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Settings\ShellSettingsSurfaceHost.h"><Filter>Shell\Settings</Filter></ClInclude>
+    <ClCompile Include="Shell\Settings\DiagnosticsWorkflow.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsStore.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsWorkflow.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsCoordinator.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsInteractionHandlers.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabase.Roots.Scan.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClInclude Include="Shell\Settings\DiagnosticsWorkflow.h">
+      <Filter>Shell\Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Settings\SettingsStore.h">
+      <Filter>Shell\Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Settings\SettingsWorkflow.h">
+      <Filter>Shell\Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Settings\SettingsCoordinator.h">
+      <Filter>Shell\Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Settings\SettingsInteractionHandlers.h">
+      <Filter>Shell\Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Theme\ShellThemeSettingsCardView.xaml.h"><Filter>Shell\Theme</Filter></ClInclude>
+    <ClInclude Include="Shell\Theme\ShellThemeSettingsCardHost.h"><Filter>Shell\Theme</Filter></ClInclude>
+    <ClInclude Include="Shell\Library\LibraryCommands.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Library\LibraryTracksListAdapter.h">
+      <Filter>Shell\Library</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Theme\ThemeVisualProbeAdapter.h">
+      <Filter>Shell\Theme</Filter>
+    </ClInclude>
+    <ClCompile Include="Shell\Theme\ThemeCoordinator.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeInteractionHandlers.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeResourceApplication.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeVisualProbe.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeWorkflow.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClInclude Include="Shell\Theme\ThemeCoordinator.h">
+      <Filter>Shell\Theme</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Theme\ThemeInteractionHandlers.h">
+      <Filter>Shell\Theme</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Theme\ThemeResourceApplication.h">
+      <Filter>Shell\Theme</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Theme\ThemeVisualProbe.h">
+      <Filter>Shell\Theme</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Theme\ThemeWorkflow.h">
+      <Filter>Shell\Theme</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Navigation\ShellNavigationAdapter.h"><Filter>Shell\Navigation</Filter></ClInclude>
+    <ClInclude Include="Shell\Composition\ShellViewSurfaceHost.h"><Filter>Shell\Composition</Filter></ClInclude>
+    <ClInclude Include="Shell\Catalog\CatalogReadAccess.h">
+      <Filter>Shell\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Catalog\CatalogLoader.h">
+      <Filter>Shell\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Catalog\CatalogCollectionPresenter.h">
+      <Filter>Shell\Catalog</Filter>
+    </ClInclude>
+    <ClCompile Include="Shell\Catalog\CatalogLoader.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogProjectionCommands.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogLoaderProjection.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogViewport.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClInclude Include="Shell\Catalog\CatalogCollectionPresenter.Internal.h">
+      <Filter>Shell\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Catalog\CatalogProjectionCommands.h">
+      <Filter>Shell\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Catalog\CatalogViewport.h">
+      <Filter>Shell\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Catalog\ShellViewProjection.h">
+      <Filter>Shell\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Catalog\ShellViewProjection.Internal.h">
+      <Filter>Shell\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Refresh\RefreshCoordinator.h">
+      <Filter>Shell\Refresh</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Refresh\RefreshInteractionHandlers.h">
+      <Filter>Shell\Refresh</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Snapshot\SnapshotPublicationCommands.h">
+      <Filter>Shell\Snapshot</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Snapshot\SnapshotPublicationPlan.h">
+      <Filter>Shell\Snapshot</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Snapshot\SnapshotPublicationRuntimeFactory.h">
+      <Filter>Shell\Snapshot</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Snapshot\SnapshotRefreshCommands.h">
+      <Filter>Shell\Snapshot</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Snapshot\SnapshotRefreshRuntimeFactory.h">
+      <Filter>Shell\Snapshot</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Snapshot\SnapshotState.h">
+      <Filter>Shell\Snapshot</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\LibraryStateDatabase.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\LibraryStateDatabase.Internal.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\LibraryStateDatabase.Roots.Internal.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\ModelBundles\HuggingFaceBundleInstall.Internal.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Shell\Generation\ModelBundles\HuggingFaceHubClient.Transport.Internal.h">
+      <Filter>Shell\Generation</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\GenerationHistoryDatabase.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\SqliteUtils.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\ShellStateDatabase.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\ShellStateDatabase.Internal.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Assets\Wide310x150Logo.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\StoreLogo.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\Square150x150Logo.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\Square44x44Logo.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\SplashScreen.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\LockScreenLogo.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App">
+      <UniqueIdentifier>{d2f24b8d-22c6-48a9-a9cd-4cfb558de09d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{6a04f3e2-77f9-4435-8b6e-23b5e0c577b1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell">
+      <UniqueIdentifier>{441193a1-b777-4360-bbc0-61ebfa14c5df}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Composition">
+      <UniqueIdentifier>{23bf09d9-f1a2-41af-bf14-a4b035fbd87c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Library">
+      <UniqueIdentifier>{1306472c-c2a5-47ee-8f56-c0337a4e2132}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Playback">
+      <UniqueIdentifier>{2d676269-8bcf-4f04-b7ea-ad283f34527e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Generation">
+      <UniqueIdentifier>{54c2fcfd-3802-4291-b8dd-fb3298f4e788}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Theme">
+      <UniqueIdentifier>{88b78527-e0fc-4544-954d-dfdab22e1de2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Settings">
+      <UniqueIdentifier>{e9118a5f-c678-4ec7-9f1b-236f7398c1b3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Activity">
+      <UniqueIdentifier>{c75a1141-fbd2-4e65-ab09-48d70880e82f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\About">
+      <UniqueIdentifier>{656650cb-406f-4897-bd9b-a29210fe52c0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Catalog">
+      <UniqueIdentifier>{c47e0b53-dabc-4554-84cf-0ba76d94c020}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Refresh">
+      <UniqueIdentifier>{6b8c9f73-47b0-4bc7-9ec7-91aad6fc948f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Snapshot">
+      <UniqueIdentifier>{ad61cb36-2f06-4a7f-9ed5-c810b9c6ea25}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Data">
+      <UniqueIdentifier>{0ac06a73-0270-44d3-ad1a-c77b346c0df5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Diagnostics">
+      <UniqueIdentifier>{b8f92167-a0dd-4414-a447-3fe83f631f32}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Workers">
+      <UniqueIdentifier>{b86b359d-f3bd-4e24-95ae-85701b2d4a87}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Runtime">
+      <UniqueIdentifier>{8ef10f46-6bc0-4eea-afd5-e298cd1883cf}</UniqueIdentifier>
+    </Filter>
+  <Filter Include="Shell\Infrastructure"><UniqueIdentifier>{5D38DC2D-1102-432E-BC65-EE76D895067D}</UniqueIdentifier></Filter><Filter Include="Shell\Navigation"><UniqueIdentifier>{E500DB43-4791-4538-8B0F-EFF370AF6503}</UniqueIdentifier></Filter></ItemGroup>
+  <ItemGroup>
+    <Manifest Include="app.manifest" />
+  </ItemGroup>
+  <ItemGroup>
+    <AppxManifest Include="Package.appxmanifest" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="packages.config" />
+    <None Include="Package.Automation.appxmanifest" />
+    <None Include="Package.Store.appxmanifest" />
+  </ItemGroup>
+</Project>

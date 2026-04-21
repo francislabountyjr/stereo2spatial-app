@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <!--
+      Default repo builds use the Dev package identity and the Automation configuration
+      uses the Automation package identity. Only switch to Store identity when you are
+      intentionally producing a Partner Center submission package.
+    -->
+
+    <!-- <PackageIdentityChannel>Store</PackageIdentityChannel> -->
+
+    <!-- <AppxPackageSigningEnabled>true</AppxPackageSigningEnabled> -->
+    <!-- <PackageCertificateThumbprint>PUT_LOCAL_DEV_CERT_THUMBPRINT_HERE</PackageCertificateThumbprint> -->
+    <!-- <PackageCertificateKeyFile>$(MSBuildThisFileDirectory)signing\\Stereo2Spatial.Dev.pfx</PackageCertificateKeyFile> -->
+    <!-- <PackageCertificatePassword>change-me</PackageCertificatePassword> -->
+  </PropertyGroup>
+</Project>

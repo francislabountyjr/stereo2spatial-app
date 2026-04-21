@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Infrastructure" />
+    <Filter Include="Shell" />
+    <Filter Include="Shell\About" />
+    <Filter Include="Shell\Activity" />
+    <Filter Include="Shell\Composition" />
+    <Filter Include="Shell\Generation" />
+    <Filter Include="Shell\Playback" />
+    <Filter Include="Shell\Settings" />
+    <Filter Include="Shell\StoreAssets" />
+    <Filter Include="Shell\Theme" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\Stereo2Spatial\Diagnostics\DiagnosticsService.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.Internal.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceSnapshotContract.h" />
+    <ClInclude Include="..\Stereo2Spatial\Data\LibraryStateDatabase.h" />
+    <ClInclude Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Roots.Internal.h" />
+    <ClInclude Include="..\Stereo2Spatial\ModelBundleValidation.h" />
+    <ClInclude Include="..\Stereo2Spatial\Data\ShellStateDatabase.h" />
+    <ClInclude Include="..\Stereo2Spatial.TestSupport\TestSupport.h" />
+    <ClInclude Include="Infrastructure\PackagedTestRuntime.h">
+      <Filter>Infrastructure</Filter>
+    </ClInclude>
+    <ClInclude Include="Infrastructure\PackagedUiAutomation.h">
+      <Filter>Infrastructure</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\Stereo2Spatial.TestSupport\AudioFileProbeStub.cpp" />
+    <ClCompile Include="..\Stereo2Spatial.TestSupport\DiagnosticsServiceStub.cpp" />
+    <ClCompile Include="Shell\About\PackagedShellAboutTests.cpp">
+      <Filter>Shell\About</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\PackagedShellActivityTests.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\PackagedShellCompositionTests.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\PackagedShellGenerationTests.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PackagedShellPlaybackTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\PackagedShellSettingsTests.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\StoreAssets\PackagedShellStoreAssetTests.cpp">
+      <Filter>Shell\StoreAssets</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\PackagedShellThemeTests.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Stereo2Spatial.TestSupport\TestSupport.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.Helpers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceSnapshotContract.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Artifacts.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Execution.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Queue.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Roots.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Roots.Scan.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Search.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\ModelBundleValidation.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\ShellStateDatabase.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Activity.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Collections.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Policy.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Search.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Tracks.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Backend\Model\EarVaeConfig.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Backend\Model\SpatialDiTConfig.cpp" />
+  </ItemGroup>
+</Project>

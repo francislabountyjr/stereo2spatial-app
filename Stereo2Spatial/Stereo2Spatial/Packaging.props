@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <AppxPackageSigningEnabled Condition="'$(AppxPackageSigningEnabled)' == ''">false</AppxPackageSigningEnabled>
+    <GenerateAppInstallerFile>false</GenerateAppInstallerFile>
+    <UapAppxPackageBuildMode Condition="'$(UapAppxPackageBuildMode)' == ''">StoreOnly</UapAppxPackageBuildMode>
+    <AppxBundle Condition="'$(AppxBundle)' == ''">Never</AppxBundle>
+    <AppxBundlePlatforms Condition="'$(AppxBundlePlatforms)' == ''">x64</AppxBundlePlatforms>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageCertificateKeyFile Condition="'$(PackageCertificateKeyFile)' == ''"></PackageCertificateKeyFile>
+    <PackageCertificatePassword Condition="'$(PackageCertificatePassword)' == ''"></PackageCertificatePassword>
+    <PackageCertificateThumbprint Condition="'$(PackageCertificateThumbprint)' == ''"></PackageCertificateThumbprint>
+  </PropertyGroup>
+</Project>

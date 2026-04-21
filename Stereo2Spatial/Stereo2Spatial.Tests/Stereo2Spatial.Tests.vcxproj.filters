@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="App">
+      <UniqueIdentifier>{B36F1047-6253-476E-8B04-B5E9D7DCDE08}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Recovery">
+      <UniqueIdentifier>{C7261211-9FEA-48A9-AC57-0522B0047FC9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\State">
+      <UniqueIdentifier>{B1DDBB19-B274-4990-ABF6-6DF172FA0ABD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Backend">
+      <UniqueIdentifier>{BA8530C7-D025-4F87-8B43-123EEE350F20}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Backend\Audio">
+      <UniqueIdentifier>{D563E378-3C27-4538-9F25-220D0339EAAB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Backend\Model">
+      <UniqueIdentifier>{DEC61B10-1957-480B-AF9C-961BDF24ACF3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Data">
+      <UniqueIdentifier>{DBA79B7A-080D-4865-97CC-371906F6CFFD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Diagnostics">
+      <UniqueIdentifier>{E2947527-1F08-4097-ABD2-99DC9C6B4ADC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Runtime">
+      <UniqueIdentifier>{A851583E-009D-4A15-AC38-E384953D34E4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell">
+      <UniqueIdentifier>{593369E6-2C12-4199-8DD4-4D42C3CCE577}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\About">
+      <UniqueIdentifier>{3C11C36E-FADB-4111-86C5-760FF005A951}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Activity">
+      <UniqueIdentifier>{6D1FB58F-2F6B-4984-809F-8BF489E4C839}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Catalog">
+      <UniqueIdentifier>{10549076-791C-4E84-9A16-ED93F576DFD8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Catalog\Discovery">
+      <UniqueIdentifier>{8FB9BA58-F648-428A-8357-F5F24A7D9330}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Composition">
+      <UniqueIdentifier>{6B25F3B7-90F6-4D66-9AAA-77F3CF78AD1E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Generation">
+      <UniqueIdentifier>{1BB55D99-612E-4C66-962E-5D983BA51C4F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Generation\ModelBundles">
+      <UniqueIdentifier>{F9682CCD-CF5F-46AF-B65D-E2A70CBD94A1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Infrastructure">
+      <UniqueIdentifier>{6A10A532-C81E-40ED-B1B0-4DA26121D9B8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Interaction">
+      <UniqueIdentifier>{E19740D0-6CC9-4FF5-82EA-7667BB575B05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Library">
+      <UniqueIdentifier>{EE0D848A-3194-4168-B195-C335F5C88AF8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Navigation">
+      <UniqueIdentifier>{77AB2D38-B52B-4B2C-9196-612D8CAF7875}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Playback">
+      <UniqueIdentifier>{35A090E3-220D-4535-A8CE-96303D84A899}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Playback\SystemMedia">
+      <UniqueIdentifier>{DED881D9-1ABA-4396-AB00-B778506EEC73}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Refresh">
+      <UniqueIdentifier>{95F0B884-0427-4B70-AC93-2B83351199A0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Settings">
+      <UniqueIdentifier>{B0134EB3-9895-4F76-BF0A-40287A6D3DD7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Snapshot">
+      <UniqueIdentifier>{F6453202-EA1E-49C7-9364-B27D4394900A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Startup">
+      <UniqueIdentifier>{B22FD316-B785-436D-B6C8-1B770EAF591A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shell\Theme">
+      <UniqueIdentifier>{64E2D270-F7A7-45C0-AA7C-07B67DD89B0F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Workers">
+      <UniqueIdentifier>{D7EC4FFB-4C77-4721-B633-BE6E1A7E5964}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="App\AppLaunchWorkflowTests.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="App\AppLifecycleWorkflowTests.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="App\AppProcessLaunchTests.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Recovery\InterruptedWorkloadRecoveryTests.cpp">
+      <Filter>App\Recovery</Filter>
+    </ClCompile>
+    <ClCompile Include="App\State\StateRootIsolationTests.cpp">
+      <Filter>App\State</Filter>
+    </ClCompile>
+    <ClCompile Include="Backend\Audio\AudioFilePolicyTests.cpp">
+      <Filter>Backend\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\Stereo2SpatialPipelineContractTests.cpp">
+      <Filter>Backend\Model</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\LibraryStateDatabaseTests.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\ShellStateDatabaseTests.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Diagnostics\DiagnosticsServiceTests.cpp">
+      <Filter>Diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativeGenerationRequestContractTests.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackAudioPreparationTests.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackRequestContractTests.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Runtime\NativePlaybackServiceTests.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\About\AboutWorkflowTests.cpp">
+      <Filter>Shell\About</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Activity\ShellNotificationWorkflowTests.cpp">
+      <Filter>Shell\Activity</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogLoaderTests.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogProjectionCommandsTests.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\CatalogViewportTests.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\Discovery\ShellDataDiscoveryTests.cpp">
+      <Filter>Shell\Catalog\Discovery</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Catalog\ShellViewProjectionTests.cpp">
+      <Filter>Shell\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellViewLifecycleHandlersTests.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellViewportInteractionHandlersTests.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssetCommandsTests.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssetRuntimeFactoryTests.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationAssetsTests.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationJobRunnerTests.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationWorkflowTests.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceBundleInstallTests.cpp">
+      <Filter>Shell\Generation\ModelBundles</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceHubClientTests.cpp">
+      <Filter>Shell\Generation\ModelBundles</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceSnapshotContractTests.cpp">
+      <Filter>Shell\Generation\ModelBundles</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\ModelBundles\ModelBundleValidationTests.cpp">
+      <Filter>Shell\Generation\ModelBundles</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Infrastructure\ShellCollectionReconcilePlanTests.cpp">
+      <Filter>Shell\Infrastructure</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Infrastructure\ShellFolderPickerWorkflowTests.cpp">
+      <Filter>Shell\Infrastructure</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Infrastructure\ShellSelectionRestoreTests.cpp">
+      <Filter>Shell\Infrastructure</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Interaction\ShellCoreInteractionRuntimeFactoryTests.cpp">
+      <Filter>Shell\Interaction</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Interaction\ShellProgressInteractionHandlersTests.cpp">
+      <Filter>Shell\Interaction</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Interaction\ShellSelectionInteractionHandlersTests.cpp">
+      <Filter>Shell\Interaction</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryCommandsTests.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryInteractionHandlersTests.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryInteractionRuntimeFactoryTests.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryMaintenanceTests.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueCommandsTests.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueRuntimeFactoryTests.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueWorkerTests.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibraryQueueWorkflowTests.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Library\LibrarySelectionCoordinatorTests.cpp">
+      <Filter>Shell\Library</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Navigation\ShellChromeCommandsTests.cpp">
+      <Filter>Shell\Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Navigation\ShellSectionInteractionHandlersTests.cpp">
+      <Filter>Shell\Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Navigation\ShellSectionWorkflowTests.cpp">
+      <Filter>Shell\Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackCoordinatorTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackInteractionHandlersTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackNonFatalDiagnosticsTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackPanePresenterTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackPresentationTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackRuntimeFactoryTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackSeekTimerHandlersTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackSessionCommandsTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\PlaybackWorkflowTests.cpp">
+      <Filter>Shell\Playback</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\SystemMedia\ShellSystemMediaCoordinatorTests.cpp">
+      <Filter>Shell\Playback\SystemMedia</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Playback\SystemMedia\ShellSystemMediaTransportBridgeTests.cpp">
+      <Filter>Shell\Playback\SystemMedia</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Refresh\RefreshCoordinatorTests.cpp">
+      <Filter>Shell\Refresh</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Refresh\RefreshInteractionHandlersTests.cpp">
+      <Filter>Shell\Refresh</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Refresh\SnapshotRefreshCommandsTests.cpp">
+      <Filter>Shell\Refresh</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Refresh\SnapshotRefreshRuntimeFactoryTests.cpp">
+      <Filter>Shell\Refresh</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\DiagnosticsWorkflowTests.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsCommandsTests.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsCoordinatorTests.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsInteractionHandlersTests.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsStoreTests.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Settings\SettingsWorkflowTests.cpp">
+      <Filter>Shell\Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationCommandsTests.cpp">
+      <Filter>Shell\Snapshot</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationPlanTests.cpp">
+      <Filter>Shell\Snapshot</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationRuntimeFactoryTests.cpp">
+      <Filter>Shell\Snapshot</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Snapshot\SnapshotStateTests.cpp">
+      <Filter>Shell\Snapshot</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Startup\ShellStartupCommandsTests.cpp">
+      <Filter>Shell\Startup</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Startup\ShellStartupCoordinatorTests.cpp">
+      <Filter>Shell\Startup</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeCoordinatorTests.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeInteractionHandlersTests.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeResourceApplicationTests.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeVisualProbeTests.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Theme\ThemeWorkflowTests.cpp">
+      <Filter>Shell\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\BrokeredNativePlaybackServiceTests.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\GenerationWorkerProtocolTests.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+    <ClCompile Include="Workers\PlaybackWorkerProtocolTests.cpp">
+      <Filter>Workers</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

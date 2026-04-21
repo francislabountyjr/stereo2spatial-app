@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Automation|x64">
+      <Configuration>Automation</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{1AF9FD9F-AB0F-481E-8BB6-CB4FA8329865}</ProjectGuid>
+    <RootNamespace>Stereo2SpatialTests</RootNamespace>
+    <ProjectName>Stereo2Spatial.Tests</ProjectName>
+    <TargetName>Stereo2Spatial.Tests</TargetName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.17763.0</WindowsTargetPlatformMinVersion>
+    <ProjectSubType>NativeUnitTestProject</ProjectSubType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <ItemGroup>
+    <ProjectCapability Include="TestContainer" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Automation|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &lt; '18.0'">v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &lt; '18.0'">v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &lt; '18.0'">v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <AppProjectDir>$(MSBuildThisFileDirectory)..\Stereo2Spatial\</AppProjectDir>
+    <SharedTestSupportDir>$(MSBuildThisFileDirectory)..\Stereo2Spatial.TestSupport\</SharedTestSupportDir>
+    <PackagesDir>$(MSBuildThisFileDirectory)..\packages\</PackagesDir>
+    <OutDir>$(MSBuildThisFileDirectory)..\$(Platform)\$(Configuration)\Tests\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\$(Platform)\$(Configuration)\obj\Stereo2Spatial.Tests\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ProgramDataBaseFileName>$(IntDir)</ProgramDataBaseFileName>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <LanguageStandard Condition="'$(VisualStudioVersion)' &gt;= '18.0'">stdcpp20</LanguageStandard>
+      <LanguageStandard Condition="'$(VisualStudioVersion)' &lt; '18.0'">stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>$(AppProjectDir);$(AppProjectDir)App;$(AppProjectDir)Data;$(AppProjectDir)Generated Files;$(AppProjectDir)Generated Files\winrt;$(AppProjectDir)Backend;$(AppProjectDir)Backend\ThirdParty;$(AppProjectDir)Shell\Activity;$(AppProjectDir)Shell\Catalog;$(AppProjectDir)Shell\Composition;$(AppProjectDir)Shell\Generation;$(AppProjectDir)Shell\Library;$(AppProjectDir)Shell\Playback;$(AppProjectDir)Shell\Refresh;$(AppProjectDir)Shell\Settings;$(AppProjectDir)Shell\Snapshot;$(AppProjectDir)Shell\Theme;$(SharedTestSupportDir);$(PackagesDir)Microsoft.Windows.ImplementationLibrary.1.0.260126.7\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- Keep this list in sync with Scripts\Windows\NativeStaticAnalysisBaseline.psd1. New suppressions require a justification there and review in RunNativeStaticAnalysis.ps1. -->
+      <DisableSpecificWarnings>4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <PreprocessorDefinitions>NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/bigobj /FS %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>Microsoft.VisualStudio.TestTools.CppUnitTestFramework.lib;runtimeobject.lib;ole32.lib;oleaut32.lib;uiautomationcore.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)'=='x64'">
+    <Link>
+      <AdditionalLibraryDirectories>$(VCInstallDir)Auxiliary\VS\UnitTest\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\Stereo2Spatial\Workers\BrokeredNativePlaybackService.h" />
+    <ClInclude Include="..\Stereo2Spatial\App\AppProcessLaunch.h" />
+    <ClInclude Include="..\Stereo2Spatial\App\AppTheme.h" />
+    <ClInclude Include="..\Stereo2Spatial\App\AppLaunchWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Diagnostics\DiagnosticsService.h" />
+    <ClInclude Include="..\Stereo2Spatial\Data\GenerationHistoryDatabase.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceHubClient.h" />
+    <ClInclude Include="..\Stereo2Spatial\Workers\GenerationWorkerProtocol.h" />
+    <ClInclude Include="..\Stereo2Spatial\Workers\PlaybackWorkerProtocol.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceSnapshotContract.h" />
+    <ClInclude Include="..\Stereo2Spatial\App\Recovery\InterruptedWorkloadRecovery.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\ModelBundleValidation.h" />
+    <ClInclude Include="..\Stereo2Spatial\Runtime\NativeGenerationRequestContract.h" />
+    <ClInclude Include="..\Stereo2Spatial\Runtime\NativeGenerationRuntime.h" />
+    <ClInclude Include="..\Stereo2Spatial\Runtime\NativePlaybackAudioPreparation.h" />
+    <ClInclude Include="..\Stereo2Spatial\Runtime\NativePlaybackRequestContract.h" />
+    <ClInclude Include="..\Stereo2Spatial\Runtime\NativePlaybackService.h" />
+    <ClInclude Include="..\Stereo2Spatial\Runtime\NativePlaybackService.Shared.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\About\AboutWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Settings\DiagnosticsWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Infrastructure\ShellFolderPickerWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\GenerationAssetCommands.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\GenerationAssetRuntimeFactory.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\GenerationAssets.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\GenerationJobRunner.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Activity\ShellNotificationWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibraryInteractionHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibraryCommands.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibraryInteractionRuntimeFactory.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibraryQueueCommands.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibraryQueueCommands.Internal.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibraryQueueRuntimeFactory.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibraryQueueWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibraryQueueWorker.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Settings\SettingsStore.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Settings\SettingsWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Catalog\CatalogLoader.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Catalog\CatalogCollectionPresenter.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Catalog\CatalogProjectionCommands.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Catalog\CatalogViewport.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Infrastructure\ShellCollectionReconcilePlan.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Interaction\ShellCoreInteractionRuntimeFactory.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibrarySelectionCoordinator.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Settings\SettingsCoordinator.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Settings\SettingsCommands.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Settings\SettingsInteractionHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Startup\ShellStartupCoordinator.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Startup\ShellStartupCommands.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\SystemMedia\ShellSystemMediaCoordinator.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\SystemMedia\ShellSystemMediaTransportBridge.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Catalog\Discovery\ShellDataDiscovery.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\GenerationWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\App\LaunchOverrides.h" />
+    <ClInclude Include="..\Stereo2Spatial\App\State\StateRootIsolation.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Library\LibraryMaintenance.h" />
+    <ClInclude Include="..\Stereo2Spatial.TestSupport\TestSupport.h" />
+    <ClInclude Include="..\Stereo2Spatial\Data\LibraryStateDatabase.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\PlaybackCoordinator.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\PlaybackInteractionHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\PlaybackPanePresenter.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\PlaybackPresentation.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\PlaybackRuntimeFactory.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\PlaybackSeekTimerHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Interaction\ShellProgressInteractionHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\PlaybackSessionCommands.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Interaction\ShellSelectionInteractionHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Playback\PlaybackWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Navigation\ShellSectionInteractionHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Navigation\ShellSectionWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Refresh\RefreshInteractionHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Refresh\RefreshCoordinator.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotRefreshCommands.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotRefreshRuntimeFactory.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Infrastructure\ShellSelectionRestore.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotState.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotPublicationPlan.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotPublicationCommands.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotPublicationRuntimeFactory.h" />
+    <ClInclude Include="..\Stereo2Spatial\Data\ShellStateDatabase.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Theme\ThemeCoordinator.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Theme\ThemeInteractionHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Theme\ThemeResourceApplication.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Theme\ThemeVisualProbe.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Composition\ShellViewLifecycleHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Composition\ShellViewportInteractionHandlers.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Composition\ShellViewportUtilities.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Theme\ThemeWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.h" />
+    <ClInclude Include="..\Stereo2Spatial\App\AppLifecycleWorkflow.h" />
+    <ClInclude Include="..\Stereo2Spatial\Backend\Model\Stereo2SpatialPipelineContract.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="App\AppProcessLaunchTests.cpp" />
+    <ClCompile Include="..\Stereo2Spatial.TestSupport\AudioFileProbeStub.cpp" />
+    <ClCompile Include="Backend\Audio\AudioFilePolicyTests.cpp" />
+    <ClCompile Include="Workers\BrokeredNativePlaybackServiceTests.cpp" />
+    <ClCompile Include="Workers\GenerationWorkerProtocolTests.cpp" />
+    <ClCompile Include="Workers\PlaybackWorkerProtocolTests.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\App\AppTheme.cpp" />
+    <ClCompile Include="App\AppLifecycleWorkflowTests.cpp" />
+    <ClCompile Include="App\AppLaunchWorkflowTests.cpp" />
+    <ClCompile Include="Diagnostics\DiagnosticsServiceTests.cpp" />
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceBundleInstallTests.cpp" />
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceHubClientTests.cpp" />
+    <ClCompile Include="Shell\Generation\ModelBundles\HuggingFaceSnapshotContractTests.cpp" />
+    <ClCompile Include="App\Recovery\InterruptedWorkloadRecoveryTests.cpp" />
+    <ClCompile Include="Data\LibraryStateDatabaseTests.cpp" />
+    <ClCompile Include="Shell\Generation\ModelBundles\ModelBundleValidationTests.cpp" />
+    <ClCompile Include="Runtime\NativeGenerationRequestContractTests.cpp" />
+    <ClCompile Include="Runtime\NativePlaybackAudioPreparationTests.cpp" />
+    <ClCompile Include="Runtime\NativePlaybackRequestContractTests.cpp" />
+    <ClCompile Include="Runtime\NativePlaybackServiceTests.cpp" />
+    <ClCompile Include="App\State\StateRootIsolationTests.cpp" />
+    <ClCompile Include="Shell\Settings\DiagnosticsWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Infrastructure\ShellFolderPickerWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationAssetCommandsTests.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationAssetRuntimeFactoryTests.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationAssetsTests.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationJobRunnerTests.cpp" />
+    <ClCompile Include="Shell\Activity\ShellNotificationWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Library\LibraryInteractionHandlersTests.cpp" />
+    <ClCompile Include="Shell\Library\LibraryCommandsTests.cpp" />
+    <ClCompile Include="Shell\Library\LibraryInteractionRuntimeFactoryTests.cpp" />
+    <ClCompile Include="Shell\Library\LibraryQueueCommandsTests.cpp" />
+    <ClCompile Include="Shell\Library\LibraryQueueRuntimeFactoryTests.cpp" />
+    <ClCompile Include="Shell\Library\LibraryQueueWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Library\LibraryQueueWorkerTests.cpp" />
+    <ClCompile Include="Shell\Settings\SettingsStoreTests.cpp" />
+    <ClCompile Include="Shell\Settings\SettingsWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Library\LibraryMaintenanceTests.cpp" />
+    <ClCompile Include="Shell\Catalog\CatalogLoaderTests.cpp" />
+    <ClCompile Include="Shell\Navigation\ShellChromeCommandsTests.cpp" />
+    <ClCompile Include="Shell\Catalog\CatalogProjectionCommandsTests.cpp" />
+    <ClCompile Include="Shell\Catalog\CatalogViewportTests.cpp" />
+    <ClCompile Include="Shell\Infrastructure\ShellCollectionReconcilePlanTests.cpp" />
+    <ClCompile Include="Shell\Interaction\ShellCoreInteractionRuntimeFactoryTests.cpp" />
+    <ClCompile Include="Shell\Library\LibrarySelectionCoordinatorTests.cpp" />
+    <ClCompile Include="Shell\Settings\SettingsCoordinatorTests.cpp" />
+    <ClCompile Include="Shell\Settings\SettingsCommandsTests.cpp" />
+    <ClCompile Include="Shell\Settings\SettingsInteractionHandlersTests.cpp" />
+    <ClCompile Include="Shell\Startup\ShellStartupCoordinatorTests.cpp" />
+    <ClCompile Include="Shell\Startup\ShellStartupCommandsTests.cpp" />
+    <ClCompile Include="Shell\Playback\SystemMedia\ShellSystemMediaCoordinatorTests.cpp" />
+    <ClCompile Include="Shell\Playback\SystemMedia\ShellSystemMediaTransportBridgeTests.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackCoordinatorTests.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackInteractionHandlersTests.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackNonFatalDiagnosticsTests.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackPanePresenterTests.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackPresentationTests.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackRuntimeFactoryTests.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackSeekTimerHandlersTests.cpp" />
+    <ClCompile Include="Shell\Interaction\ShellProgressInteractionHandlersTests.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackSessionCommandsTests.cpp" />
+    <ClCompile Include="Shell\Interaction\ShellSelectionInteractionHandlersTests.cpp" />
+    <ClCompile Include="Shell\Playback\PlaybackWorkflowTests.cpp" />
+    <ClCompile Include="Shell\About\AboutWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Navigation\ShellSectionInteractionHandlersTests.cpp" />
+    <ClCompile Include="Shell\Navigation\ShellSectionWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Refresh\RefreshInteractionHandlersTests.cpp" />
+    <ClCompile Include="Shell\Refresh\RefreshCoordinatorTests.cpp" />
+    <ClCompile Include="Shell\Refresh\SnapshotRefreshCommandsTests.cpp" />
+    <ClCompile Include="Shell\Refresh\SnapshotRefreshRuntimeFactoryTests.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Infrastructure\ShellSelectionRestoreTests.cpp" />
+    <ClCompile Include="Shell\Snapshot\SnapshotStateTests.cpp" />
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationPlanTests.cpp" />
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationCommandsTests.cpp" />
+    <ClCompile Include="Shell\Snapshot\SnapshotPublicationRuntimeFactoryTests.cpp" />
+    <ClCompile Include="Shell\Catalog\Discovery\ShellDataDiscoveryTests.cpp" />
+    <ClCompile Include="Data\ShellStateDatabaseTests.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeCoordinatorTests.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeInteractionHandlersTests.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeResourceApplicationTests.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeVisualProbeTests.cpp" />
+    <ClCompile Include="Shell\Composition\ShellViewLifecycleHandlersTests.cpp" />
+    <ClCompile Include="Shell\Composition\ShellViewportInteractionHandlersTests.cpp" />
+    <ClCompile Include="Shell\Theme\ThemeWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Catalog\ShellViewProjectionTests.cpp" />
+    <ClCompile Include="Backend\Model\Stereo2SpatialPipelineContractTests.cpp" />
+    <ClCompile Include="..\Stereo2Spatial.TestSupport\TestSupport.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Diagnostics\DiagnosticsService.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Diagnostics\DiagnosticsService.Core.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Diagnostics\DiagnosticsService.LocalDumps.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\Stereo2Spatial\Diagnostics\DiagnosticsService.Logging.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\Stereo2Spatial\Diagnostics\DiagnosticsService.Export.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\App\AppProcessLaunch.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\App\AppLifecycleWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\App\AppLaunchWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Workers\BrokeredNativePlaybackService.cpp">
+      <PreprocessorDefinitions>STEREO2SPATIAL_UNIT_TESTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\Stereo2Spatial\Workers\BrokeredNativePlaybackService.Callbacks.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Workers\BrokeredNativePlaybackService.Commands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Workers\BrokeredNativePlaybackService.Transport.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Workers\BrokeredGenerationRuntime.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Workers\GenerationWorkerProtocol.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Workers\PlaybackWorkerProtocol.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceBundleInstall.Helpers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceHubClient.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceHubClient.Download.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceHubClient.Transport.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\HuggingFaceSnapshotContract.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\Models\HistoryJobItem.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\App\Recovery\InterruptedWorkloadRecovery.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Execution.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Roots.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Roots.Scan.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Search.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Artifacts.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\LibraryStateDatabase.Queue.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\Models\LibraryQueueItem.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\Models\LibraryRootItem.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\Models\LibraryTrackItem.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\ModelBundleValidation.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\Models\ModelInventoryItem.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Runtime\NativeGenerationRequestContract.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Runtime\NativePlaybackAudioPreparation.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Runtime\NativePlaybackRequestContract.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Runtime\NativePlaybackService.Control.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Runtime\NativePlaybackService.Shared.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\App\State\StateRootIsolation.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Settings\DiagnosticsWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Infrastructure\ShellFolderPickerWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationAssetCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationAssetRuntimeFactory.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationAssets.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationAssets.Download.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationAssets.Local.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationAssets.ViewState.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationJobRunner.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationRequestBuilder.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Activity\ShellNotificationWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryInteractionHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryInteractionRuntimeFactory.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryQueueCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryQueueCommands.Mutations.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryQueueCommands.Pump.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryQueueRuntimeFactory.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryQueueWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryQueueWorker.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Settings\SettingsStore.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Settings\SettingsCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Settings\SettingsWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibraryMaintenance.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\CatalogLoader.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\CatalogLoaderProjection.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\CatalogCollectionPresenter.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\CatalogCollectionPresenter.Activity.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\CatalogCollectionPresenter.Tracks.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Navigation\ShellChromeCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\CatalogProjectionCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\CatalogViewport.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Interaction\ShellCoreInteractionRuntimeFactory.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Library\LibrarySelectionCoordinator.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Settings\SettingsCoordinator.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Settings\SettingsInteractionHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Startup\ShellStartupCoordinator.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Startup\ShellStartupCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\SystemMedia\ShellSystemMediaCoordinator.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\SystemMedia\ShellSystemMediaTransportBridge.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\Discovery\ShellDataDiscovery.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\PlaybackCoordinator.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\PlaybackInteractionHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\PlaybackPanePresenter.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\PlaybackPresentation.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\PlaybackRuntimeFactory.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\PlaybackSeekTimerHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Interaction\ShellProgressInteractionHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\PlaybackSessionCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Interaction\ShellSelectionInteractionHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Playback\PlaybackWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Navigation\ShellSectionInteractionHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Navigation\ShellSectionWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Refresh\RefreshInteractionHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Refresh\RefreshCoordinator.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotPublicationCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotPublicationRuntimeFactory.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotRefreshCommands.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotRefreshRuntimeFactory.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Snapshot\SnapshotState.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\ShellStateDatabase.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Data\ShellStateDatabase.Queue.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Theme\ThemeCoordinator.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Theme\ThemeInteractionHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Theme\ThemeResourceApplication.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Theme\ThemeVisualProbe.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Composition\ShellViewLifecycleHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Composition\ShellViewportInteractionHandlers.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Composition\ShellViewportUtilities.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Theme\ThemeWorkflow.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Activity.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Collections.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Policy.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Search.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Tracks.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Backend\Model\Stereo2SpatialPipelineContract.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Backend\Model\EarVaeConfig.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Backend\Model\SpatialDiTConfig.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\Assets\ModelPolicy\RecommendedHuggingFaceBundlePolicy.json">
+      <Link>ReleasePolicy\RecommendedHuggingFaceBundlePolicy.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Stereo2Spatial\Stereo2Spatial.vcxproj">
+      <Project>{6A04F3E2-77F9-4435-8B6E-23B5E0C577B1}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+      <UseLibraryDependencyInputs>false</UseLibraryDependencyInputs>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>
