@@ -1,0 +1,38 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellPlaybackBarHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellPlaybackBarHost();
+        String PlaybackSessionSummary{ get; };
+        String PlaybackStatusSummary{ get; };
+        Boolean CanPlayPreviousTrack{ get; };
+        Boolean CanPausePlayback{ get; };
+        Boolean CanResumePlayback{ get; };
+        Boolean CanStopPlayback{ get; };
+        Boolean CanPlayNextTrack{ get; };
+        Boolean CanSwapPlaybackComparisonRoute{ get; };
+        Boolean CanSeekPlayback{ get; };
+        Double PlaybackSeekPositionSeconds{ get; };
+        Double PlaybackSeekMaximumSeconds{ get; };
+        String PlaybackTransportSummary{ get; };
+        String PlaybackRouteSummary{ get; };
+        Boolean IsComparisonPlaybackControlsVisible{ get; };
+        Double ComparisonLeftVolumePercent{ get; };
+        String ComparisonLeftVolumeSummary{ get; };
+        Double ComparisonRightVolumePercent{ get; };
+        String ComparisonRightVolumeSummary{ get; };
+        Double PlaybackVolumePercent{ get; };
+        String PlaybackVolumeSummary{ get; };
+        void OnPreviousTrackClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnPausePlaybackClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnResumePlaybackClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnStopPlaybackClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnNextTrackClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnSwapComparisonSidesClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnPlaybackSeekValueChanged(Object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs args);
+        void OnComparisonLeftVolumeValueChanged(Object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs args);
+        void OnComparisonRightVolumeValueChanged(Object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs args);
+        void OnPlaybackVolumeValueChanged(Object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs args);
+    }
+}

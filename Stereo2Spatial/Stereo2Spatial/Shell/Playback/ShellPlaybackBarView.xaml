@@ -1,0 +1,175 @@
+<UserControl
+    x:Class="Stereo2Spatial.ShellPlaybackBarView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+    Foreground="{ThemeResource AppThemeTextStrongBrush}"
+    mc:Ignorable="d">
+    <Border
+        Padding="18,16"
+        Style="{StaticResource ShellHeroCardStyle}">
+        <Grid RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.25*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock FontSize="18" FontWeight="SemiBold" Text="Now playing" />
+                    <TextBlock Text="{x:Bind Host.PlaybackSessionSummary, Mode=OneWay}" TextWrapping="WrapWholeWords" />
+                    <TextBlock
+                        Foreground="{ThemeResource AppThemeTextMutedBrush}"
+                        Opacity="0.78"
+                        Text="{x:Bind Host.PlaybackStatusSummary, Mode=OneWay}"
+                        TextWrapping="WrapWholeWords" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+                    <Button Click="{x:Bind Host.OnPreviousTrackClick}" Content="Previous" IsEnabled="{x:Bind Host.CanPlayPreviousTrack, Mode=OneWay}" />
+                    <Button
+                        automation:AutomationProperties.AutomationId="PausePlaybackButton"
+                        Click="{x:Bind Host.OnPausePlaybackClick}"
+                        Content="Pause"
+                        IsEnabled="{x:Bind Host.CanPausePlayback, Mode=OneWay}" />
+                    <Button
+                        automation:AutomationProperties.AutomationId="ResumePlaybackButton"
+                        Click="{x:Bind Host.OnResumePlaybackClick}"
+                        Content="Resume"
+                        IsEnabled="{x:Bind Host.CanResumePlayback, Mode=OneWay}" />
+                    <Button
+                        automation:AutomationProperties.AutomationId="StopPlaybackButton"
+                        Click="{x:Bind Host.OnStopPlaybackClick}"
+                        Content="Stop"
+                        IsEnabled="{x:Bind Host.CanStopPlayback, Mode=OneWay}" />
+                    <Button Click="{x:Bind Host.OnNextTrackClick}" Content="Next" IsEnabled="{x:Bind Host.CanPlayNextTrack, Mode=OneWay}" />
+                    <Button
+                        automation:AutomationProperties.AutomationId="SwapComparisonSidesButton"
+                        Click="{x:Bind Host.OnSwapComparisonSidesClick}"
+                        Content="Swap compare L/R"
+                        IsEnabled="{x:Bind Host.CanSwapPlaybackComparisonRoute, Mode=OneWay}" />
+                </StackPanel>
+                <Grid Grid.Column="2" ColumnSpacing="10" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Slider
+                        x:Name="PlaybackSeekSlider"
+                        Grid.Column="0"
+                        Minimum="0"
+                        Maximum="{x:Bind Host.PlaybackSeekMaximumSeconds, Mode=OneWay}"
+                        Value="{x:Bind Host.PlaybackSeekPositionSeconds, Mode=OneWay}"
+                        ValueChanged="{x:Bind Host.OnPlaybackSeekValueChanged}"
+                        IsEnabled="{x:Bind Host.CanSeekPlayback, Mode=OneWay}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Opacity="0.78"
+                        Text="{x:Bind Host.PlaybackTransportSummary, Mode=OneWay}" />
+                </Grid>
+            </Grid>
+            <Grid Grid.Row="1" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="280" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="8">
+                    <TextBlock
+                        FontSize="12"
+                        Opacity="0.72"
+                        Text="{x:Bind Host.PlaybackRouteSummary, Mode=OneWay}"
+                        TextWrapping="WrapWholeWords" />
+                    <Grid
+                        x:Name="ComparisonTrimPanel"
+                        automation:AutomationProperties.AutomationId="ComparisonTrimPanel"
+                        x:Load="{x:Bind Host.IsComparisonPlaybackControlsVisible, Mode=OneWay}"
+                        ColumnSpacing="12"
+                        HorizontalAlignment="Right">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="6">
+                            <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="Left trim" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Slider
+                                    automation:AutomationProperties.AutomationId="ComparisonLeftVolumeSlider"
+                                    Grid.Column="0"
+                                    Width="170"
+                                    HorizontalAlignment="Left"
+                                    Minimum="0"
+                                    Maximum="100"
+                                    Value="{x:Bind Host.ComparisonLeftVolumePercent, Mode=OneWay}"
+                                    ValueChanged="{x:Bind Host.OnComparisonLeftVolumeValueChanged}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    FontSize="12"
+                                    Opacity="0.72"
+                                    Text="{x:Bind Host.ComparisonLeftVolumeSummary, Mode=OneWay}"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="Right trim" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Slider
+                                    automation:AutomationProperties.AutomationId="ComparisonRightVolumeSlider"
+                                    Grid.Column="0"
+                                    Width="170"
+                                    HorizontalAlignment="Left"
+                                    Minimum="0"
+                                    Maximum="100"
+                                    Value="{x:Bind Host.ComparisonRightVolumePercent, Mode=OneWay}"
+                                    ValueChanged="{x:Bind Host.OnComparisonRightVolumeValueChanged}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    FontSize="12"
+                                    Opacity="0.72"
+                                    Text="{x:Bind Host.ComparisonRightVolumeSummary, Mode=OneWay}"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="10"
+                    VerticalAlignment="Center">
+                    <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.72" Text="Volume" VerticalAlignment="Center" />
+                    <Slider
+                        x:Name="PlaybackVolumeSlider"
+                        Width="170"
+                        Minimum="0"
+                        Maximum="100"
+                        Value="{x:Bind Host.PlaybackVolumePercent, Mode=OneWay}"
+                        ValueChanged="{x:Bind Host.OnPlaybackVolumeValueChanged}" />
+                    <TextBlock
+                        FontSize="12"
+                        Opacity="0.72"
+                        Text="{x:Bind Host.PlaybackVolumeSummary, Mode=OneWay}"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

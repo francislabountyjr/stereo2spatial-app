@@ -1,0 +1,13 @@
+import "Shell/Playback/ShellPlaybackBarHost.idl";
+
+namespace Stereo2Spatial
+{
+    runtimeclass ShellPlaybackBarHost;
+
+    [default_interface]
+    runtimeclass ShellPlaybackBarView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellPlaybackBarView();
+        ShellPlaybackBarHost Host{ get; set; };
+    }
+}
