@@ -1,0 +1,13 @@
+import "Shell/Settings/ShellDiagnosticsSettingsCardHost.idl";
+
+namespace Stereo2Spatial
+{
+    runtimeclass ShellDiagnosticsSettingsCardHost;
+
+    [default_interface]
+    runtimeclass ShellDiagnosticsSettingsCardView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellDiagnosticsSettingsCardView();
+        ShellDiagnosticsSettingsCardHost Host{ get; set; };
+    }
+}

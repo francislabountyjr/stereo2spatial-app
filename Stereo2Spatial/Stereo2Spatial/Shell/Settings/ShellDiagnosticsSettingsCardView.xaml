@@ -1,0 +1,45 @@
+<UserControl
+    x:Class="Stereo2Spatial.ShellDiagnosticsSettingsCardView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+    Foreground="{ThemeResource AppThemeTextStrongBrush}"
+    mc:Ignorable="d">
+    <Border
+        Padding="18"
+        Style="{StaticResource ShellSectionCardStyle}">
+        <Grid RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock FontSize="18" FontWeight="SemiBold" Text="Storage &amp; Diagnostics" />
+            <StackPanel Grid.Row="1" Spacing="6">
+                <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.78" Text="Export diagnostics packages include recent logs, crash dumps when explicitly enabled and present, and a manifest. Source audio, generated files, and model bundles are not included." TextWrapping="WrapWholeWords" />
+                <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.62" Text="{x:Bind Host.LogsPath, Mode=OneWay}" TextWrapping="WrapWholeWords" />
+            </StackPanel>
+            <ToggleSwitch
+                x:Name="CollectStartupTracesToggle"
+                automation:AutomationProperties.AutomationId="CollectStartupTracesToggle"
+                Grid.Row="2"
+                Header="Collect startup traces"
+                IsOn="{x:Bind Host.CollectStartupTracesEnabled, Mode=TwoWay}" />
+            <ToggleSwitch
+                x:Name="CollectCrashDumpsToggle"
+                automation:AutomationProperties.AutomationId="CollectCrashDumpsToggle"
+                Grid.Row="3"
+                Header="Collect crash dumps for support"
+                IsOn="{x:Bind Host.CollectCrashDumpsEnabled, Mode=TwoWay}" />
+            <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="10">
+                <Button HorizontalAlignment="Left" Click="{x:Bind Host.OnOpenStateFolderClick}" Content="Open app folder" />
+                <Button HorizontalAlignment="Left" Click="{x:Bind Host.OnOpenLogsFolderClick}" Content="Open logs folder" />
+                <Button HorizontalAlignment="Left" Click="{x:Bind Host.OnExportDiagnosticsPackageClick}" Content="Export diagnostics package" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

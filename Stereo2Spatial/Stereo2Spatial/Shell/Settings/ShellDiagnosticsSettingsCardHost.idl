@@ -1,0 +1,14 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellDiagnosticsSettingsCardHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellDiagnosticsSettingsCardHost();
+        String LogsPath{ get; };
+        Boolean CollectStartupTracesEnabled{ get; set; };
+        Boolean CollectCrashDumpsEnabled{ get; set; };
+        void OnOpenStateFolderClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnOpenLogsFolderClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnExportDiagnosticsPackageClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+    }
+}
