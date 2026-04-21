@@ -1,0 +1,15 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellSectionPresentationHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellSectionPresentationHost();
+        String CurrentSectionSubtitle{ get; };
+        String CurrentSectionHeading{ get; };
+        Boolean IsLibrarySectionVisible{ get; };
+        Boolean IsQueueSectionVisible{ get; };
+        Boolean IsHistorySectionVisible{ get; };
+        Boolean IsAboutSectionVisible{ get; };
+        Boolean IsSettingsSectionVisible{ get; };
+    }
+}

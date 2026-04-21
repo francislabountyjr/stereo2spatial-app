@@ -1,0 +1,362 @@
+<UserControl
+    x:Class="Stereo2Spatial.ShellThemeSettingsCardView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    Foreground="{ThemeResource AppThemeTextStrongBrush}"
+    mc:Ignorable="d">
+    <Border
+        Padding="20"
+        Style="{StaticResource ShellHeroCardStyle}">
+        <Grid RowSpacing="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Spacing="6">
+                <TextBlock FontSize="18" FontWeight="SemiBold" Text="Appearance" />
+            </StackPanel>
+            <Grid
+                Grid.Row="1"
+                ColumnSpacing="14"
+                RowSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="6">
+                    <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.72" Text="Preset" />
+                    <ComboBox
+                        x:Name="ThemePresetComboBox"
+                        automation:AutomationProperties.AutomationId="ThemePresetComboBox"
+                        MinWidth="200"
+                        SelectedIndex="{x:Bind Host.ThemePresetSelectionIndex, Mode=OneWay}"
+                        DropDownClosed="OnThemePresetComboBoxDropDownClosed"
+                        SelectionChanged="OnThemePresetSelectionChanged">
+                        <ComboBoxItem Tag="midnight-gold">Midnight Gold</ComboBoxItem>
+                        <ComboBoxItem Tag="verdant-forge">Verdant Forge</ComboBoxItem>
+                        <ComboBoxItem Tag="carbon-blue">Carbon Blue</ComboBoxItem>
+                        <ComboBoxItem Tag="custom">Custom</ComboBoxItem>
+                    </ComboBox>
+                </StackPanel>
+                <Button
+                    Grid.Column="1"
+                    VerticalAlignment="Bottom"
+                    Click="OnResetCustomThemeClick"
+                    Content="Reset theme"
+                    IsEnabled="{x:Bind Host.CanResetCustomTheme, Mode=OneWay}" />
+            </Grid>
+            <Grid
+                Grid.Row="2"
+                x:Name="ThemeSwatchGrid"
+                ColumnSpacing="12"
+                RowSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border
+                    Padding="12"
+                    Background="{ThemeResource AppThemeQuietSurfaceBrush}"
+                    BorderBrush="{ThemeResource AppThemeBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AppThemeInkBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Background" />
+                            <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="{x:Bind Host.ThemeInkHex, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Choose">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Width="320" Spacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="Background" />
+                                        <controls:ColorPicker Tag="ink" Color="{x:Bind Host.ThemeInkColor, Mode=OneWay}" ColorChanged="OnThemeColorPickerColorChanged" IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Border
+                    Grid.Column="1"
+                    Padding="12"
+                    Background="{ThemeResource AppThemeQuietSurfaceBrush}"
+                    BorderBrush="{ThemeResource AppThemeBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AppThemeSurfaceBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Panels" />
+                            <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="{x:Bind Host.ThemeSurfaceHex, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Choose">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Width="320" Spacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="Panels" />
+                                        <controls:ColorPicker Tag="surface" Color="{x:Bind Host.ThemeSurfaceColor, Mode=OneWay}" ColorChanged="OnThemeColorPickerColorChanged" IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Border
+                    Grid.Column="2"
+                    Padding="12"
+                    Background="{ThemeResource AppThemeQuietSurfaceBrush}"
+                    BorderBrush="{ThemeResource AppThemeBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AppThemeSurfaceRaisedBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Raised Panels" />
+                            <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="{x:Bind Host.ThemeSurfaceRaisedHex, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Choose">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Width="320" Spacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="Raised Panels" />
+                                        <controls:ColorPicker Tag="surface_raised" Color="{x:Bind Host.ThemeSurfaceRaisedColor, Mode=OneWay}" ColorChanged="OnThemeColorPickerColorChanged" IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Border
+                    Grid.Row="1"
+                    Padding="12"
+                    Background="{ThemeResource AppThemeQuietSurfaceBrush}"
+                    BorderBrush="{ThemeResource AppThemeBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AppThemeSurfaceQuietBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Fields" />
+                            <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="{x:Bind Host.ThemeSurfaceQuietHex, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Choose">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Width="320" Spacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="Fields" />
+                                        <controls:ColorPicker Tag="surface_quiet" Color="{x:Bind Host.ThemeSurfaceQuietColor, Mode=OneWay}" ColorChanged="OnThemeColorPickerColorChanged" IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Border
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Padding="12"
+                    Background="{ThemeResource AppThemeQuietSurfaceBrush}"
+                    BorderBrush="{ThemeResource AppThemeBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AppThemeAccentBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Accent" />
+                            <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="{x:Bind Host.ThemeAccentHex, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Choose">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Width="320" Spacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="Accent" />
+                                        <controls:ColorPicker Tag="accent" Color="{x:Bind Host.ThemeAccentColor, Mode=OneWay}" ColorChanged="OnThemeColorPickerColorChanged" IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Border
+                    Grid.Row="1"
+                    Grid.Column="2"
+                    Padding="12"
+                    Background="{ThemeResource AppThemeQuietSurfaceBrush}"
+                    BorderBrush="{ThemeResource AppThemeBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AppThemeAccentSoftBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Accent Soft" />
+                            <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="{x:Bind Host.ThemeAccentSoftHex, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Choose">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Width="320" Spacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="Accent Soft" />
+                                        <controls:ColorPicker Tag="accent_soft" Color="{x:Bind Host.ThemeAccentSoftColor, Mode=OneWay}" ColorChanged="OnThemeColorPickerColorChanged" IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Border
+                    Grid.Row="2"
+                    Padding="12"
+                    Background="{ThemeResource AppThemeQuietSurfaceBrush}"
+                    BorderBrush="{ThemeResource AppThemeBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AppThemeTextStrongBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock x:Name="ThemeTextStrongSampleTextBlock" FontWeight="SemiBold" Text="Primary Text" />
+                            <TextBlock x:Name="ThemeTextStrongHexSampleTextBlock" Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="{x:Bind Host.ThemeTextStrongHex, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button
+                            Grid.Column="2"
+                            automation:AutomationProperties.AutomationId="ThemeTextStrongChooseButton"
+                            Content="Choose">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Width="320" Spacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="Primary Text" />
+                                        <controls:ColorPicker
+                                            x:Name="ThemeTextStrongColorPicker"
+                                            automation:AutomationProperties.AutomationId="ThemeTextStrongColorPicker"
+                                            Tag="text_strong"
+                                            Color="{x:Bind Host.ThemeTextStrongColor, Mode=OneWay}"
+                                            ColorChanged="OnThemeColorPickerColorChanged"
+                                            IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Border
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    Padding="12"
+                    Background="{ThemeResource AppThemeQuietSurfaceBrush}"
+                    BorderBrush="{ThemeResource AppThemeBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AppThemeTextMutedBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Secondary Text" />
+                            <TextBlock x:Name="ThemeTextMutedSampleTextBlock" Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="{x:Bind Host.ThemeTextMutedHex, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button
+                            Grid.Column="2"
+                            automation:AutomationProperties.AutomationId="ThemeTextMutedChooseButton"
+                            Content="Choose">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Width="320" Spacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="Secondary Text" />
+                                        <controls:ColorPicker
+                                            x:Name="ThemeTextMutedColorPicker"
+                                            automation:AutomationProperties.AutomationId="ThemeTextMutedColorPicker"
+                                            Tag="text_muted"
+                                            Color="{x:Bind Host.ThemeTextMutedColor, Mode=OneWay}"
+                                            ColorChanged="OnThemeColorPickerColorChanged"
+                                            IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Border
+                    Grid.Row="2"
+                    Grid.Column="2"
+                    Padding="12"
+                    Background="{ThemeResource AppThemeQuietSurfaceBrush}"
+                    BorderBrush="{ThemeResource AppThemeBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="18" Height="18" CornerRadius="9" Background="{ThemeResource AppThemeBorderBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Borders" />
+                            <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" FontSize="12" Opacity="0.72" Text="{x:Bind Host.ThemeBorderToneHex, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Choose">
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel Width="320" Spacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="Borders" />
+                                        <controls:ColorPicker Tag="border_tone" Color="{x:Bind Host.ThemeBorderToneColor, Mode=OneWay}" ColorChanged="OnThemeColorPickerColorChanged" IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

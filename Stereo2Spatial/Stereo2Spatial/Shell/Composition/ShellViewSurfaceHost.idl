@@ -1,0 +1,17 @@
+import "Shell/Activity/ShellActivitySurfaceHost.idl";
+import "Shell/Composition/ShellChromeSurfaceHost.idl";
+import "Shell/Library/ShellLibrarySurfaceHost.idl";
+import "Shell/Settings/ShellSettingsSurfaceHost.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellViewSurfaceHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellViewSurfaceHost();
+        ShellActivitySurfaceHost ActivitySurfaceHost{ get; };
+        ShellChromeSurfaceHost ChromeSurfaceHost{ get; };
+        ShellLibrarySurfaceHost LibrarySurfaceHost{ get; };
+        ShellSettingsSurfaceHost SettingsSurfaceHost{ get; };
+    }
+}

@@ -1,0 +1,12 @@
+import "Shell/Composition/ShellViewSurfaceHost.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellView();
+        Microsoft.UI.Xaml.UIElement TitleBarElement{ get; };
+        ShellViewSurfaceHost SurfaceHost{ get; };
+    }
+}

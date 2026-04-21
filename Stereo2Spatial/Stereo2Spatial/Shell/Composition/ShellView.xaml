@@ -1,0 +1,287 @@
+<UserControl
+    x:Class="Stereo2Spatial.ShellView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:local="using:Stereo2Spatial"
+    Foreground="{ThemeResource AppThemeTextStrongBrush}"
+    mc:Ignorable="d">
+    <Grid Background="Transparent">
+        <Grid IsHitTestVisible="False">
+            <Rectangle Fill="{ThemeResource AppThemeShellBackgroundBrush}" />
+            <Rectangle
+                Width="840"
+                Height="250"
+                Margin="0,-60,-150,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Fill="{ThemeResource AppThemeAmbientBandBrush}"
+                RadiusX="48"
+                RadiusY="48"
+                RenderTransformOrigin="0.5,0.5">
+                <Rectangle.RenderTransform>
+                    <RotateTransform Angle="-12" />
+                </Rectangle.RenderTransform>
+            </Rectangle>
+            <Rectangle
+                Width="700"
+                Height="220"
+                Margin="-190,180,0,0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Fill="{ThemeResource AppThemeAmbientBandSoftBrush}"
+                RadiusX="42"
+                RadiusY="42"
+                RenderTransformOrigin="0.5,0.5">
+                <Rectangle.RenderTransform>
+                    <RotateTransform Angle="10" />
+                </Rectangle.RenderTransform>
+            </Rectangle>
+        </Grid>
+        <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <controls:TitleBar
+            x:Name="AppTitleBar"
+            Title="Stereo2Spatial"
+            Subtitle="{x:Bind SurfaceHost.ChromeSurfaceHost.SectionPresentationHost.CurrentSectionSubtitle, Mode=OneWay}"
+            IsBackButtonVisible="False"
+            IsPaneToggleButtonVisible="True"
+            PaneToggleRequested="{x:Bind SurfaceHost.ChromeSurfaceHost.OnPaneToggleRequested}"
+            Foreground="{ThemeResource AppThemeTextStrongBrush}"
+            Background="Transparent">
+            <controls:TitleBar.Content>
+                <controls:AutoSuggestBox
+                    x:Name="ShellSearchBox"
+                    MinWidth="360"
+                    PlaceholderText="Search library, queue, or activity"
+                    QuerySubmitted="{x:Bind SurfaceHost.ChromeSurfaceHost.OnSearchQuerySubmitted}" />
+            </controls:TitleBar.Content>
+        </controls:TitleBar>
+
+        <controls:NavigationView
+            x:Name="ShellNavigationView"
+            automation:AutomationProperties.AutomationId="ShellNavigationView"
+            Grid.Row="1"
+            IsBackButtonVisible="Collapsed"
+            IsPaneOpen="True"
+            IsPaneToggleButtonVisible="False"
+            IsSettingsVisible="True"
+            PaneDisplayMode="LeftCompact"
+            SelectionChanged="{x:Bind SurfaceHost.ChromeSurfaceHost.OnNavigationSelectionChanged}"
+            Foreground="{ThemeResource AppThemeTextStrongBrush}"
+            Background="Transparent">
+            <controls:NavigationView.MenuItems>
+                <controls:NavigationViewItem
+                    x:Name="LibraryNavItem"
+                    automation:AutomationProperties.AutomationId="LibraryNavItem"
+                    Content="Library"
+                    Tag="library">
+                    <controls:NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Audio" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
+                <controls:NavigationViewItem
+                    x:Name="QueueNavItem"
+                    automation:AutomationProperties.AutomationId="QueueNavItem"
+                    Content="Queue"
+                    Tag="queue">
+                    <controls:NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="List" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
+                <controls:NavigationViewItem
+                    x:Name="HistoryNavItem"
+                    automation:AutomationProperties.AutomationId="HistoryNavItem"
+                    Content="Activity"
+                    Tag="history">
+                    <controls:NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Clock" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
+            </controls:NavigationView.MenuItems>
+
+            <controls:NavigationView.FooterMenuItems>
+                <controls:NavigationViewItem
+                    x:Name="AboutNavItem"
+                    automation:AutomationProperties.AutomationId="AboutNavItem"
+                    Content="About"
+                    Tag="about">
+                    <controls:NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Help" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
+            </controls:NavigationView.FooterMenuItems>
+
+            <controls:NavigationView.Content>
+                <Grid Margin="24,20,24,24">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Border Style="{StaticResource ShellHeroCardStyle}" Padding="22,18">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="4">
+                                    <TextBlock FontSize="32" FontWeight="SemiBold" Text="{x:Bind SurfaceHost.ChromeSurfaceHost.SectionPresentationHost.CurrentSectionHeading, Mode=OneWay}" />
+                                </StackPanel>
+                                <CommandBar
+                                    x:Name="ShellSectionCommandBar"
+                                    Grid.Column="1"
+                                    Background="Transparent"
+                                    Foreground="{ThemeResource AppThemeTextStrongBrush}"
+                                    DefaultLabelPosition="Right"
+                                    OverflowButtonVisibility="Collapsed">
+                                    <AppBarButton
+                                        Label="Add Library"
+                                        Click="{x:Bind SurfaceHost.ChromeSurfaceHost.OnImportLibraryRootClick}">
+                                        <AppBarButton.Icon>
+                                            <SymbolIcon Symbol="Folder" />
+                                        </AppBarButton.Icon>
+                                    </AppBarButton>
+                                    <AppBarButton
+                                        Label="Rescan Library"
+                                        Click="{x:Bind SurfaceHost.ChromeSurfaceHost.OnRescanLibraryClick}">
+                                        <AppBarButton.Icon>
+                                            <SymbolIcon Symbol="Refresh" />
+                                        </AppBarButton.Icon>
+                                        <AppBarButton.KeyboardAccelerators>
+                                            <KeyboardAccelerator Key="R" Modifiers="Control,Shift" />
+                                        </AppBarButton.KeyboardAccelerators>
+                                    </AppBarButton>
+                                    <AppBarButton
+                                        Label="Refresh"
+                                        Click="{x:Bind SurfaceHost.ChromeSurfaceHost.OnRefreshClick}">
+                                        <AppBarButton.Icon>
+                                            <SymbolIcon Symbol="Refresh" />
+                                        </AppBarButton.Icon>
+                                        <AppBarButton.KeyboardAccelerators>
+                                            <KeyboardAccelerator Key="F5" />
+                                        </AppBarButton.KeyboardAccelerators>
+                                    </AppBarButton>
+                                </CommandBar>
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Row="1" Margin="0,16,0,0">
+                            <Grid x:Name="LibrarySectionRoot" ColumnSpacing="16" x:Load="{x:Bind SurfaceHost.ChromeSurfaceHost.SectionPresentationHost.IsLibrarySectionVisible, Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.65*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:ShellLibraryTracksPaneView
+                                    x:Name="LibraryTracksPaneRoot"
+                                    Grid.Column="0"
+                                    Host="{x:Bind SurfaceHost.LibrarySurfaceHost.LibraryTracksPaneHost}" />
+                                <Grid Grid.Column="1" RowSpacing="16">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <local:ShellLibrarySelectionCardView
+                                        x:Name="LibrarySelectionCardRoot"
+                                        Host="{x:Bind SurfaceHost.LibrarySurfaceHost.LibrarySelectionCardHost}" />
+                                    <local:ShellLibraryRootsPaneView
+                                        x:Name="LibraryRootsPaneRoot"
+                                        Grid.Row="1"
+                                        Grid.RowSpan="2"
+                                        Host="{x:Bind SurfaceHost.LibrarySurfaceHost.LibraryRootsPaneHost}" />
+                                </Grid>
+                            </Grid>
+
+                            <local:ShellQueueSectionView
+                                x:Name="QueueSectionRoot"
+                                automation:AutomationProperties.AutomationId="QueueSectionRoot"
+                                x:Load="{x:Bind SurfaceHost.ChromeSurfaceHost.SectionPresentationHost.IsQueueSectionVisible, Mode=OneWay}"
+                                Host="{x:Bind SurfaceHost.ActivitySurfaceHost.QueueSectionHost}" />
+
+                            <local:ShellHistorySectionView
+                                x:Name="HistorySectionRoot"
+                                automation:AutomationProperties.AutomationId="HistorySectionRoot"
+                                x:Load="{x:Bind SurfaceHost.ChromeSurfaceHost.SectionPresentationHost.IsHistorySectionVisible, Mode=OneWay}"
+                                Host="{x:Bind SurfaceHost.ActivitySurfaceHost.HistorySectionHost}" />
+
+                            <local:ShellAboutSectionView
+                                x:Name="AboutSectionRoot"
+                                automation:AutomationProperties.AutomationId="AboutSectionRoot"
+                                x:Load="{x:Bind SurfaceHost.ChromeSurfaceHost.SectionPresentationHost.IsAboutSectionVisible, Mode=OneWay}"
+                                Host="{x:Bind SurfaceHost.ChromeSurfaceHost.AboutSectionHost}" />
+
+                            <Grid x:Name="SettingsSectionRoot" x:Load="{x:Bind SurfaceHost.ChromeSurfaceHost.SectionPresentationHost.IsSettingsSectionVisible, Mode=OneWay}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <ScrollViewer Grid.RowSpan="2">
+                                    <Grid RowSpacing="16" ColumnSpacing="16">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <local:ShellThemeSettingsCardView
+                                            x:Name="ThemeSettingsCardRoot"
+                                            Grid.ColumnSpan="2"
+                                            Host="{x:Bind SurfaceHost.SettingsSurfaceHost.ThemeSettingsCardHost}" />
+                                        <local:ShellBehaviorSettingsCardView
+                                            x:Name="BehaviorSettingsCardRoot"
+                                            Grid.Row="1"
+                                            Host="{x:Bind SurfaceHost.SettingsSurfaceHost.BehaviorSettingsCardHost}" />
+                                        <local:ShellGenerationSettingsCardView
+                                            x:Name="GenerationSettingsCardRoot"
+                                            Grid.Row="1"
+                                            Grid.Column="1"
+                                            Host="{x:Bind SurfaceHost.SettingsSurfaceHost.GenerationSettingsCardHost}" />
+                                        <local:ShellDiagnosticsSettingsCardView
+                                            x:Name="DiagnosticsSettingsCardRoot"
+                                            Grid.Row="2"
+                                            Grid.ColumnSpan="2"
+                                            Host="{x:Bind SurfaceHost.SettingsSurfaceHost.DiagnosticsSettingsCardHost}" />
+                                    </Grid>
+                                </ScrollViewer>
+                            </Grid>
+                        </Grid>
+                        <local:ShellPlaybackBarView
+                            x:Name="ShellPlaybackBarRoot"
+                            Grid.Row="2"
+                            Margin="0,16,0,0"
+                            Host="{x:Bind SurfaceHost.ChromeSurfaceHost.PlaybackBarHost}" />
+                        <Border
+                            x:Name="ActionSummaryOverlay"
+                            Grid.RowSpan="3"
+                            x:Load="{x:Bind SurfaceHost.ChromeSurfaceHost.ActionSummaryHost.HasActionSummary, Mode=OneWay}"
+                            Margin="0,0,0,116"
+                            Padding="14,10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            MaxWidth="380"
+                            IsHitTestVisible="False"
+                            Style="{StaticResource ShellQuietCardStyle}">
+                            <TextBlock
+                                Text="{x:Bind SurfaceHost.ChromeSurfaceHost.ActionSummaryHost.LastActionSummary, Mode=OneWay}"
+                                TextWrapping="WrapWholeWords" />
+                        </Border>
+                    </Grid>
+                </Grid>
+            </controls:NavigationView.Content>
+        </controls:NavigationView>
+        </Grid>
+    </Grid>
+</UserControl>

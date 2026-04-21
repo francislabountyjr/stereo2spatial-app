@@ -1,0 +1,14 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellAboutSectionHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellAboutSectionHost();
+        String AppVersionSummary{ get; };
+        String UpdateStatusSummary{ get; };
+        Boolean CanCheckForUpdates{ get; };
+        Boolean IsCheckingForUpdates{ get; };
+        void OnCheckForUpdatesClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnOpenExternalLinkClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+    }
+}

@@ -1,0 +1,13 @@
+import "Shell/Theme/ShellThemeSettingsCardHost.idl";
+
+namespace Stereo2Spatial
+{
+    runtimeclass ShellThemeSettingsCardHost;
+
+    [default_interface]
+    runtimeclass ShellThemeSettingsCardView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellThemeSettingsCardView();
+        ShellThemeSettingsCardHost Host{ get; set; };
+    }
+}

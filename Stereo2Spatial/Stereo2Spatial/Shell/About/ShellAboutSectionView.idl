@@ -1,0 +1,13 @@
+import "Shell/About/ShellAboutSectionHost.idl";
+
+namespace Stereo2Spatial
+{
+    runtimeclass ShellAboutSectionHost;
+
+    [default_interface]
+    runtimeclass ShellAboutSectionView : Microsoft.UI.Xaml.Controls.UserControl, Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellAboutSectionView();
+        ShellAboutSectionHost Host{ get; set; };
+    }
+}

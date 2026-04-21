@@ -1,0 +1,17 @@
+import "Shell/Settings/ShellBehaviorSettingsCardHost.idl";
+import "Shell/Settings/ShellDiagnosticsSettingsCardHost.idl";
+import "Shell/Generation/ShellGenerationSettingsCardHost.idl";
+import "Shell/Theme/ShellThemeSettingsCardHost.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellSettingsSurfaceHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellSettingsSurfaceHost();
+        ShellBehaviorSettingsCardHost BehaviorSettingsCardHost{ get; };
+        ShellDiagnosticsSettingsCardHost DiagnosticsSettingsCardHost{ get; };
+        ShellGenerationSettingsCardHost GenerationSettingsCardHost{ get; };
+        ShellThemeSettingsCardHost ThemeSettingsCardHost{ get; };
+    }
+}

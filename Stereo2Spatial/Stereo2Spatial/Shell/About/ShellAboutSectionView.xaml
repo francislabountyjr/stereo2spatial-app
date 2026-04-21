@@ -1,0 +1,175 @@
+<UserControl
+    x:Class="Stereo2Spatial.ShellAboutSectionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
+    Foreground="{ThemeResource AppThemeTextStrongBrush}"
+    mc:Ignorable="d">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid>
+            <Border
+                x:Name="AboutSectionCard"
+                automation:AutomationProperties.AutomationId="AboutSectionCard"
+                MaxWidth="780"
+                Padding="32,28"
+                HorizontalAlignment="Center"
+                Style="{StaticResource ShellHeroCardStyle}">
+                <StackPanel
+                    x:Name="AboutSectionContentRoot"
+                    automation:AutomationProperties.AutomationId="AboutSectionContentRoot"
+                    HorizontalAlignment="Center"
+                    Spacing="20">
+                    <Image
+                        x:Name="AboutSectionLogo"
+                        automation:AutomationProperties.AutomationId="AboutSectionLogo"
+                        automation:AutomationProperties.Name="Stereo2Spatial logo"
+                        Width="260"
+                        MaxHeight="110"
+                        Stretch="Uniform"
+                        Source="ms-appx:///Assets/Wide310x150Logo.scale-200.png" />
+                    <TextBlock
+                        x:Name="AboutSectionTitleText"
+                        automation:AutomationProperties.AutomationId="AboutSectionTitleText"
+                        FontSize="36"
+                        FontWeight="SemiBold"
+                        Text="Stereo2Spatial"
+                        TextAlignment="Center" />
+                    <TextBlock
+                        x:Name="AboutSectionDescriptionText"
+                        automation:AutomationProperties.AutomationId="AboutSectionDescriptionText"
+                        MaxWidth="620"
+                        Opacity="0.82"
+                        Text="Stereo2Spatial is a Windows desktop app for spatial audio playback and stereo-to-spatial AI conversion."
+                        TextAlignment="Center"
+                        TextWrapping="WrapWholeWords" />
+                    <StackPanel
+                        x:Name="AboutSectionBylineRow"
+                        automation:AutomationProperties.AutomationId="AboutSectionBylineRow"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        Spacing="6">
+                        <TextBlock Text="Made by" VerticalAlignment="Center" />
+                        <HyperlinkButton
+                            x:Name="AboutCreatorLinkButton"
+                            automation:AutomationProperties.AutomationId="AboutCreatorLinkButton"
+                            Click="OnOpenExternalLinkClick"
+                            Content="Francis LaBounty"
+                            Padding="0"
+                            Tag="creator"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel
+                        x:Name="AboutSectionVersionAndUpdatesPanel"
+                        automation:AutomationProperties.AutomationId="AboutSectionVersionAndUpdatesPanel"
+                        HorizontalAlignment="Center"
+                        MaxWidth="520"
+                        Spacing="10">
+                        <TextBlock
+                            x:Name="AboutSectionVersionText"
+                            automation:AutomationProperties.AutomationId="AboutSectionVersionText"
+                            FontWeight="SemiBold"
+                            Text="{x:Bind Host.AppVersionSummary, Mode=OneWay}"
+                            TextAlignment="Center" />
+                        <StackPanel
+                            x:Name="AboutSectionUpdateActionRow"
+                            automation:AutomationProperties.AutomationId="AboutSectionUpdateActionRow"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            Spacing="10">
+                            <Button
+                                x:Name="AboutCheckForUpdatesButton"
+                                automation:AutomationProperties.AutomationId="AboutCheckForUpdatesButton"
+                                Click="OnCheckForUpdatesClick"
+                                Content="Check for updates"
+                                IsEnabled="{x:Bind Host.CanCheckForUpdates, Mode=OneWay}"
+                                Padding="16,10" />
+                            <ProgressRing
+                                x:Name="AboutCheckForUpdatesProgressRing"
+                                automation:AutomationProperties.AutomationId="AboutCheckForUpdatesProgressRing"
+                                Width="16"
+                                Height="16"
+                                VerticalAlignment="Center"
+                                x:Load="{x:Bind Host.IsCheckingForUpdates, Mode=OneWay}"
+                                IsActive="True" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="AboutUpdateStatusText"
+                            automation:AutomationProperties.AutomationId="AboutUpdateStatusText"
+                            Foreground="{ThemeResource AppThemeTextMutedBrush}"
+                            Opacity="0.82"
+                            Text="{x:Bind Host.UpdateStatusSummary, Mode=OneWay}"
+                            TextAlignment="Center"
+                            TextWrapping="WrapWholeWords" />
+                    </StackPanel>
+                    <Grid
+                        x:Name="AboutSectionLinksGrid"
+                        automation:AutomationProperties.AutomationId="AboutSectionLinksGrid"
+                        MaxWidth="680"
+                        ColumnSpacing="12"
+                        RowSpacing="12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Name="AboutModelRepoButton"
+                            automation:AutomationProperties.AutomationId="AboutModelRepoButton"
+                            Click="OnOpenExternalLinkClick"
+                            Content="Model Repo"
+                            Padding="16,10"
+                            Tag="model_repo" />
+                        <Button
+                            Grid.Column="1"
+                            x:Name="AboutAppRepoButton"
+                            automation:AutomationProperties.AutomationId="AboutAppRepoButton"
+                            Click="OnOpenExternalLinkClick"
+                            Content="App Repo"
+                            Padding="16,10"
+                            Tag="app_repo" />
+                        <Button
+                            Grid.Row="1"
+                            x:Name="AboutHuggingFaceRepoButton"
+                            automation:AutomationProperties.AutomationId="AboutHuggingFaceRepoButton"
+                            Click="OnOpenExternalLinkClick"
+                            Content="V1 Model on Hugging Face"
+                            Padding="16,10"
+                            Tag="huggingface_v1" />
+                        <Button
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            x:Name="AboutDocsButton"
+                            automation:AutomationProperties.AutomationId="AboutDocsButton"
+                            Click="OnOpenExternalLinkClick"
+                            Content="App Docs"
+                            Padding="16,10"
+                            Tag="app_docs" />
+                        <Button
+                            Grid.Row="2"
+                            x:Name="AboutGitHubButton"
+                            automation:AutomationProperties.AutomationId="AboutGitHubButton"
+                            Click="OnOpenExternalLinkClick"
+                            Content="GitHub"
+                            Padding="16,10"
+                            Tag="github_profile" />
+                        <Button
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            x:Name="AboutCaseStudyButton"
+                            automation:AutomationProperties.AutomationId="AboutCaseStudyButton"
+                            Click="OnOpenExternalLinkClick"
+                            Content="Case Study"
+                            Padding="16,10"
+                            Tag="case_study" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

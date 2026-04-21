@@ -1,0 +1,23 @@
+import "Shell/About/ShellAboutSectionHost.idl";
+import "Shell/Activity/ShellActionSummaryHost.idl";
+import "Shell/Playback/ShellPlaybackBarHost.idl";
+import "Shell/Composition/ShellSectionPresentationHost.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellChromeSurfaceHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellChromeSurfaceHost();
+        ShellAboutSectionHost AboutSectionHost{ get; };
+        ShellActionSummaryHost ActionSummaryHost{ get; };
+        ShellPlaybackBarHost PlaybackBarHost{ get; };
+        ShellSectionPresentationHost SectionPresentationHost{ get; };
+        void OnNavigationSelectionChanged(Object sender, Microsoft.UI.Xaml.Controls.NavigationViewSelectionChangedEventArgs args);
+        void OnPaneToggleRequested(Microsoft.UI.Xaml.Controls.TitleBar sender, Object args);
+        void OnImportLibraryRootClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnRescanLibraryClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnRefreshClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnSearchQuerySubmitted(Microsoft.UI.Xaml.Controls.AutoSuggestBox sender, Microsoft.UI.Xaml.Controls.AutoSuggestBoxQuerySubmittedEventArgs args);
+    }
+}

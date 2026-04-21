@@ -1,0 +1,12 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellBehaviorSettingsCardHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellBehaviorSettingsCardHost();
+        Boolean RestoreLastSessionEnabled{ get; set; };
+        Boolean AutoDeleteSpatialArtifactEnabled{ get; set; };
+        Boolean AutoSkipBinauralArtifactEnabled{ get; set; };
+        Boolean QueueCompletionNotificationsEnabled{ get; set; };
+    }
+}

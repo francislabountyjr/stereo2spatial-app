@@ -1,0 +1,28 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ShellThemeSettingsCardHost : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        ShellThemeSettingsCardHost();
+        Boolean CanResetCustomTheme{ get; };
+        Int32 ThemePresetSelectionIndex{ get; };
+        Windows.UI.Color ThemeInkColor{ get; };
+        Windows.UI.Color ThemeSurfaceColor{ get; };
+        Windows.UI.Color ThemeSurfaceRaisedColor{ get; };
+        Windows.UI.Color ThemeSurfaceQuietColor{ get; };
+        Windows.UI.Color ThemeAccentColor{ get; };
+        Windows.UI.Color ThemeAccentSoftColor{ get; };
+        Windows.UI.Color ThemeTextStrongColor{ get; };
+        Windows.UI.Color ThemeTextMutedColor{ get; };
+        Windows.UI.Color ThemeBorderToneColor{ get; };
+        String ThemeInkHex{ get; };
+        String ThemeSurfaceHex{ get; };
+        String ThemeSurfaceRaisedHex{ get; };
+        String ThemeSurfaceQuietHex{ get; };
+        String ThemeAccentHex{ get; };
+        String ThemeAccentSoftHex{ get; };
+        String ThemeTextStrongHex{ get; };
+        String ThemeTextMutedHex{ get; };
+        String ThemeBorderToneHex{ get; };
+    }
+}
