@@ -1,0 +1,707 @@
+param(
+    [string]$MsBuildPath = "",
+    [string]$VsTestPath = "",
+    [string]$ClangFormatPath = "",
+    [string]$Platform = "x64",
+    [string]$AppConfiguration = "Release",
+    [string]$TestsConfiguration = "Release",
+    [string]$PackagedUiTestsConfiguration = "Automation",
+    [string]$TestCaseFilter = "FullyQualifiedName!~LibraryRealGenerationCompletesThroughPackagedShell&TestCategory!=ManualStoreAssets",
+    [switch]$RunStartupBudgetCheck,
+    [switch]$SkipRegister,
+    [switch]$SkipDependencyAudit,
+    [switch]$SkipScriptAnalyzerInstall
+)
+
+$ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot "AppPackageMetadata.ps1")
+. (Join-Path $PSScriptRoot "AppProcessOwnership.ps1")
+
+function Resolve-RepoRoot {
+    $scriptRoot = $PSScriptRoot
+    if (-not $scriptRoot) {
+        throw "PSScriptRoot is not available."
+    }
+
+    return (Resolve-Path (Join-Path $scriptRoot "..\..")).Path
+}
+
+function Resolve-MSBuildPath {
+    param([string]$PreferredPath)
+
+    if ($PreferredPath -and (Test-Path -LiteralPath $PreferredPath)) {
+        return (Resolve-Path -LiteralPath $PreferredPath).Path
+    }
+
+    $command = Get-Command MSBuild.exe -ErrorAction SilentlyContinue
+    if ($command) {
+        return $command.Source
+    }
+
+    $candidatePaths = @(
+        "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\amd64\MSBuild.exe",
+        "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Current\Bin\amd64\MSBuild.exe",
+        "C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Current\Bin\amd64\MSBuild.exe",
+        "C:\Program Files\Microsoft Visual Studio\17\Community\MSBuild\Current\Bin\amd64\MSBuild.exe",
+        "C:\Program Files\Microsoft Visual Studio\17\Professional\MSBuild\Current\Bin\amd64\MSBuild.exe",
+        "C:\Program Files\Microsoft Visual Studio\17\Enterprise\MSBuild\Current\Bin\amd64\MSBuild.exe"
+    )
+
+    foreach ($candidatePath in $candidatePaths) {
+        if (Test-Path -LiteralPath $candidatePath) {
+            return $candidatePath
+        }
+    }
+
+    throw "MSBuild.exe not found. Pass -MsBuildPath explicitly."
+}
+
+function Resolve-VsTestPath {
+    param([string]$PreferredPath)
+
+    if ($PreferredPath -and (Test-Path -LiteralPath $PreferredPath)) {
+        return (Resolve-Path -LiteralPath $PreferredPath).Path
+    }
+
+    $command = Get-Command vstest.console.exe -ErrorAction SilentlyContinue
+    if ($command) {
+        return $command.Source
+    }
+
+    $candidatePaths = @(
+        "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe",
+        "C:\Program Files\Microsoft Visual Studio\18\Professional\Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe",
+        "C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe",
+        "C:\Program Files\Microsoft Visual Studio\17\Community\Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe",
+        "C:\Program Files\Microsoft Visual Studio\17\Professional\Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe",
+        "C:\Program Files\Microsoft Visual Studio\17\Enterprise\Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe",
+        "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Extensions\TestPlatform\vstest.console.exe",
+        "C:\Program Files\Microsoft Visual Studio\17\Community\Common7\IDE\Extensions\TestPlatform\vstest.console.exe"
+    )
+
+    foreach ($candidatePath in $candidatePaths) {
+        if (Test-Path -LiteralPath $candidatePath) {
+            return $candidatePath
+        }
+    }
+
+    throw "vstest.console.exe not found. Pass -VsTestPath explicitly."
+}
+
+function Remove-BuildIntermediates {
+    param([string[]]$Paths)
+
+    foreach ($path in $Paths) {
+        if ([string]::IsNullOrWhiteSpace($path)) {
+            continue
+        }
+
+        if (Test-Path -LiteralPath $path) {
+            Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Invoke-MSBuildWithRetry {
+    param(
+        [string]$ProjectPath,
+        [string]$MsBuildPath,
+        [string[]]$Arguments = @(),
+        [string[]]$RetryCleanupPaths = @(),
+        [string]$FailureMessage
+    )
+
+    $defaultArgs = @($ProjectPath) + $Arguments + @("/v:minimal")
+
+    & $MsBuildPath @defaultArgs
+    if ($LASTEXITCODE -eq 0) {
+        return
+    }
+
+    Write-Warning "Default MSBuild invocation failed for '$ProjectPath'. Retrying with serialized compiler settings."
+    Remove-BuildIntermediates -Paths $RetryCleanupPaths
+
+    $retryArgs = @($ProjectPath) + $Arguments + @(
+        "/p:CL_MPCount=1",
+        "/p:UseMultiToolTask=false",
+        "/p:MultiProcessorCompilation=false",
+        "/m:1",
+        "/v:minimal"
+    )
+
+    & $MsBuildPath @retryArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw $FailureMessage
+    }
+}
+
+function Get-AppxManifestIdentity {
+    param([string]$ManifestPath)
+
+    if (-not (Test-Path -LiteralPath $ManifestPath)) {
+        throw "Registered manifest not found at '$ManifestPath'."
+    }
+
+    [xml]$manifest = Get-Content -LiteralPath $ManifestPath
+    $namespaceManager = New-Object System.Xml.XmlNamespaceManager($manifest.NameTable)
+    $namespaceManager.AddNamespace("appx", "http://schemas.microsoft.com/appx/manifest/foundation/windows10")
+    $identity = $manifest.SelectSingleNode("/appx:Package/appx:Identity", $namespaceManager)
+    if (-not $identity) {
+        throw "Package identity was not found in '$ManifestPath'."
+    }
+
+    return [pscustomobject]@{
+        Name = $identity.Name
+        Publisher = $identity.Publisher
+    }
+}
+
+function Invoke-Step {
+    param(
+        [string]$Title,
+        [scriptblock]$Action
+    )
+
+    Write-Host ""
+    Write-Host "==> $Title"
+    & $Action
+}
+
+function Register-RepoLooseFilePackage {
+    param(
+        [string]$ManifestPath,
+        [System.Collections.Generic.List[string]]$Summary,
+        [string]$SuccessSummary,
+        [string]$RefreshSummary
+    )
+
+    if (-not (Test-Path -LiteralPath $ManifestPath)) {
+        throw "Registered manifest not found at '$ManifestPath'."
+    }
+
+    $targetInstallLocation = Normalize-PathString (Split-Path -Path $ManifestPath -Parent)
+    $expectedIdentity = Get-AppxManifestIdentity -ManifestPath $ManifestPath
+
+    $installedPackages = @(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object {
+            (Normalize-PathString $_.InstallLocation) -eq $targetInstallLocation
+        })
+    $installedPackage = $installedPackages | Where-Object { $_.Name -eq $expectedIdentity.Name } | Select-Object -First 1
+    $stalePackage = $installedPackages | Select-Object -First 1
+    if ($stalePackage) {
+        Remove-AppxPackage -Package $stalePackage.PackageFullName
+    }
+
+    Add-AppxPackage -Register $ManifestPath -ForceApplicationShutdown
+    if ($installedPackage) {
+        $Summary.Add($RefreshSummary)
+    }
+    else {
+        $Summary.Add($SuccessSummary)
+    }
+
+    return $true
+}
+
+function Cleanup-RepoLooseFilePackage {
+    param(
+        [string]$ExpectedInstallLocation,
+        [System.Collections.Generic.List[string]]$Summary,
+        [string]$SuccessSummary,
+        [string]$SkipSummary
+    )
+
+    $targetInstallLocation = Normalize-PathString $ExpectedInstallLocation
+    $expectedIdentity = Get-AppxManifestIdentity -ManifestPath (Join-Path $ExpectedInstallLocation "AppxManifest.xml")
+    $installedPackage = Get-AppxPackage -ErrorAction SilentlyContinue |
+        Where-Object {
+            (Normalize-PathString $_.InstallLocation) -eq $targetInstallLocation -and
+            $_.Name -eq $expectedIdentity.Name
+        } |
+        Select-Object -First 1
+    if (-not $installedPackage) {
+        $Summary.Add($SkipSummary)
+        return
+    }
+
+    Remove-AppxPackage -Package $installedPackage.PackageFullName
+    $Summary.Add($SuccessSummary)
+}
+
+function Resolve-RepoLooseFilePackageFamilyName {
+    param([string]$ManifestPath)
+
+    if (-not (Test-Path -LiteralPath $ManifestPath)) {
+        throw "Registered manifest not found at '$ManifestPath'."
+    }
+
+    $targetInstallLocation = Normalize-PathString (Split-Path -Path $ManifestPath -Parent)
+    $expectedIdentity = Get-AppxManifestIdentity -ManifestPath $ManifestPath
+    $installedPackage = Get-AppxPackage -ErrorAction SilentlyContinue |
+        Where-Object {
+            (Normalize-PathString $_.InstallLocation) -eq $targetInstallLocation -and
+            $_.Name -eq $expectedIdentity.Name
+        } |
+        Select-Object -First 1
+    if (-not $installedPackage) {
+        throw "No registered loose-file package was found for '$ManifestPath'."
+    }
+
+    return $installedPackage.PackageFamilyName
+}
+
+function Invoke-PackagedStoreSmokeTest {
+    param(
+        [string]$VsTestPath,
+        [string]$PackagedUiTestsAssemblyPath,
+        [string]$Platform,
+        [string]$PackageFamilyName,
+        [string]$ArtifactDirectory,
+        [string]$LogPrefix
+    )
+
+    New-Item -ItemType Directory -Path $ArtifactDirectory -Force | Out-Null
+
+    $trxPath = Join-Path $ArtifactDirectory ($LogPrefix + ".trx")
+    $diagPath = Join-Path $ArtifactDirectory ($LogPrefix + ".diag.log")
+    Remove-Item -LiteralPath $trxPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $diagPath -Force -ErrorAction SilentlyContinue
+
+    $previousAppUserModelId = $env:STEREO2SPATIAL_TEST_APP_USER_MODEL_ID
+    try {
+        $env:STEREO2SPATIAL_TEST_APP_USER_MODEL_ID = "$PackageFamilyName!App"
+        & $VsTestPath `
+            $PackagedUiTestsAssemblyPath `
+            "/Platform:$Platform" `
+            "/TestCaseFilter:FullyQualifiedName~RegisteredPackagedAppLaunchesShellWindow" `
+            "/Logger:trx;LogFileName=$trxPath" `
+            "/Diag:$diagPath"
+
+        return [pscustomobject]@{
+            ExitCode = $LASTEXITCODE
+            TrxPath = $trxPath
+            DiagPath = $diagPath
+        }
+    }
+    finally {
+        if ([string]::IsNullOrWhiteSpace($previousAppUserModelId)) {
+            Remove-Item Env:STEREO2SPATIAL_TEST_APP_USER_MODEL_ID -ErrorAction SilentlyContinue
+        }
+        else {
+            $env:STEREO2SPATIAL_TEST_APP_USER_MODEL_ID = $previousAppUserModelId
+        }
+    }
+}
+
+function Ensure-ScriptAnalyzerAvailable {
+    $requiredVersion = "1.25.0"
+
+    if (Get-Module -ListAvailable -Name PSScriptAnalyzer) {
+        $installedVersion = Get-Module -ListAvailable -Name PSScriptAnalyzer |
+            Sort-Object Version -Descending |
+            Select-Object -First 1 -ExpandProperty Version
+        if ($installedVersion -ge [version]$requiredVersion) {
+            return
+        }
+    }
+    throw "PSScriptAnalyzer $requiredVersion or newer must be preinstalled before running RunCIGate.ps1. The main CI gate is intentionally hermetic and will not install tooling from PSGallery."
+}
+
+$repoRoot = Resolve-RepoRoot
+$msbuild = Resolve-MSBuildPath -PreferredPath $MsBuildPath
+$vstest = Resolve-VsTestPath -PreferredPath $VsTestPath
+if ($RunStartupBudgetCheck -and $SkipRegister) {
+    throw "RunStartupBudgetCheck requires package registration. Omit -SkipRegister when enabling the startup budget check."
+}
+
+$appMetadata = Get-AppPackageMetadata -RepoRoot $repoRoot -ManifestRelativePath "Stereo2Spatial\Stereo2Spatial\Package.Store.appxmanifest"
+$releaseBuildLayout = Get-AppBuildLayout `
+    -RepoRoot $repoRoot `
+    -Platform $Platform `
+    -Configuration $AppConfiguration `
+    -PackageIdentityChannel "Store"
+
+$solutionPath = Join-Path $repoRoot "Stereo2Spatial\Stereo2Spatial.sln"
+$appProjectPath = Join-Path $repoRoot "Stereo2Spatial\Stereo2Spatial\Stereo2Spatial.vcxproj"
+$testProjectPath = Join-Path $repoRoot "Stereo2Spatial\Stereo2Spatial.Tests\Stereo2Spatial.Tests.vcxproj"
+$packagedUiTestProjectPath = Join-Path $repoRoot "Stereo2Spatial\Stereo2Spatial.PackagedUITests\Stereo2Spatial.PackagedUITests.vcxproj"
+$releaseManifestPath = $releaseBuildLayout.ManifestPath
+$uiAutomationManifestPath = Join-Path $repoRoot "Stereo2Spatial\$Platform\$PackagedUiTestsConfiguration\AppxManifest.xml"
+$releaseInstallLocation = Split-Path -Path $releaseManifestPath -Parent
+$automationInstallLocation = Split-Path -Path $uiAutomationManifestPath -Parent
+$testsAssemblyPath = Join-Path $repoRoot "Stereo2Spatial\$Platform\$TestsConfiguration\Tests\Stereo2Spatial.Tests.dll"
+$packagedUiTestsAssemblyPath = Join-Path $repoRoot "Stereo2Spatial\$Platform\$PackagedUiTestsConfiguration\PackagedUITests\Stereo2Spatial.PackagedUITests.dll"
+$fetchRuntimeDepsPath = Join-Path $repoRoot "Scripts\Windows\FetchRuntimeDeps.ps1"
+$textHygienePath = Join-Path $repoRoot "Scripts\Windows\CheckTextHygiene.ps1"
+$cppFormatPath = Join-Path $repoRoot "Scripts\Windows\CheckNativeFormat.ps1"
+$scriptAnalyzerSettingsPath = Join-Path $repoRoot "Scripts\Windows\PSScriptAnalyzerSettings.psd1"
+$dependencyAuditPath = Join-Path $repoRoot "Scripts\Windows\AuditPackagedDependencies.ps1"
+$startupCheckpointPath = Join-Path $repoRoot "Scripts\Windows\SummarizeStartupCheckpoints.ps1"
+$startupCheckpointOutputPath = Join-Path $repoRoot ".artifacts\ci\startup_checkpoints_automation.json"
+$appBuildObjRoot = Join-Path $releaseBuildLayout.BuildRoot "obj"
+$testBuildObjRoot = Join-Path $repoRoot "Stereo2Spatial\$Platform\$TestsConfiguration\obj"
+$packagedUiTestBuildObjRoot = Join-Path $repoRoot "Stereo2Spatial\$Platform\$PackagedUiTestsConfiguration\obj"
+$appBuildRetryCleanupPaths = @(
+    (Join-Path $appBuildObjRoot "pch.pch")
+    (Join-Path $appBuildObjRoot "vc145.pdb")
+    (Join-Path $appBuildObjRoot "vc145.idb")
+)
+$testBuildRetryCleanupPaths = @(
+    (Join-Path $testBuildObjRoot "pch.pch")
+    (Join-Path $testBuildObjRoot "vc145.pdb")
+    (Join-Path $testBuildObjRoot "vc145.idb")
+)
+$packagedUiTestBuildRetryCleanupPaths = @(
+    (Join-Path $packagedUiTestBuildObjRoot "pch.pch")
+    (Join-Path $packagedUiTestBuildObjRoot "vc145.pdb")
+    (Join-Path $packagedUiTestBuildObjRoot "vc145.idb")
+)
+$summary = [System.Collections.Generic.List[string]]::new()
+$startedAt = Get-Date
+$script:automationRegistrationOwned = $false
+$script:releaseRegistrationOwned = $false
+
+Write-Host "Stereo2Spatial CI gate"
+Write-Host "Repo root: $repoRoot"
+Write-Host "MSBuild: $msbuild"
+Write-Host "VSTest: $vstest"
+Write-Host "Package: $($appMetadata.IdentityName)"
+Write-Host "Executable: $($appMetadata.ExecutableName)"
+Write-Host "Store build root: $($releaseBuildLayout.BuildRoot)"
+try {
+    Invoke-Step -Title "Bootstrap vendored runtime dependencies" -Action {
+        & powershell -ExecutionPolicy Bypass -File $fetchRuntimeDepsPath -VerifyOnly
+        if ($LASTEXITCODE -ne 0) {
+            throw "Vendored runtime verification failed."
+        }
+
+        $summary.Add("Vendored runtime verification passed.")
+    }
+
+    Invoke-Step -Title "Check tracked text hygiene" -Action {
+        & powershell -ExecutionPolicy Bypass -File $textHygienePath -RepoRoot $repoRoot
+        if ($LASTEXITCODE -ne 0) {
+            throw "Text hygiene check failed."
+        }
+
+        $summary.Add("Tracked text hygiene check passed.")
+    }
+
+    Invoke-Step -Title "Check C++ formatting" -Action {
+        $cppFormatArguments = @(
+            "-ExecutionPolicy", "Bypass",
+            "-File", $cppFormatPath,
+            "-RepoRoot", $repoRoot
+        )
+
+        if (-not [string]::IsNullOrWhiteSpace($ClangFormatPath)) {
+            $cppFormatArguments += @("-ClangFormatPath", $ClangFormatPath)
+        }
+
+        & powershell @cppFormatArguments
+        if ($LASTEXITCODE -ne 0) {
+            throw "C++ formatting check failed."
+        }
+
+        $summary.Add("C++ formatting check passed.")
+    }
+
+    Invoke-Step -Title "Analyze PowerShell scripts" -Action {
+        Ensure-ScriptAnalyzerAvailable
+        Import-Module PSScriptAnalyzer -ErrorAction Stop
+
+        $scriptTarget = Join-Path $repoRoot "Scripts\Windows"
+        $results = Invoke-ScriptAnalyzer -Path $scriptTarget -Settings $scriptAnalyzerSettingsPath -Recurse
+        if ($results) {
+            $results | Format-Table -AutoSize
+            throw "PowerShell linting failed."
+        }
+
+        $summary.Add("PowerShell linting passed.")
+    }
+
+    Invoke-Step -Title "Restore solution dependencies" -Action {
+        & $msbuild $solutionPath /t:Restore /p:RestorePackagesConfig=true /v:minimal
+        if ($LASTEXITCODE -ne 0) {
+            throw "Solution restore failed."
+        }
+
+        $summary.Add("Solution restore passed.")
+    }
+
+    Invoke-Step -Title "Ensure packaged app is not already running before build" -Action {
+        Stop-AppProcessFamilies `
+            -ExecutableName $appMetadata.ExecutableName `
+            -ExpectedInstallLocations @($releaseInstallLocation, $automationInstallLocation) `
+            -Reason "packaged app build"
+    }
+
+    Invoke-Step -Title "Build packaged app" -Action {
+        Invoke-MSBuildWithRetry `
+            -ProjectPath $appProjectPath `
+            -MsBuildPath $msbuild `
+            -Arguments @("/t:Rebuild", "/p:Configuration=$AppConfiguration", "/p:Platform=$Platform", "/p:PackageIdentityChannel=Store") `
+            -RetryCleanupPaths $appBuildRetryCleanupPaths `
+            -FailureMessage "Packaged app build failed."
+
+        $summary.Add("Packaged app build passed.")
+    }
+
+    Invoke-Step -Title "Build test project" -Action {
+        Invoke-MSBuildWithRetry `
+            -ProjectPath $testProjectPath `
+            -MsBuildPath $msbuild `
+            -Arguments @(
+            "/t:Rebuild",
+            "/p:Configuration=$TestsConfiguration",
+            "/p:Platform=$Platform",
+            "/p:PackageIdentityChannel=Store",
+            "/p:BuildProjectReferences=false",
+            "/p:CL_MPCount=1",
+            "/p:UseMultiToolTask=false",
+            "/p:MultiProcessorCompilation=false",
+            "/m:1"
+        ) `
+            -RetryCleanupPaths $testBuildRetryCleanupPaths `
+            -FailureMessage "Test project build failed."
+
+        $summary.Add("Test project build passed.")
+    }
+
+    Invoke-Step -Title "Build packaged UI test project" -Action {
+        Invoke-MSBuildWithRetry `
+            -ProjectPath $packagedUiTestProjectPath `
+            -MsBuildPath $msbuild `
+            -Arguments @(
+            "/t:Rebuild",
+            "/p:Configuration=$PackagedUiTestsConfiguration",
+            "/p:Platform=$Platform",
+            "/p:BuildProjectReferences=false",
+            "/p:CL_MPCount=1",
+            "/p:UseMultiToolTask=false",
+            "/p:MultiProcessorCompilation=false",
+            "/m:1"
+        ) `
+            -RetryCleanupPaths $packagedUiTestBuildRetryCleanupPaths `
+            -FailureMessage "Packaged UI test project build failed."
+
+        $summary.Add("Packaged UI test project build passed.")
+    }
+
+    if (-not $SkipRegister) {
+        Invoke-Step -Title "Ensure packaged app is not already running before Store smoke test" -Action {
+            Stop-AppProcessFamily `
+                -ExecutableName $appMetadata.ExecutableName `
+                -ExpectedInstallLocation $releaseInstallLocation `
+                -Reason "Store smoke test"
+        }
+
+        Invoke-Step -Title "Register packaged app for Store smoke test" -Action {
+            $script:releaseRegistrationOwned = Register-RepoLooseFilePackage `
+                -ManifestPath $releaseManifestPath `
+                -Summary $summary `
+                -SuccessSummary "Packaged app registration for Store smoke test passed." `
+                -RefreshSummary "Packaged app registration for Store smoke test refreshed the existing loose-file Store package registration."
+        }
+    }
+
+    Invoke-Step -Title "Run packaged Store smoke test" -Action {
+        if (-not (Test-Path -LiteralPath $packagedUiTestsAssemblyPath)) {
+            throw "Packaged UI test assembly not found at '$packagedUiTestsAssemblyPath'."
+        }
+
+        $packageFamilyName = Resolve-RepoLooseFilePackageFamilyName -ManifestPath $releaseManifestPath
+        $artifactDirectory = Join-Path $repoRoot ".artifacts\\ci"
+        $smokeTestResult = Invoke-PackagedStoreSmokeTest `
+            -VsTestPath $vstest `
+            -PackagedUiTestsAssemblyPath $packagedUiTestsAssemblyPath `
+            -Platform $Platform `
+            -PackageFamilyName $packageFamilyName `
+            -ArtifactDirectory $artifactDirectory `
+            -LogPrefix "store_smoke_attempt1"
+        $smokeRetried = $false
+
+        if ($smokeTestResult.ExitCode -ne 0) {
+            Write-Warning "Packaged Store smoke test attempt 1 failed. Retrying once after resetting the packaged app state."
+
+            Stop-AppProcessFamily `
+                -ExecutableName $appMetadata.ExecutableName `
+                -ExpectedInstallLocation $releaseInstallLocation `
+                -Reason "Store smoke test retry"
+
+            if (-not $SkipRegister) {
+                $retryRegistrationSummary = [System.Collections.Generic.List[string]]::new()
+                $null = Register-RepoLooseFilePackage `
+                    -ManifestPath $releaseManifestPath `
+                    -Summary $retryRegistrationSummary `
+                    -SuccessSummary "" `
+                    -RefreshSummary ""
+                $packageFamilyName = Resolve-RepoLooseFilePackageFamilyName -ManifestPath $releaseManifestPath
+            }
+
+            $smokeRetried = $true
+            $smokeTestResult = Invoke-PackagedStoreSmokeTest `
+                -VsTestPath $vstest `
+                -PackagedUiTestsAssemblyPath $packagedUiTestsAssemblyPath `
+                -Platform $Platform `
+                -PackageFamilyName $packageFamilyName `
+                -ArtifactDirectory $artifactDirectory `
+                -LogPrefix "store_smoke_attempt2"
+        }
+
+        if ($smokeTestResult.ExitCode -ne 0) {
+            throw "Packaged Store smoke test failed. See '$($smokeTestResult.TrxPath)' and '$($smokeTestResult.DiagPath)'."
+        }
+
+        if ($smokeRetried) {
+            $summary.Add("Packaged Store smoke test passed after one retry.")
+        }
+        else {
+            $summary.Add("Packaged Store smoke test passed.")
+        }
+    }
+
+    if (-not $SkipRegister) {
+        Invoke-Step -Title "Ensure packaged app is not already running before automation tests" -Action {
+            Stop-AppProcessFamily `
+                -ExecutableName $appMetadata.ExecutableName `
+                -ExpectedInstallLocation $automationInstallLocation `
+                -Reason "automation tests"
+        }
+
+        Invoke-Step -Title "Register packaged app for automation tests" -Action {
+            $script:automationRegistrationOwned = Register-RepoLooseFilePackage `
+                -ManifestPath $uiAutomationManifestPath `
+                -Summary $summary `
+                -SuccessSummary "Packaged app registration for automation tests passed." `
+                -RefreshSummary "Packaged app registration for automation tests refreshed the existing loose-file package registration."
+        }
+    }
+
+    if ($RunStartupBudgetCheck) {
+        Invoke-Step -Title "Ensure packaged app is not already running before startup budget check" -Action {
+            Stop-AppProcessFamily `
+                -ExecutableName $appMetadata.ExecutableName `
+                -ExpectedInstallLocation $automationInstallLocation `
+                -Reason "startup budget check"
+        }
+
+        Invoke-Step -Title "Run automation startup budget check" -Action {
+            try {
+                & powershell `
+                    -ExecutionPolicy Bypass `
+                    -File $startupCheckpointPath `
+                    -Channel Automation `
+                    -Launch `
+                    -WarnIfFinalElapsedMsExceeds 3000 `
+                    -FailIfFinalElapsedMsExceeds 5000 `
+                    -OutputJsonPath $startupCheckpointOutputPath
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Automation startup budget check failed."
+                }
+            }
+            finally {
+                Stop-AppProcessFamily `
+                    -ExecutableName $appMetadata.ExecutableName `
+                    -ExpectedInstallLocation $automationInstallLocation `
+                    -Reason "startup budget check cleanup"
+            }
+
+            $summary.Add("Automation startup budget check passed.")
+        }
+    }
+
+    Invoke-Step -Title "Run deterministic C++ tests" -Action {
+        if (-not (Test-Path -LiteralPath $testsAssemblyPath)) {
+            throw "Deterministic test assembly not found at '$testsAssemblyPath'."
+        }
+
+        & $vstest $testsAssemblyPath /Platform:$Platform
+        if ($LASTEXITCODE -ne 0) {
+            throw "Deterministic C++ tests failed."
+        }
+
+        $summary.Add("Deterministic C++ tests passed.")
+    }
+
+    Invoke-Step -Title "Run packaged UI automation tests" -Action {
+        if (-not (Test-Path -LiteralPath $packagedUiTestsAssemblyPath)) {
+            throw "Packaged UI test assembly not found at '$packagedUiTestsAssemblyPath'."
+        }
+
+        $vstestArguments = @(
+            $packagedUiTestsAssemblyPath,
+            "/Platform:$Platform"
+        )
+
+        if (-not [string]::IsNullOrWhiteSpace($TestCaseFilter)) {
+            $vstestArguments += "/TestCaseFilter:$TestCaseFilter"
+        }
+
+        & $vstest @vstestArguments
+        if ($LASTEXITCODE -ne 0) {
+            throw "Packaged UI automation tests failed."
+        }
+
+        $summary.Add("Packaged UI automation tests passed.")
+    }
+
+    if (-not $SkipDependencyAudit) {
+        if (-not $SkipRegister) {
+            Invoke-Step -Title "Ensure packaged app is not already running before dependency audit" -Action {
+                Stop-AppProcessFamily `
+                    -ExecutableName $appMetadata.ExecutableName `
+                    -ExpectedInstallLocation $releaseInstallLocation `
+                    -Reason "dependency audit"
+            }
+
+            Invoke-Step -Title "Register packaged app for dependency audit" -Action {
+                $script:releaseRegistrationOwned = Register-RepoLooseFilePackage `
+                    -ManifestPath $releaseManifestPath `
+                    -Summary $summary `
+                    -SuccessSummary "Packaged app registration for dependency audit passed." `
+                    -RefreshSummary "Packaged app registration for dependency audit refreshed the existing loose-file package registration."
+            }
+        }
+
+        Invoke-Step -Title "Audit packaged dependencies" -Action {
+            & powershell -ExecutionPolicy Bypass -File $dependencyAuditPath
+            if ($LASTEXITCODE -ne 0) {
+                throw "Dependency audit failed."
+            }
+
+            $summary.Add("Packaged dependency audit passed.")
+        }
+    }
+}
+finally {
+    if (-not $SkipRegister) {
+        if ($script:releaseRegistrationOwned) {
+            Invoke-Step -Title "Cleanup Store package registration" -Action {
+                Cleanup-RepoLooseFilePackage `
+                    -ExpectedInstallLocation (Split-Path -Path $releaseManifestPath -Parent) `
+                    -Summary $summary `
+                    -SuccessSummary "Packaged app cleanup removed the Store package registration." `
+                    -SkipSummary "Packaged app cleanup skipped (Store package registration not active)."
+            }
+        }
+
+        if ($script:automationRegistrationOwned) {
+            Invoke-Step -Title "Cleanup automation package registration" -Action {
+                Cleanup-RepoLooseFilePackage `
+                    -ExpectedInstallLocation (Split-Path -Path $uiAutomationManifestPath -Parent) `
+                    -Summary $summary `
+                    -SuccessSummary "Packaged app cleanup removed the automation registration." `
+                    -SkipSummary "Packaged app cleanup skipped (automation registration not active)."
+            }
+        }
+    }
+}
+
+$finishedAt = Get-Date
+$elapsed = $finishedAt - $startedAt
+
+Write-Host ""
+Write-Host "CI gate complete in $($elapsed.ToString())."
+Write-Host "Summary:"
+$summary | ForEach-Object { Write-Host " - $_" }
