@@ -1,0 +1,58 @@
+name: Support question
+description: Ask for help with setup, validation, packaging, or product usage.
+title: "[Support]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for setup, validation, packaging, or usage questions.
+
+        For reproducible defects, use the bug report template. For private security issues, follow `SECURITY.md`.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight
+      options:
+        - label: I searched the existing issues and documentation first.
+          required: true
+        - label: I agree to follow this project's Code of Conduct.
+          required: true
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options:
+        - Build or setup
+        - Validation or tests
+        - Packaging or Store release
+        - Model or HRTF setup
+        - App usage
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include Windows version, architecture, GPU/driver when relevant, and the exact environment where the issue occurs.
+      placeholder: |
+        Windows 11 24H2 x64
+        NVIDIA RTX ...
+        Driver ...
+        Visual Studio ...
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What are you trying to do, and where are you blocked?
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you already tried
+      description: Include commands, docs, logs, and workarounds you already attempted.
+    validations:
+      required: false

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read support and issue-routing guidance
+    url: https://github.com/francislabountyjr/stereo2spatial-app/blob/main/SUPPORT.md
+    about: Use SUPPORT.md for bug reports, build questions, product questions, and security routing.
+  - name: Report a security vulnerability privately
+    url: https://github.com/francislabountyjr/stereo2spatial-app/security/advisories/new
+    about: Use private vulnerability reporting. If that path is unavailable, email labounty3d@gmail.com instead of opening a public issue.

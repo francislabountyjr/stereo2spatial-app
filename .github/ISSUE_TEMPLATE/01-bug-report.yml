@@ -1,0 +1,88 @@
+name: Bug report
+description: Report a reproducible defect or regression in the app or repository.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing a bug report.
+
+        Use this form for reproducible defects or regressions. For private security issues, use the reporting path in `SECURITY.md` instead of opening a public issue.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight
+      options:
+        - label: I searched the existing issues and did not find a duplicate.
+          required: true
+        - label: I am reporting a public bug, not an undisclosed security vulnerability.
+          required: true
+        - label: I agree to follow this project's Code of Conduct.
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which area is most affected?
+      options:
+        - Packaged shell / UI
+        - Generation
+        - Playback
+        - Library / queue / history
+        - Model or HRTF management
+        - Build / test / CI
+        - Packaging / Store
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Provide the current branch, commit, tag, or Microsoft Store version.
+      placeholder: main @ abc1234 / 1.0.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include Windows version, architecture, GPU/driver when relevant, and whether this repros in the packaged app, automation app, or deterministic test host.
+      placeholder: |
+        Windows 11 24H2 x64
+        NVIDIA RTX ...
+        Driver ...
+        Packaged app / Automation app / Test host
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Provide the smallest reliable repro.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, screenshots, or additional context
+      description: Add diagnostics, screenshots, or other evidence if available.
+    validations:
+      required: false

@@ -1,0 +1,13 @@
+Stereo2Spatial third-party notices
+
+This package includes third-party runtime components and their accompanying notices.
+
+PyTorch
+- ThirdPartyNotices\PyTorch\LICENSE
+- ThirdPartyNotices\PyTorch\NOTICE
+
+NVIDIA CUDA runtime components
+- ThirdPartyNotices\NvidiaCuda\CUDA-EULA.pdf
+
+NVIDIA cuDNN runtime components
+- ThirdPartyNotices\NvidiaCudnn\cuDNN-SLA.pdf
