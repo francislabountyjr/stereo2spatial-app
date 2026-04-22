@@ -1,5 +1,19 @@
 # Stereo2Spatial
 
+<p align="center">
+  <img src="./Stereo2Spatial/Stereo2Spatial/Assets/Wide310x150Logo.scale-200.png" alt="Stereo2Spatial logo" width="420" />
+</p>
+
+<p align="center">
+  <a href="https://get.microsoft.com/installer/download/9PJ6R7RQDVP1?referrer=appbadge&cid=app-github-readme" target="_self">
+    <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Download from Microsoft" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://stereo2spatial.francislabounty.com/">App Homepage</a> | <a href="https://francislabounty.com/blog/stereo2spatial">Case Study</a>
+</p>
+
 Stereo2Spatial is a WinUI 3 desktop application for Windows that converts stereo audio into spatial and binaural outputs using local inference, model management, and playback workflows.
 
 ## Highlights
