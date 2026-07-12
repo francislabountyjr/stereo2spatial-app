@@ -57,6 +57,12 @@ struct ShellGenerationAssetRuntimeServices
         HuggingFaceDownloadProgressCallback const& progressCallback,
         HuggingFaceCancellationCallback const& cancellationCallback)>
         executeRecommendedModelDownload;
+    std::function<ShellRecommendedModelDownloadExecutionResult(
+        std::filesystem::path const& modelsRoot,
+        std::wstring_view modelId,
+        HuggingFaceDownloadProgressCallback const& progressCallback,
+        HuggingFaceCancellationCallback const& cancellationCallback)>
+        executeCatalogModelDownload;
     std::function<ShellModelResidencyExecutionResult(
         ShellGenerationAssetsUiState const& state,
         std::optional<ShellSelectedModelDetails> const& selectedModel,

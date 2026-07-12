@@ -34,7 +34,7 @@ inline bool HasColumn(sqlite3* db, char const* tableName, std::string_view colum
 }
 
 constexpr std::string_view kShellSchemaComponentName = "shell_generation_jobs";
-constexpr int kCurrentShellSchemaVersion = 6;
+constexpr int kCurrentShellSchemaVersion = 8;
 
 enum class GenerationJobStatus
 {
@@ -123,7 +123,8 @@ inline int DetectLegacyShellSchemaVersion(sqlite3* db)
         version = 2;
     }
 
-    if (HasColumn(db, "generation_jobs", "started_at_ms") &&
+    if (version == 2 &&
+        HasColumn(db, "generation_jobs", "started_at_ms") &&
         HasColumn(db, "generation_jobs", "finished_at_ms") &&
         HasColumn(db, "generation_jobs", "status_detail") &&
         HasColumn(db, "generation_jobs", "error_text") &&
@@ -143,17 +144,31 @@ inline int DetectLegacyShellSchemaVersion(sqlite3* db)
         version = 3;
     }
 
-    if (HasColumn(db, "generation_jobs", "model_provenance_kind") &&
+    if (version == 3 &&
+        HasColumn(db, "generation_jobs", "model_provenance_kind") &&
         HasColumn(db, "generation_jobs", "model_provenance_value"))
     {
         version = 4;
     }
 
-    if (HasColumn(db, "generation_jobs", "inference_solver") &&
+    if (version == 4 &&
+        HasColumn(db, "generation_jobs", "inference_solver") &&
         HasColumn(db, "generation_jobs", "inference_solver_steps") &&
         HasColumn(db, "generation_jobs", "generation_seed"))
     {
         version = 5;
+    }
+
+    if (version == 5 && HasColumn(db, "generation_jobs", "sampling_order"))
+    {
+        version = 7;
+    }
+
+    if (version == 7 &&
+        HasColumn(db, "generation_jobs", "mix_style_values") &&
+        HasColumn(db, "generation_jobs", "mix_style_label"))
+    {
+        version = 8;
     }
 
     return version;
@@ -226,8 +241,38 @@ inline void ApplyShellSchemaVersion6(sqlite3* db)
         "WHERE status = 'Ready';");
 }
 
+inline void ApplyShellSchemaVersion7(sqlite3* db)
+{
+    EnsureColumn(
+        db,
+        "generation_jobs",
+        "sampling_order",
+        "sampling_order TEXT NOT NULL DEFAULT 'timestep_major'");
+}
+
+inline void ApplyShellSchemaVersion8(sqlite3* db)
+{
+    EnsureColumn(
+        db,
+        "generation_jobs",
+        "mix_style_values",
+        "mix_style_values TEXT NOT NULL DEFAULT ''");
+    EnsureColumn(
+        db,
+        "generation_jobs",
+        "mix_style_label",
+        "mix_style_label TEXT NOT NULL DEFAULT ''");
+}
+
 inline void FinalizeShellSchema(sqlite3* db)
 {
+    // Version 6 was a data-only migration and therefore cannot be inferred from an
+    // unversioned legacy schema. Keep the normalization idempotent in finalization so
+    // an otherwise-current unversioned database cannot strand the old status token.
+    Execute(
+        db,
+        "UPDATE generation_jobs SET status = 'Completed' "
+        "WHERE status = 'Ready';");
     Execute(
         db,
         "UPDATE generation_jobs SET queue_attempt = 1 "
@@ -278,6 +323,12 @@ inline void EnsureGenerationJobsSchema(sqlite3* db)
                     break;
                 case 6:
                     ApplyShellSchemaVersion6(db);
+                    break;
+                case 7:
+                    ApplyShellSchemaVersion7(db);
+                    break;
+                case 8:
+                    ApplyShellSchemaVersion8(db);
                     break;
                 default:
                     throw std::runtime_error("Unsupported shell schema migration step.");

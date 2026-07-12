@@ -1,6 +1,10 @@
 #include "NativeGenerationRequestContract.h"
 #include "Infrastructure/PathSecurity.h"
+#include "Backend/Model/Stereo2SpatialPipelineContract.h"
 
+#include <algorithm>
+#include <cctype>
+#include <cmath>
 #include <filesystem>
 #include <stdexcept>
 #include <string>
@@ -68,6 +72,19 @@ bool PathFilenameMatches(
     return !path.empty() &&
            ::Stereo2Spatial::NormalizePathToken(path.native()) ==
                ::Stereo2Spatial::NormalizePathToken(expectedName);
+}
+
+bool IsAutoSolver(std::string value)
+{
+    std::transform(
+        value.begin(),
+        value.end(),
+        value.begin(),
+        [](unsigned char const character)
+        {
+            return static_cast<char>(std::tolower(character));
+        });
+    return value.empty() || value == "auto";
 }
 } // namespace
 
@@ -148,5 +165,62 @@ ResolvedNativeGenerationRequestPaths ResolveNativeGenerationRequestPaths(
     }
 
     return resolved;
+}
+
+ResolvedNativeGenerationInferenceOptions ResolveNativeGenerationInferenceOptions(
+    NativeGenerationRequest const& request,
+    std::string const& bundleSolver,
+    int64_t const bundleSolverSteps)
+{
+    auto const useBundleDefaults = IsAutoSolver(request.solver);
+    auto const solverSteps = useBundleDefaults ? bundleSolverSteps : request.solverSteps;
+    if (solverSteps <= 0)
+    {
+        throw std::runtime_error("Inference solver steps must be greater than zero.");
+    }
+
+    return ResolvedNativeGenerationInferenceOptions{
+        .solver = s2s::model::CanonicalizePipelineSolver(
+            useBundleDefaults ? bundleSolver : request.solver),
+        .solverSteps = solverSteps,
+        .samplingOrder = s2s::model::CanonicalizePipelineSamplingOrder(
+            request.samplingOrder),
+    };
+}
+
+void ValidateNativeGenerationMixStyle(
+    NativeGenerationRequest const& request,
+    int64_t const modelMixStyleDim)
+{
+    if (!request.mixStyle.has_value())
+    {
+        return;
+    }
+
+    if (modelMixStyleDim <= 0)
+    {
+        throw std::runtime_error(
+            "The selected model does not support mix-style conditioning. Choose Unconditioned or select a compatible model.");
+    }
+
+    auto const& values = *request.mixStyle;
+    if (values.size() != static_cast<size_t>(modelMixStyleDim))
+    {
+        throw std::runtime_error(
+            "The queued mix-style vector contains " + std::to_string(values.size()) +
+            " value(s), but the selected model requires exactly " +
+            std::to_string(modelMixStyleDim) + ".");
+    }
+
+    for (size_t index = 0; index < values.size(); ++index)
+    {
+        auto const value = values[index];
+        if (!std::isfinite(value) || value < 0.0F || value > 1.0F)
+        {
+            throw std::runtime_error(
+                "Mix-style value " + std::to_string(index) +
+                " must be finite and within the normalized [0, 1] range.");
+        }
+    }
 }
 } // namespace Stereo2Spatial

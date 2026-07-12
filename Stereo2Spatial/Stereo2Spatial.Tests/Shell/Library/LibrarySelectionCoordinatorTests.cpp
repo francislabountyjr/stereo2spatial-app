@@ -14,18 +14,21 @@ TEST_CLASS(ShellLibrarySelectionCoordinatorTests){
                     BEGIN_TEST_METHOD_ATTRIBUTE(SelectionSummaryAndQueueabilityReflectPolicy)
                         TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                             END_TEST_METHOD_ATTRIBUTE()
-                                BEGIN_TEST_METHOD_ATTRIBUTE(DeleteAffordancesOnlyExposeExistingArtifacts)
+                                BEGIN_TEST_METHOD_ATTRIBUTE(DirectBinauralSelectionIgnoresLegacyArtifactPolicy)
                                     TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                         END_TEST_METHOD_ATTRIBUTE()
+                                            BEGIN_TEST_METHOD_ATTRIBUTE(DeleteAffordancesOnlyExposeExistingArtifacts)
+                                                TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                    END_TEST_METHOD_ATTRIBUTE()
 
-                                            TEST_METHOD(SelectedTrackPresentationUsesBrowseSummaryFallbacks){
-                                                auto const details = ::Stereo2Spatial::ShellSelectedLibraryTrackDetails{
-                                                    .title = L"Atlas",
-                                                    .browseSummary = L"Artist | Album",
-                                                    .summary = L"48 kHz | 24-bit | 2 ch",
-                                                    .pathText = LR"(E:\music\atlas.wav)",
-                                                    .badgeText = L"Ready",
-                                                };
+                                                        TEST_METHOD(SelectedTrackPresentationUsesBrowseSummaryFallbacks){
+                                                            auto const details = ::Stereo2Spatial::ShellSelectedLibraryTrackDetails{
+                                                                .title = L"Atlas",
+                                                                .browseSummary = L"Artist | Album",
+                                                                .summary = L"48 kHz | 24-bit | 2 ch",
+                                                                .pathText = LR"(E:\music\atlas.wav)",
+                                                                .badgeText = L"Ready",
+                                                            };
 
 Assert::AreEqual(
     L"Atlas",
@@ -91,6 +94,47 @@ TEST_METHOD(SelectionSummaryAndQueueabilityReflectPolicy)
         std::vector<int64_t>{2, 3},
         false,
         false));
+}
+
+TEST_METHOD(DirectBinauralSelectionIgnoresLegacyArtifactPolicy)
+{
+    std::vector<::Stereo2Spatial::LibraryTrackSnapshot> tracks{
+        ::Stereo2Spatial::LibraryTrackSnapshot{
+            .trackId = 1,
+            .hasSpatial = true,
+            .hasBinaural = false,
+            .canQueueGeneration = true,
+        },
+        ::Stereo2Spatial::LibraryTrackSnapshot{
+            .trackId = 2,
+            .hasSpatial = false,
+            .hasBinaural = true,
+            .canQueueGeneration = true,
+        },
+    };
+    std::vector<int64_t> selectedTrackIds{1, 2};
+
+    auto const summary = ::Stereo2Spatial::ShellLibrarySelectionCoordinator::BuildSelectionSummary(
+        tracks,
+        selectedTrackIds,
+        true,
+        true,
+        s2s::model::SpatialOutputMode::DirectBinaural);
+    Assert::AreEqual(
+        L"2 selected | 1 need direct binaural | 1 have binaural",
+        summary.c_str());
+    Assert::IsTrue(::Stereo2Spatial::ShellLibrarySelectionCoordinator::CanQueueSelectedTracks(
+        tracks,
+        selectedTrackIds,
+        true,
+        true,
+        s2s::model::SpatialOutputMode::DirectBinaural));
+    Assert::IsFalse(::Stereo2Spatial::ShellLibrarySelectionCoordinator::CanQueueSelectedTracks(
+        tracks,
+        std::vector<int64_t>{2},
+        true,
+        true,
+        s2s::model::SpatialOutputMode::DirectBinaural));
 }
 
 TEST_METHOD(DeleteAffordancesOnlyExposeExistingArtifacts)

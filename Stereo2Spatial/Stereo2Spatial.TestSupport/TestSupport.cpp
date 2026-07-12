@@ -1449,6 +1449,50 @@ constexpr std::string_view kValidSpatialConfig = R"({
   "num_memory_tokens": 32
 })";
 
+constexpr std::string_view kValidWaveformSpatialConfig = R"({
+  "bundle_kind": "stereo2spatial_inference_bundle",
+  "bundle_schema_version": 1,
+  "model_type": "spatial_dit",
+  "architectures": ["SpatialDiT"],
+  "architecture": "waveform",
+  "sample_rate": 24000,
+  "output_kind": "direct_binaural",
+  "channel_layout": "stereo",
+  "channel_order": ["FL", "FR"],
+  "target_channels": 2,
+  "cond_channels": 2,
+  "patch_size": 1024,
+  "hidden_dim": 512,
+  "num_layers": 8,
+  "num_heads": 8,
+  "mlp_ratio": 4.0,
+  "dropout": 0.0,
+  "timestep_embed_dim": 512,
+  "timestep_scale": 1000.0,
+  "max_period": 10000.0,
+  "num_memory_tokens": 8,
+  "mix_style_dim": 10,
+  "amplitude_gain_conditioning": false,
+  "waveform_level_depth": 2,
+  "waveform_micro_patch_size": 16,
+  "waveform_hidden_dim": 16,
+  "waveform_num_heads": 8,
+  "waveform_mlp_ratio": 2.0,
+  "final_output_kernel_size": 7,
+  "final_output_zero_init": false,
+  "rope_enabled": true,
+  "rope_theta": 10000.0,
+  "inference": {
+    "sample_rate": 24000,
+    "chunk_seconds": 10.0,
+    "overlap_seconds": 2.0,
+    "solver": "heun",
+    "solver_steps": 64,
+    "sampling_order": "timestep_major",
+    "seed": 1337
+  }
+})";
+
 constexpr std::string_view kValidEarVaeConfig = R"({
   "transformer": {
     "depth": 2,
@@ -1644,5 +1688,14 @@ void EnsureValidModelBundle(std::filesystem::path const& bundleRoot)
         bundleRoot / L"vae" / L"ear_vae_v2_48k.pyt",
         kMinimalWeightsOnlyCheckpointBytes,
         sizeof(kMinimalWeightsOnlyCheckpointBytes));
+}
+
+void EnsureValidWaveformModelBundle(std::filesystem::path const& bundleRoot)
+{
+    EnsureFile(bundleRoot / L"config.json", kValidWaveformSpatialConfig);
+    EnsureBinaryFile(
+        bundleRoot / L"model.safetensors",
+        kMinimalSafeTensorsBytes,
+        sizeof(kMinimalSafeTensorsBytes));
 }
 } // namespace Stereo2Spatial::Tests

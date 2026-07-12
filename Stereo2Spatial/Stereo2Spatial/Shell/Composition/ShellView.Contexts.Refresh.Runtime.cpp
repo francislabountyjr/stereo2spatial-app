@@ -53,6 +53,13 @@ namespace winrt::Stereo2Spatial::implementation
                 m_configurationDomainState.settingsCoordinator.AutoDeleteSpatialArtifactEnabled();
             options.autoSkipBinauralArtifactEnabled =
                 m_configurationDomainState.settingsCoordinator.AutoSkipBinauralArtifactEnabled();
+            auto const selectedModel = m_generationAssetsDomainState.selectedModel;
+            if (selectedModel &&
+                selectedModel.HasCapabilities() &&
+                selectedModel.OutputMode() == winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural)
+            {
+                options.outputMode = s2s::model::SpatialOutputMode::DirectBinaural;
+            }
             return options;
         },
     };

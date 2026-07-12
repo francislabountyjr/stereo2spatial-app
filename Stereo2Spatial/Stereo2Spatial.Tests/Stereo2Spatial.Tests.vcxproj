@@ -183,6 +183,8 @@
     <ClInclude Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.h" />
     <ClInclude Include="..\Stereo2Spatial\App\AppLifecycleWorkflow.h" />
     <ClInclude Include="..\Stereo2Spatial\Backend\Model\Stereo2SpatialPipelineContract.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\MixStyleCatalog.h" />
+    <ClInclude Include="..\Stereo2Spatial\Shell\Generation\GenerationOverrideProfiles.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="App\AppProcessLaunchTests.cpp" />
@@ -256,6 +258,8 @@
     <ClCompile Include="Shell\Refresh\SnapshotRefreshCommandsTests.cpp" />
     <ClCompile Include="Shell\Refresh\SnapshotRefreshRuntimeFactoryTests.cpp" />
     <ClCompile Include="Shell\Generation\GenerationWorkflowTests.cpp" />
+    <ClCompile Include="Shell\Generation\MixStyleCatalogTests.cpp" />
+    <ClCompile Include="Shell\Generation\GenerationOverrideProfilesTests.cpp" />
     <ClCompile Include="Shell\Infrastructure\ShellSelectionRestoreTests.cpp" />
     <ClCompile Include="Shell\Snapshot\SnapshotStateTests.cpp" />
     <ClCompile Include="Shell\Snapshot\SnapshotPublicationPlanTests.cpp" />
@@ -314,6 +318,13 @@
     <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\Models\LibraryTrackItem.cpp" />
     <ClCompile Include="..\Stereo2Spatial\Shell\Generation\ModelBundles\ModelBundleValidation.cpp" />
     <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\Models\ModelInventoryItem.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\Models\ApprovedModelCatalogItem.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\MixStyleCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\Stereo2Spatial\Shell\Generation\GenerationOverrideProfiles.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\Stereo2Spatial\Runtime\NativeGenerationRequestContract.cpp" />
     <ClCompile Include="..\Stereo2Spatial\Runtime\NativePlaybackAudioPreparation.cpp" />
     <ClCompile Include="..\Stereo2Spatial\Runtime\NativePlaybackRequestContract.cpp" />

@@ -35,11 +35,29 @@ IAsyncAction ExecuteQueueLibraryTrackGenerationCommandAsync(
             co_return;
         }
 
+        ShellLibraryGenerationQueueRequest request;
+        try
+        {
+            request = BuildQueueRequest(context, *selectedModel);
+        }
+        catch (std::exception const& error)
+        {
+            LogDiagnosticsException(
+                L"queue.inspect_model_single",
+                L"Inspecting the selected model before queueing a library track failed.",
+                error);
+            context.updateActionSummary(
+                hstring{L"The selected model bundle is no longer valid: "} +
+                ToMessageHString(error));
+            co_return;
+        }
+
         auto const plan = BuildSingleLibraryTrackQueuePlan(
             context.projectedLibraryTracks ? context.projectedLibraryTracks() : std::vector<LibraryTrackSnapshot>{},
             trackId,
             context.autoDeleteSpatialArtifactEnabled && context.autoDeleteSpatialArtifactEnabled(),
-            context.autoSkipBinauralArtifactEnabled && context.autoSkipBinauralArtifactEnabled());
+            context.autoSkipBinauralArtifactEnabled && context.autoSkipBinauralArtifactEnabled(),
+            request.outputMode);
         if (!plan.failureSummary.empty())
         {
             context.updateActionSummary(hstring{plan.failureSummary});
@@ -53,7 +71,6 @@ IAsyncAction ExecuteQueueLibraryTrackGenerationCommandAsync(
         co_await winrt::resume_background();
         try
         {
-            auto const request = BuildQueueRequest(context, *selectedModel);
             result = ExecuteEnqueueLibraryGenerationPlan(
                 context,
                 request,
@@ -150,12 +167,30 @@ IAsyncAction ExecuteQueueSelectedLibraryTrackGenerationCommandAsync(
             co_return;
         }
 
+        ShellLibraryGenerationQueueRequest request;
+        try
+        {
+            request = BuildQueueRequest(context, *selectedModel);
+        }
+        catch (std::exception const& error)
+        {
+            LogDiagnosticsException(
+                L"queue.inspect_model_bulk",
+                L"Inspecting the selected model before queueing selected library tracks failed.",
+                error);
+            context.updateActionSummary(
+                hstring{L"The selected model bundle is no longer valid: "} +
+                ToMessageHString(error));
+            co_return;
+        }
+
         auto const plan = BuildBulkLibraryTrackQueuePlan(
             context.projectedLibraryTracks ? context.projectedLibraryTracks() : std::vector<LibraryTrackSnapshot>{},
             context.selectedLibraryTrackIds ? context.selectedLibraryTrackIds() : std::vector<int64_t>{},
             context.autoDeleteSpatialArtifactEnabled && context.autoDeleteSpatialArtifactEnabled(),
             context.autoSkipBinauralArtifactEnabled && context.autoSkipBinauralArtifactEnabled(),
-            allowRegenerationWhenReady);
+            allowRegenerationWhenReady,
+            request.outputMode);
         if (!plan.failureSummary.empty())
         {
             context.updateActionSummary(hstring{plan.failureSummary});
@@ -169,7 +204,6 @@ IAsyncAction ExecuteQueueSelectedLibraryTrackGenerationCommandAsync(
         co_await winrt::resume_background();
         try
         {
-            auto const request = BuildQueueRequest(context, *selectedModel);
             result = ExecuteEnqueueLibraryGenerationPlan(
                 context,
                 request,

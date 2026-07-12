@@ -281,7 +281,7 @@ nlohmann::json SerializeGenerationWorkerHello()
 nlohmann::json SerializeNativeGenerationRequestPayload(
     NativeGenerationRequest const& request)
 {
-    return {
+    nlohmann::json payload = {
         {"bundle_path", PathToUtf8(request.bundlePath)},
         {"input_audio_path", PathToUtf8(request.inputAudioPath)},
         {"hrtf_asset_path", PathToUtf8(request.hrtfAssetPath)},
@@ -289,12 +289,18 @@ nlohmann::json SerializeNativeGenerationRequestPayload(
         {"output_root", PathToUtf8(request.outputRoot)},
         {"device_preference", request.devicePreference},
         {"solver", request.solver},
+        {"sampling_order", request.samplingOrder},
+        {"mix_style_label", request.mixStyleLabel},
         {"regenerate_spatial_artifact", request.regenerateSpatialArtifact},
         {"write_binaural_artifact", request.writeBinauralArtifact},
         {"delete_spatial_artifact_after_binaural", request.deleteSpatialArtifactAfterBinaural},
         {"solver_steps", request.solverSteps},
         {"seed", request.seed},
     };
+    payload["mix_style"] = request.mixStyle.has_value()
+                               ? nlohmann::json(*request.mixStyle)
+                               : nlohmann::json(nullptr);
+    return payload;
 }
 
 NativeGenerationRequest DeserializeNativeGenerationRequestPayload(
@@ -309,6 +315,17 @@ NativeGenerationRequest DeserializeNativeGenerationRequestPayload(
     request.outputRoot = PathFromUtf8(JsonStringValue(payload, "output_root"));
     request.devicePreference = JsonStringValue(payload, "device_preference");
     request.solver = JsonStringValue(payload, "solver");
+    request.samplingOrder = payload.value("sampling_order", request.samplingOrder);
+    request.mixStyleLabel = payload.value("mix_style_label", std::string{});
+    if (auto const mixStyle = payload.find("mix_style");
+        mixStyle != payload.end() && !mixStyle->is_null())
+    {
+        if (!mixStyle->is_array())
+        {
+            throw std::runtime_error("Generation worker mix_style must be an array or null.");
+        }
+        request.mixStyle = mixStyle->get<std::vector<float>>();
+    }
     request.regenerateSpatialArtifact =
         payload.value("regenerate_spatial_artifact", false);
     request.writeBinauralArtifact =

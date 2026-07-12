@@ -6,6 +6,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <limits>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -46,9 +47,21 @@ TEST_CLASS(NativeGenerationRequestContractTests){
                                                                                 BEGIN_TEST_METHOD_ATTRIBUTE(ResolveNativeGenerationRequestPathsRejectsExistingSpatialArtifactsOutsideOutputRoot)
                                                                                     TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                                         END_TEST_METHOD_ATTRIBUTE()
+                                                                                            BEGIN_TEST_METHOD_ATTRIBUTE(ModelDefaultInferenceOptionsUseBundleSolverAndSteps)
+                                                                                                TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                    END_TEST_METHOD_ATTRIBUTE()
+                                                                                                        BEGIN_TEST_METHOD_ATTRIBUTE(ExplicitInferenceOptionsKeepUserSolverAndSteps)
+                                                                                                            TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                                END_TEST_METHOD_ATTRIBUTE()
+                                                                                                                    BEGIN_TEST_METHOD_ATTRIBUTE(MixStyleValidationAcceptsUnconditionedAndExactNormalizedVector)
+                                                                                                                        TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                                            END_TEST_METHOD_ATTRIBUTE()
+                                                                                                                                BEGIN_TEST_METHOD_ATTRIBUTE(MixStyleValidationRejectsUnsupportedMismatchAndInvalidValues)
+                                                                                                                                    TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                                                        END_TEST_METHOD_ATTRIBUTE()
 
-                                                                                            TEST_METHOD(ResolveNativeGenerationRequestPathsCanonicalizesSafeLayouts){
-                                                                                                TemporaryDirectory temp(L"native_generation_request_contract");
+                                                                                                                                            TEST_METHOD(ResolveNativeGenerationRequestPathsCanonicalizesSafeLayouts){
+                                                                                                                                                TemporaryDirectory temp(L"native_generation_request_contract");
 auto const bundleRoot = temp.Path() / L"Bundle";
 auto const libraryRoot = temp.Path() / L"Library";
 auto const inputAudioPath = libraryRoot / L"Album" / L"track.wav";
@@ -214,6 +227,85 @@ TEST_METHOD(ResolveNativeGenerationRequestPathsRejectsExistingSpatialArtifactsOu
                                                 {
                 auto const resolved = ResolveNativeGenerationRequestPaths(request);
                 (void)resolved; });
+}
+
+TEST_METHOD(ModelDefaultInferenceOptionsUseBundleSolverAndSteps)
+{
+    NativeGenerationRequest request;
+    request.solver = "AUTO";
+    request.solverSteps = 64;
+    request.samplingOrder = "timestep-major";
+
+    auto const resolved = ResolveNativeGenerationInferenceOptions(
+        request,
+        "res6s",
+        4);
+
+    Assert::IsTrue(resolved.solver == "res6s");
+    Assert::AreEqual(static_cast<int64_t>(4), resolved.solverSteps);
+    Assert::IsTrue(resolved.samplingOrder == "timestep_major");
+}
+
+TEST_METHOD(ExplicitInferenceOptionsKeepUserSolverAndSteps)
+{
+    NativeGenerationRequest request;
+    request.solver = "midpoint-rk2";
+    request.solverSteps = 19;
+    request.samplingOrder = "window_major";
+
+    auto const resolved = ResolveNativeGenerationInferenceOptions(
+        request,
+        "res6s",
+        4);
+
+    Assert::IsTrue(resolved.solver == "midpoint_rk2");
+    Assert::AreEqual(static_cast<int64_t>(19), resolved.solverSteps);
+    Assert::IsTrue(resolved.samplingOrder == "window_major");
+}
+
+TEST_METHOD(MixStyleValidationAcceptsUnconditionedAndExactNormalizedVector)
+{
+    NativeGenerationRequest request;
+    ValidateNativeGenerationMixStyle(request, 0);
+    ValidateNativeGenerationMixStyle(request, 10);
+
+    request.mixStyle = std::vector<float>{0.0F, 0.25F, 0.5F, 0.75F, 1.0F};
+    ValidateNativeGenerationMixStyle(request, 5);
+}
+
+TEST_METHOD(MixStyleValidationRejectsUnsupportedMismatchAndInvalidValues)
+{
+    NativeGenerationRequest request;
+    request.mixStyle = std::vector<float>{0.25F};
+    Assert::ExpectException<std::runtime_error>(
+        [&request]
+        {
+            ValidateNativeGenerationMixStyle(request, 0);
+        });
+    Assert::ExpectException<std::runtime_error>(
+        [&request]
+        {
+            ValidateNativeGenerationMixStyle(request, 2);
+        });
+
+    request.mixStyle = std::vector<float>{-0.01F};
+    Assert::ExpectException<std::runtime_error>(
+        [&request]
+        {
+            ValidateNativeGenerationMixStyle(request, 1);
+        });
+    request.mixStyle = std::vector<float>{1.01F};
+    Assert::ExpectException<std::runtime_error>(
+        [&request]
+        {
+            ValidateNativeGenerationMixStyle(request, 1);
+        });
+    request.mixStyle = std::vector<float>{std::numeric_limits<float>::quiet_NaN()};
+    Assert::ExpectException<std::runtime_error>(
+        [&request]
+        {
+            ValidateNativeGenerationMixStyle(request, 1);
+        });
 }
 }
 ;

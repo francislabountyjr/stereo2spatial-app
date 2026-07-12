@@ -48,10 +48,12 @@ Assert::IsFalse(coordinator.PreferGpuEnabled());
 Assert::IsFalse(coordinator.AutoDeleteSpatialArtifactEnabled());
 Assert::IsTrue(coordinator.AutoSkipBinauralArtifactEnabled());
 Assert::IsTrue(coordinator.QueueCompletionNotificationsEnabled());
-Assert::AreEqual(L"heun", coordinator.GenerationSolverId().c_str());
+Assert::AreEqual(L"auto", coordinator.GenerationSolverId().c_str());
+Assert::IsFalse(coordinator.GenerationSolverStepsEnabled());
 Assert::AreEqual(
     static_cast<int64_t>(s2s::model::kDefaultInferenceSolverSteps),
     coordinator.GenerationSolverSteps());
+Assert::AreEqual(L"timestep_major", coordinator.GenerationSamplingOrderId().c_str());
 Assert::AreEqual(
     static_cast<int64_t>(s2s::model::kMinimumInferenceSeed),
     coordinator.GenerationSeed());
@@ -80,7 +82,8 @@ TEST_METHOD(GenerationSettingMutationsIgnoreNoOpsAndClampValues)
 {
     ::Stereo2Spatial::ShellSettingsCoordinator coordinator;
 
-    Assert::IsFalse(coordinator.SetGenerationSolverId(L"heun"));
+    Assert::IsTrue(coordinator.SetGenerationSolverId(L"heun"));
+    Assert::IsTrue(coordinator.GenerationSolverStepsEnabled());
     Assert::IsTrue(coordinator.SetGenerationSolverId(L" Euler "));
     Assert::AreEqual(L"euler", coordinator.GenerationSolverId().c_str());
 
@@ -90,6 +93,10 @@ TEST_METHOD(GenerationSettingMutationsIgnoreNoOpsAndClampValues)
     Assert::AreEqual(static_cast<int64_t>(256), coordinator.GenerationSolverSteps());
     Assert::IsTrue(coordinator.SetGenerationSolverSteps(0.0));
     Assert::AreEqual(static_cast<int64_t>(1), coordinator.GenerationSolverSteps());
+
+    Assert::IsTrue(coordinator.SetGenerationSamplingOrderId(L" Window-Major "));
+    Assert::AreEqual(L"window_major", coordinator.GenerationSamplingOrderId().c_str());
+    Assert::IsFalse(coordinator.SetGenerationSamplingOrderId(L"window_major"));
 
     Assert::IsFalse(coordinator.SetGenerationSeed(
         static_cast<double>(s2s::model::kDefaultInferenceSeed)));
@@ -105,16 +112,22 @@ TEST_METHOD(GenerationSolverSelectionMappingStaysCoordinatorOwned)
 
     Assert::AreEqual(0, coordinator.GenerationSolverSelectionIndex());
     Assert::AreEqual(
-        std::wstring{L"heun"}.c_str(),
+        std::wstring{L"auto"}.c_str(),
         std::wstring{::Stereo2Spatial::ShellSettingsCoordinator::GenerationSolverIdForSelectionIndex(-1)}.c_str());
     Assert::AreEqual(
-        std::wstring{L"euler"}.c_str(),
+        std::wstring{L"heun"}.c_str(),
         std::wstring{::Stereo2Spatial::ShellSettingsCoordinator::GenerationSolverIdForSelectionIndex(2)}.c_str());
 
-    Assert::IsTrue(coordinator.SetGenerationSolverId(L"unipc"));
+    Assert::IsTrue(coordinator.SetGenerationSolverId(L"res6s"));
     Assert::AreEqual(1, coordinator.GenerationSolverSelectionIndex());
-    Assert::IsTrue(coordinator.SetGenerationSolverId(L"euler"));
+    Assert::IsTrue(coordinator.SetGenerationSolverId(L"heun"));
     Assert::AreEqual(2, coordinator.GenerationSolverSelectionIndex());
+    Assert::IsTrue(coordinator.SetGenerationSolverId(L"midpoint-rk2"));
+    Assert::AreEqual(3, coordinator.GenerationSolverSelectionIndex());
+    Assert::IsTrue(coordinator.SetGenerationSolverId(L"unipc"));
+    Assert::AreEqual(4, coordinator.GenerationSolverSelectionIndex());
+    Assert::IsTrue(coordinator.SetGenerationSolverId(L"euler"));
+    Assert::AreEqual(5, coordinator.GenerationSolverSelectionIndex());
     Assert::IsTrue(coordinator.SetGenerationSolverId(L"bogus"));
     Assert::AreEqual(0, coordinator.GenerationSolverSelectionIndex());
 }
@@ -135,8 +148,27 @@ TEST_METHOD(LibraryQueueDefaultsSummaryReflectsConfiguredPolicy)
         true,
         false);
     Assert::AreEqual(
-        L"Model: Stereo2Spatial Base | UniPC | 24 steps | Seed 9001 | CPU only | remove 7.1.4 after binaural | binaural off",
+        L"Model: Stereo2Spatial Base | UniPC | 24 steps | timestep-major | Seed 9001 | CPU only | remove 7.1.4 after binaural | binaural off",
         summary.c_str());
+
+    summary = coordinator.BuildLibraryQueueDefaultsSummary(
+        L"Stereo2Spatial Waveform",
+        true,
+        false,
+        true,
+        true);
+    Assert::AreEqual(
+        L"Model: Stereo2Spatial Waveform | UniPC | 24 steps | timestep-major | Seed 9001 | CPU only | Mix style: Unconditioned | direct binaural output",
+        summary.c_str());
+
+    Assert::IsTrue(coordinator.SetGenerationMixStyleModeId(L"cinematic"));
+    summary = coordinator.BuildLibraryQueueDefaultsSummary(
+        L"Stereo2Spatial Waveform",
+        true,
+        false,
+        true,
+        true);
+    Assert::IsTrue(summary.find(L"Mix style: Cinematic") != std::wstring::npos);
 
     summary = coordinator.BuildLibraryQueueDefaultsSummary(
         {},

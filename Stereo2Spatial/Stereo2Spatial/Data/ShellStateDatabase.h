@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -22,8 +23,11 @@ struct PreparedGenerationJob
     std::wstring hrtfPath;
     std::wstring outputRoot;
     std::wstring preferredDevice = L"auto";
-    std::wstring inferenceSolver = L"heun";
+    std::wstring inferenceSolver = L"auto";
     int64_t inferenceSolverSteps = 64;
+    std::wstring samplingOrder = L"timestep_major";
+    std::optional<std::vector<float>> mixStyle;
+    std::wstring mixStyleLabel;
     int64_t generationSeed = s2s::model::kDefaultInferenceSeed;
     int64_t queueJobId = 0;
     int64_t queueAttempt = 0;
@@ -50,6 +54,8 @@ struct GenerationJobHistoryEntry
     std::wstring pathText;
     std::wstring artifactSummary;
     std::wstring inferenceSummary;
+    std::optional<std::vector<float>> mixStyle;
+    std::wstring mixStyleLabel;
 };
 
 struct GenerationJobExecutionUpdate

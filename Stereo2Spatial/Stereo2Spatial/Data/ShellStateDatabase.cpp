@@ -1,5 +1,6 @@
 #include "ShellStateDatabase.h"
 #include "ShellStateDatabase.Internal.h"
+#include "MixStyleValueSerialization.h"
 #include "Shell/Catalog/ShellViewProjection.h"
 
 #include <algorithm>
@@ -55,6 +56,16 @@ std::wstring FormatDurationSeconds(double value)
 
 std::wstring InferenceSolverDisplayName(std::wstring_view value)
 {
+    if (value == L"res6s")
+    {
+        return L"RES6S";
+    }
+
+    if (value == L"midpoint_rk2")
+    {
+        return L"Midpoint RK2";
+    }
+
     if (value == L"unipc")
     {
         return L"UniPC";
@@ -65,17 +76,37 @@ std::wstring InferenceSolverDisplayName(std::wstring_view value)
         return L"Euler";
     }
 
+    if (value == L"auto")
+    {
+        return L"Model default";
+    }
+
     return L"Heun";
 }
 
 std::wstring FormatInferenceSummary(
     std::wstring_view solver,
     int64_t solverSteps,
-    int64_t generationSeed)
+    std::wstring_view samplingOrder,
+    int64_t generationSeed,
+    bool const hasMixStyle,
+    std::wstring_view mixStyleLabel)
 {
     auto summary = L"Sampler: " + InferenceSolverDisplayName(solver);
-    summary += L" | Steps: " + std::to_wstring(std::max<int64_t>(1, solverSteps));
+    if (solver != L"auto")
+    {
+        summary += L" | Steps: " + std::to_wstring(std::max<int64_t>(1, solverSteps));
+    }
+    summary += samplingOrder == L"window_major"
+                   ? L" | Window-major"
+                   : L" | Timestep-major";
     summary += L" | Seed: " + std::to_wstring(generationSeed);
+    summary += hasMixStyle
+                   ? L" | Mix style: " +
+                         (mixStyleLabel.empty()
+                              ? std::wstring(L"Custom")
+                              : std::wstring(mixStyleLabel))
+                   : L" | Mix style: Unconditioned";
     return summary;
 }
 
@@ -151,7 +182,12 @@ Stereo2Spatial::GenerationJobHistoryEntry ReadGenerationJobHistoryEntry(sqlite3_
     auto const outputDurationSeconds = sqlite3_column_double(statement, 14);
     auto const inferenceSolver = Utf8ToWide(reinterpret_cast<char const*>(sqlite3_column_text(statement, 15)));
     auto const inferenceSolverSteps = sqlite3_column_int64(statement, 16);
-    auto const generationSeed = sqlite3_column_int64(statement, 17);
+    auto const samplingOrder = Utf8ToWide(reinterpret_cast<char const*>(sqlite3_column_text(statement, 17)));
+    auto const generationSeed = sqlite3_column_int64(statement, 18);
+    auto const mixStyle = Stereo2Spatial::MixStyleValueSerialization::Deserialize(
+        Utf8ToWide(reinterpret_cast<char const*>(sqlite3_column_text(statement, 19))));
+    auto const mixStyleLabel =
+        Utf8ToWide(reinterpret_cast<char const*>(sqlite3_column_text(statement, 20)));
 
     Stereo2Spatial::GenerationJobHistoryEntry entry;
     entry.jobId = jobId;
@@ -189,6 +225,22 @@ Stereo2Spatial::GenerationJobHistoryEntry ReadGenerationJobHistoryEntry(sqlite3_
             entry.artifactSummary += L" | Binaural file ready";
         }
     }
+    else if (!binauralArtifactPath.empty())
+    {
+        entry.artifactSummary +=
+            L" | Binaural file ready" +
+            (outputSampleRate > 0
+                 ? L" at " + std::to_wstring(outputSampleRate) + L" Hz"
+                 : L"");
+        if (outputChannelCount > 0)
+        {
+            entry.artifactSummary += L" | " + std::to_wstring(outputChannelCount) + L" ch";
+        }
+        if (outputDurationSeconds > 0.0)
+        {
+            entry.artifactSummary += L" | " + FormatDurationSeconds(outputDurationSeconds) + L" s";
+        }
+    }
 
     if (!warningSummary.empty())
     {
@@ -198,7 +250,12 @@ Stereo2Spatial::GenerationJobHistoryEntry ReadGenerationJobHistoryEntry(sqlite3_
     entry.inferenceSummary = FormatInferenceSummary(
         inferenceSolver,
         inferenceSolverSteps,
-        generationSeed);
+        samplingOrder,
+        generationSeed,
+        mixStyle.has_value(),
+        mixStyleLabel);
+    entry.mixStyle = mixStyle;
+    entry.mixStyleLabel = mixStyleLabel;
 
     return entry;
 }
@@ -214,7 +271,7 @@ std::vector<Stereo2Spatial::GenerationJobHistoryEntry> LoadGenerationJobHistoryR
         "hrtf_title, status, status_detail, error_text, "
         "spatial_artifact_path, binaural_artifact_path, warning_summary, "
         "output_sample_rate, output_channel_count, output_duration_seconds, "
-        "inference_solver, inference_solver_steps, generation_seed "
+        "inference_solver, inference_solver_steps, sampling_order, generation_seed, mix_style_values, mix_style_label "
         "FROM generation_jobs "
         "WHERE status NOT IN ('Prepared', 'Running') "
         "ORDER BY updated_at_ms DESC, id DESC";
@@ -293,7 +350,7 @@ std::vector<Stereo2Spatial::GenerationJobHistoryEntry> LoadGenerationJobHistoryM
         "hrtf_title, status, status_detail, error_text, "
         "spatial_artifact_path, binaural_artifact_path, warning_summary, "
         "output_sample_rate, output_channel_count, output_duration_seconds, "
-        "inference_solver, inference_solver_steps, generation_seed "
+        "inference_solver, inference_solver_steps, sampling_order, generation_seed, mix_style_values, mix_style_label "
         "FROM generation_jobs "
         "WHERE status NOT IN ('Prepared', 'Running') "
         "ORDER BY updated_at_ms DESC, id DESC;");
@@ -357,8 +414,8 @@ int64_t InsertPreparedGenerationJob(
         "INSERT INTO generation_jobs ("
         "created_at_ms, updated_at_ms, session_name, input_title, input_path, "
         "model_title, model_path, model_provenance_kind, model_provenance_value, hrtf_title, hrtf_path, output_root, queue_job_id, queue_attempt, "
-        "status, status_detail, error_text, inference_solver, inference_solver_steps, generation_seed"
-        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);");
+        "status, status_detail, error_text, inference_solver, inference_solver_steps, sampling_order, mix_style_values, mix_style_label, generation_seed"
+        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);");
 
     if (sqlite3_bind_int64(statement.get(), 1, nowMs) != SQLITE_OK ||
         sqlite3_bind_int64(statement.get(), 2, nowMs) != SQLITE_OK)
@@ -388,8 +445,17 @@ int64_t InsertPreparedGenerationJob(
     BindText(statement.get(), 16, L"Queued for generation.");
     BindText(statement.get(), 17, L"");
     BindText(statement.get(), 18, job.inferenceSolver);
-    if (sqlite3_bind_int64(statement.get(), 19, job.inferenceSolverSteps) != SQLITE_OK ||
-        sqlite3_bind_int64(statement.get(), 20, job.generationSeed) != SQLITE_OK)
+    if (sqlite3_bind_int64(statement.get(), 19, job.inferenceSolverSteps) != SQLITE_OK)
+    {
+        throw std::runtime_error(sqlite3_errmsg(db.get()));
+    }
+    BindText(statement.get(), 20, job.samplingOrder);
+    BindText(
+        statement.get(),
+        21,
+        MixStyleValueSerialization::Serialize(job.mixStyle));
+    BindText(statement.get(), 22, job.mixStyleLabel);
+    if (sqlite3_bind_int64(statement.get(), 23, job.generationSeed) != SQLITE_OK)
     {
         throw std::runtime_error(sqlite3_errmsg(db.get()));
     }

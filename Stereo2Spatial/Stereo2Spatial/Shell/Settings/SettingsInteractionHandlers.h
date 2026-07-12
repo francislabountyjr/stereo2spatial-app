@@ -52,6 +52,9 @@ void ExecuteGenerationSolverStepsInteraction(
     double requestedValue,
     double currentControlValue,
     std::function<void(double normalizedValue)> const& updateControlValue);
+void ExecuteGenerationSamplingOrderSelectionInteraction(
+    ShellSettingsInteractionContext const& context,
+    std::wstring_view samplingOrderId);
 void ExecuteGenerationSeedInteraction(
     ShellSettingsInteractionContext const& context,
     double requestedValue);
@@ -60,4 +63,11 @@ void ExecuteGenerationSeedInteraction(
     double requestedValue,
     double currentControlValue,
     std::function<void(double normalizedValue)> const& updateControlValue);
+void ExecuteGenerationMixStyleModeSelectionInteraction(
+    ShellSettingsInteractionContext const& context,
+    std::wstring_view modeId);
+void ExecuteGenerationMixStyleControlValueInteraction(
+    ShellSettingsInteractionContext const& context,
+    std::wstring_view controlId,
+    double value);
 } // namespace Stereo2Spatial

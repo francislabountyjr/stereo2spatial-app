@@ -23,6 +23,10 @@ namespace Stereo2Spatial
         .status = std::wstring(item.Status()),
         .pathText = std::wstring(item.PathText()),
         .contractSummary = std::wstring(item.ContractSummary()),
+        .capabilitySummary = std::wstring(item.CapabilitySummary()),
+        .directBinaural =
+            item.HasCapabilities() &&
+            item.OutputMode() == winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural,
     };
 }
 

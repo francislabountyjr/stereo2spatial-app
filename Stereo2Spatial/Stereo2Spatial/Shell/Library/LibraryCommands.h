@@ -26,8 +26,10 @@ class ShellLibraryActionCommands
 
     virtual void StartLibraryTrackPlayback(int64_t trackId, ShellLibraryPlaybackMode mode) const = 0;
     virtual void QueueLibraryTrack(int64_t trackId) const = 0;
+    virtual void QueueLibraryTrackWithGenerationSettings(int64_t trackId) const = 0;
     virtual void ClearLibraryTrackSelectionAction() const = 0;
     virtual void QueueSelectedLibraryTracksAction() const = 0;
+    virtual void QueueSelectedLibraryTracksWithGenerationSettingsAction() const = 0;
     virtual void DeleteSelectedSpatialArtifactsAction() const = 0;
     virtual void DeleteSelectedBinauralArtifactsAction() const = 0;
 };
@@ -66,8 +68,10 @@ class ShellLibraryActionCommandAdapter final : public ShellLibraryActionCommands
 
     void StartLibraryTrackPlayback(int64_t trackId, ShellLibraryPlaybackMode mode) const override;
     void QueueLibraryTrack(int64_t trackId) const override;
+    void QueueLibraryTrackWithGenerationSettings(int64_t trackId) const override;
     void ClearLibraryTrackSelectionAction() const override;
     void QueueSelectedLibraryTracksAction() const override;
+    void QueueSelectedLibraryTracksWithGenerationSettingsAction() const override;
     void DeleteSelectedSpatialArtifactsAction() const override;
     void DeleteSelectedBinauralArtifactsAction() const override;
 

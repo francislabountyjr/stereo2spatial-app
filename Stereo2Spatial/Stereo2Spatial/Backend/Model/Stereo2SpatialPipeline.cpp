@@ -5,6 +5,8 @@
 
 #include <cmath>
 #include <algorithm>
+#include <array>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -23,30 +25,6 @@ void SeedInferenceRng(const torch::Device& device, const int64_t seed)
     {
         torch::cuda::manual_seed(seed);
     }
-}
-
-std::vector<int64_t> SegmentStarts(
-    const int64_t totalFrames,
-    const int64_t windowFrames,
-    const int64_t strideFrames)
-{
-    if (totalFrames <= windowFrames)
-    {
-        return {0};
-    }
-
-    std::vector<int64_t> starts;
-    for (int64_t start = 0; start <= totalFrames - windowFrames; start += strideFrames)
-    {
-        starts.push_back(start);
-    }
-
-    const int64_t lastStart = totalFrames - windowFrames;
-    if (starts.empty() || starts.back() != lastStart)
-    {
-        starts.push_back(lastStart);
-    }
-    return starts;
 }
 
 torch::Tensor ChunkWeight(
@@ -256,6 +234,43 @@ torch::Tensor ChunkedEncodeConditioningLatent(
     return latents;
 }
 
+torch::Tensor EncodeChannelsIndependent(
+    EarVaeModelManager& earManager,
+    const torch::Tensor& audioBatch,
+    const int64_t sampleRate,
+    const std::function<void()>& cancellationCheckpoint)
+{
+    if (audioBatch.dim() != 3 || audioBatch.size(0) != 1)
+    {
+        throw std::runtime_error(
+            "Per-channel EAR-VAE input must be shaped [1,C,S]");
+    }
+
+    std::vector<torch::Tensor> channelLatents;
+    channelLatents.reserve(static_cast<std::size_t>(audioBatch.size(1)));
+    for (int64_t channelIndex = 0; channelIndex < audioBatch.size(1); ++channelIndex)
+    {
+        channelLatents.push_back(ChunkedEncodeConditioningLatent(
+            earManager,
+            audioBatch.slice(1, channelIndex, channelIndex + 1),
+            sampleRate,
+            false,
+            false,
+            cancellationCheckpoint));
+    }
+
+    const auto expectedShape = channelLatents.front().sizes();
+    for (const auto& latent : channelLatents)
+    {
+        if (latent.sizes() != expectedShape)
+        {
+            throw std::runtime_error(
+                "Per-channel EAR-VAE latent shapes did not match");
+        }
+    }
+    return torch::stack(channelLatents, 0).contiguous();
+}
+
 torch::Tensor ChunkedDecodeStereo(
     EarVaeModelManager& earManager,
     const torch::Tensor& latents,
@@ -376,168 +391,206 @@ EarVaeDecodeProfile DefaultDecodeProfile(const torch::Device& device)
     return profile;
 }
 
-std::tuple<torch::Tensor, torch::Tensor> SampleChunkLatent(
-    SpatialDiTModelManager& spatialManager,
-    const torch::Tensor& condChunk,
-    const torch::Tensor& validMask,
-    const torch::Tensor& z0Chunk,
+constexpr double kCleanPredictionEpsilon = 1.0e-4;
+constexpr double kIntegrationEnd = 1.0 - kCleanPredictionEpsilon;
+
+torch::Dtype DtypeFromName(const std::string& name)
+{
+    if (name == "fp16")
+    {
+        return torch::kFloat16;
+    }
+    if (name == "bf16")
+    {
+        return torch::kBFloat16;
+    }
+    return torch::kFloat32;
+}
+
+torch::Tensor ExtractFixedWindow(
+    const torch::Tensor& signal,
+    const FixedInferenceWindowSpec& spec)
+{
+    torch::Tensor window = signal.slice(-1, spec.startFrame, spec.EndFrame());
+    if (spec.PaddedFrames() <= 0)
+    {
+        return window.contiguous();
+    }
+
+    auto padShape = signal.sizes().vec();
+    padShape.back() = spec.PaddedFrames();
+    const torch::Tensor padding = torch::zeros(padShape, signal.options());
+    return torch::cat({window, padding}, -1).contiguous();
+}
+
+torch::Tensor CleanPredictionToVelocity(
+    const torch::Tensor& cleanPrediction,
+    const torch::Tensor& zState,
+    const double tValue)
+{
+    const double denominator = std::max(1.0 - tValue, kCleanPredictionEpsilon);
+    return (cleanPrediction - zState) / denominator;
+}
+
+torch::Tensor WeightedSum(
+    const std::vector<double>& weights,
+    const std::vector<torch::Tensor>& values)
+{
+    if (values.empty())
+    {
+        throw std::runtime_error("Solver weighted sum requires at least one value");
+    }
+    torch::Tensor result = torch::zeros_like(values.front());
+    const auto count = std::min(weights.size(), values.size());
+    for (std::size_t index = 0; index < count; ++index)
+    {
+        if (weights[index] != 0.0)
+        {
+            result = result + weights[index] * values[index];
+        }
+    }
+    return result;
+}
+
+using CleanPredictionFunction =
+    std::function<torch::Tensor(double, const torch::Tensor&)>;
+
+torch::Tensor IntegrateCleanPredictionField(
+    const torch::Tensor& initialState,
     const std::string& solver,
     const int64_t solverSteps,
-    const torch::Tensor& mem,
+    const CleanPredictionFunction& predictClean,
     const std::function<void()>& cancellationCheckpoint)
 {
-    if (condChunk.size(0) != 1)
+    if (solverSteps <= 0)
     {
-        throw std::runtime_error("Current native inference path expects batch_size=1");
+        throw std::runtime_error("solverSteps must be > 0");
     }
 
     const auto canonicalSolver = CanonicalizePipelineSolver(solver);
-    torch::Tensor zState = z0Chunk;
-
-    if (canonicalSolver == "heun" || canonicalSolver == "euler")
+    const double dt = kIntegrationEnd / static_cast<double>(solverSteps);
+    torch::Tensor zState = initialState;
+    auto predictVelocity = [&](const double tValue, const torch::Tensor& state)
     {
-        const float dt = 1.0f / static_cast<float>(solverSteps);
+        return CleanPredictionToVelocity(predictClean(tValue, state), state, tValue);
+    };
+
+    if (canonicalSolver == "heun")
+    {
         for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
         {
             RunCancellationCheckpoint(cancellationCheckpoint);
-            const float t0 = static_cast<float>(stepIndex) * dt;
-            const float t1 = static_cast<float>(stepIndex + 1) * dt;
-            const auto options =
-                torch::TensorOptions().dtype(zState.dtype()).device(zState.device());
-            const torch::Tensor tBatch0 = torch::full({1}, t0, options);
-
-            if (canonicalSolver == "euler")
+            const double t0 = static_cast<double>(stepIndex) * dt;
+            const torch::Tensor v0 = predictVelocity(t0, zState);
+            if (stepIndex + 1 == solverSteps)
             {
-                torch::Tensor v0;
-                if (mem.defined())
-                {
-                    v0 = std::get<0>(spatialManager.InferWithMemory(
-                        zState,
-                        tBatch0,
-                        condChunk,
-                        validMask,
-                        mem));
-                }
-                else
-                {
-                    v0 = spatialManager.Infer(zState, tBatch0, condChunk, validMask);
-                }
-                zState = zState + dt * v0;
-                continue;
-            }
-
-            const torch::Tensor tBatch1 = torch::full({1}, t1, options);
-            torch::Tensor v0;
-            torch::Tensor v1;
-            if (mem.defined())
-            {
-                v0 = std::get<0>(spatialManager.InferWithMemory(
-                    zState,
-                    tBatch0,
-                    condChunk,
-                    validMask,
-                    mem));
-                const torch::Tensor zEuler = zState + dt * v0;
-                v1 = std::get<0>(spatialManager.InferWithMemory(
-                    zEuler,
-                    tBatch1,
-                    condChunk,
-                    validMask,
-                    mem));
+                // A terminal Heun probe makes clean-to-velocity ill-conditioned.
+                // Midpoint RK2 keeps second-order accuracy without querying t ~= 1.
+                const double tMid = t0 + 0.5 * dt;
+                const torch::Tensor zMid = zState + 0.5 * dt * v0;
+                zState = zState + dt * predictVelocity(tMid, zMid);
             }
             else
             {
-                v0 = spatialManager.Infer(zState, tBatch0, condChunk, validMask);
+                const double t1 = static_cast<double>(stepIndex + 1) * dt;
                 const torch::Tensor zEuler = zState + dt * v0;
-                v1 = spatialManager.Infer(zEuler, tBatch1, condChunk, validMask);
+                const torch::Tensor v1 = predictVelocity(t1, zEuler);
+                zState = zState + 0.5 * dt * (v0 + v1);
             }
-            zState = zState + 0.5f * dt * (v0 + v1);
         }
+        return zState;
     }
-    else if (canonicalSolver == "unipc")
+
+    if (canonicalSolver == "unipc")
     {
-        const float dt = 1.0f / static_cast<float>(solverSteps);
         torch::Tensor previousVelocity;
         for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
         {
             RunCancellationCheckpoint(cancellationCheckpoint);
-            const float t0 = static_cast<float>(stepIndex) * dt;
-            const float t1 = static_cast<float>(stepIndex + 1) * dt;
-            const auto options =
-                torch::TensorOptions().dtype(zState.dtype()).device(zState.device());
-            const torch::Tensor tBatch0 = torch::full({1}, t0, options);
-            const torch::Tensor tBatch1 = torch::full({1}, t1, options);
-
-            torch::Tensor v0;
-            if (mem.defined())
-            {
-                v0 = std::get<0>(spatialManager.InferWithMemory(
-                    zState,
-                    tBatch0,
-                    condChunk,
-                    validMask,
-                    mem));
-            }
-            else
-            {
-                v0 = spatialManager.Infer(zState, tBatch0, condChunk, validMask);
-            }
-
-            torch::Tensor zPred;
-            if (!previousVelocity.defined())
-            {
-                zPred = zState + dt * v0;
-            }
-            else
-            {
-                zPred = zState + dt * (1.5f * v0 - 0.5f * previousVelocity);
-            }
-
-            torch::Tensor v1;
-            if (mem.defined())
-            {
-                v1 = std::get<0>(spatialManager.InferWithMemory(
-                    zPred,
-                    tBatch1,
-                    condChunk,
-                    validMask,
-                    mem));
-            }
-            else
-            {
-                v1 = spatialManager.Infer(zPred, tBatch1, condChunk, validMask);
-            }
-
-            if (!previousVelocity.defined())
-            {
-                zState = zState + 0.5f * dt * (v0 + v1);
-            }
-            else
-            {
-                zState = zState + dt * ((5.0f / 12.0f) * v1 +
-                                        (2.0f / 3.0f) * v0 -
-                                        (1.0f / 12.0f) * previousVelocity);
-            }
+            const double t0 = static_cast<double>(stepIndex) * dt;
+            const double t1 = static_cast<double>(stepIndex + 1) * dt;
+            const torch::Tensor v0 = predictVelocity(t0, zState);
+            const torch::Tensor zPred = previousVelocity.defined()
+                                            ? zState + dt * (1.5 * v0 - 0.5 * previousVelocity)
+                                            : zState + dt * v0;
+            const torch::Tensor v1 = predictVelocity(t1, zPred);
+            zState = previousVelocity.defined()
+                         ? zState + dt * ((5.0 / 12.0) * v1 +
+                                          (2.0 / 3.0) * v0 -
+                                          (1.0 / 12.0) * previousVelocity)
+                         : zState + 0.5 * dt * (v0 + v1);
             previousVelocity = v0;
         }
-    }
-    else
-    {
-        throw std::runtime_error("Unsupported native solver: " + canonicalSolver);
+        return zState;
     }
 
-    if (!mem.defined())
+    if (canonicalSolver == "euler")
     {
-        return {zState, torch::Tensor()};
+        for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
+        {
+            RunCancellationCheckpoint(cancellationCheckpoint);
+            const double t0 = static_cast<double>(stepIndex) * dt;
+            zState = zState + dt * predictVelocity(t0, zState);
+        }
+        return zState;
     }
 
-    const auto options = torch::TensorOptions().dtype(zState.dtype()).device(zState.device());
-    const torch::Tensor ones = torch::ones({1}, options);
-    torch::Tensor ignoredVelocity;
-    torch::Tensor memOut;
-    std::tie(ignoredVelocity, memOut) =
-        spatialManager.InferWithMemory(zState, ones, condChunk, validMask, mem);
-    return {zState, memOut};
+    if (canonicalSolver == "midpoint_rk2")
+    {
+        for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
+        {
+            RunCancellationCheckpoint(cancellationCheckpoint);
+            const double t0 = static_cast<double>(stepIndex) * dt;
+            const double tMid = std::min(t0 + 0.5 * dt, kIntegrationEnd);
+            const torch::Tensor v0 = predictVelocity(t0, zState);
+            const torch::Tensor zMid = zState + 0.5 * dt * v0;
+            zState = zState + dt * predictVelocity(tMid, zMid);
+        }
+        return zState;
+    }
+
+    if (canonicalSolver == "res6s")
+    {
+        // Two Bogacki-Shampine RK3 half-steps expressed as one consistent
+        // six-stage third-order tableau. The largest stage time is 7/8.
+        const std::vector<double> c{0.0, 1.0 / 4.0, 3.0 / 8.0, 1.0 / 2.0, 3.0 / 4.0, 7.0 / 8.0};
+        const std::vector<std::vector<double>> a{
+            {0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
+            {1.0 / 4.0, 0.0, 0.0, 0.0, 0.0, 0.0},
+            {0.0, 3.0 / 8.0, 0.0, 0.0, 0.0, 0.0},
+            {1.0 / 9.0, 1.0 / 6.0, 2.0 / 9.0, 0.0, 0.0, 0.0},
+            {1.0 / 9.0, 1.0 / 6.0, 2.0 / 9.0, 1.0 / 4.0, 0.0, 0.0},
+            {1.0 / 9.0, 1.0 / 6.0, 2.0 / 9.0, 0.0, 3.0 / 8.0, 0.0},
+        };
+        const std::vector<double> b{
+            1.0 / 9.0,
+            1.0 / 6.0,
+            2.0 / 9.0,
+            1.0 / 9.0,
+            1.0 / 6.0,
+            2.0 / 9.0,
+        };
+
+        for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
+        {
+            RunCancellationCheckpoint(cancellationCheckpoint);
+            const double tBase = static_cast<double>(stepIndex) * dt;
+            std::vector<torch::Tensor> velocities;
+            velocities.reserve(c.size());
+            for (std::size_t stageIndex = 0; stageIndex < c.size(); ++stageIndex)
+            {
+                const torch::Tensor zStage = stageIndex == 0
+                                                 ? zState
+                                                 : zState + dt * WeightedSum(a[stageIndex], velocities);
+                const double tStage = std::min(tBase + c[stageIndex] * dt, kIntegrationEnd);
+                velocities.push_back(predictVelocity(tStage, zStage));
+            }
+            zState = zState + dt * WeightedSum(b, velocities);
+        }
+        return zState;
+    }
+
+    throw std::runtime_error("Unsupported native solver: " + canonicalSolver);
 }
 
 void EmitPipelineProgress(
@@ -558,55 +611,104 @@ void RunCancellationCheckpoint(const std::function<void()>& cancellationCheckpoi
     }
 }
 
-std::tuple<torch::Tensor, torch::Tensor> GenerateSpatialLatent(
-    SpatialDiTModelManager& spatialManager,
-    const torch::Tensor& condLatent,
+torch::Tensor MakeValidMask(
+    const FixedInferenceWindowSpec& spec,
+    const torch::Device& device)
+{
+    torch::Tensor validMask = torch::zeros(
+        {1, spec.windowFrames},
+        torch::TensorOptions().dtype(torch::kBool).device(device));
+    validMask.slice(1, 0, spec.validFrames).fill_(true);
+    return validMask;
+}
+
+std::tuple<int64_t, int64_t> ResolvePipelineWindowFrames(
+    const SpatialBundleRuntimeConfig& runtimeConfig,
+    const int64_t totalFrames,
     const Stereo2SpatialPipelineOptions& options)
 {
-    if (condLatent.dim() != 3 || condLatent.size(0) != 1)
+    const double framesPerSecond = runtimeConfig.model.architecture == SpatialModelArchitecture::LegacyVae
+                                       ? runtimeConfig.latentFps
+                                       : static_cast<double>(runtimeConfig.sampleRate) /
+                                             static_cast<double>(runtimeConfig.model.patchSize);
+    if (framesPerSecond <= 0.0)
     {
-        throw std::runtime_error("condLatent must be shaped [1,D,T]");
-    }
-    if (options.solverSteps <= 0)
-    {
-        throw std::runtime_error("solverSteps must be > 0");
+        throw std::runtime_error("Bundle frame rate must be > 0");
     }
 
-    const auto runtimeConfig = spatialManager.ActiveRuntimeConfig();
-    const int64_t totalFrames = condLatent.size(-1);
-    int64_t chunkFrames = 0;
-    int64_t overlapFrames = 0;
-    std::tie(chunkFrames, overlapFrames) = ResolveRequestedChunkFrames(
-        totalFrames,
-        options.chunkFrames,
-        options.overlapFrames);
-
-    const torch::Tensor condLatentFloat = condLatent.contiguous().to(torch::kFloat32);
-    const int64_t strideFrames = chunkFrames - overlapFrames;
-    if (strideFrames <= 0)
+    const int64_t chunkFrames = options.chunkFrames > 0
+                                    ? options.chunkFrames
+                                    : std::max<int64_t>(
+                                          1,
+                                          RoundToInt64(runtimeConfig.inference.chunkSeconds * framesPerSecond));
+    const int64_t overlapFrames = options.overlapFrames >= 0
+                                      ? options.overlapFrames
+                                      : std::max<int64_t>(
+                                            0,
+                                            RoundToInt64(runtimeConfig.inference.overlapSeconds * framesPerSecond));
+    if (overlapFrames >= chunkFrames)
     {
         throw std::runtime_error("overlapFrames must be smaller than chunkFrames");
     }
+    if (totalFrames <= 0)
+    {
+        throw std::runtime_error("Conditioning signal must contain at least one frame");
+    }
+    return {chunkFrames, overlapFrames};
+}
 
-    const auto starts = SegmentStarts(totalFrames, chunkFrames, strideFrames);
-    const torch::Device device = condLatentFloat.device();
-    SeedInferenceRng(device, options.seed);
-
-    EmitPipelineProgress(
-        options,
+torch::Tensor BuildInitialNoise(
+    const SpatialBundleRuntimeConfig& runtimeConfig,
+    const int64_t totalFrames,
+    const torch::Device& device,
+    const torch::Dtype dtype,
+    const Stereo2SpatialPipelineOptions& options)
+{
+    const std::vector<int64_t> expectedSizes{
+        1,
+        runtimeConfig.model.targetChannels,
+        runtimeConfig.model.patchSize,
+        totalFrames,
+    };
+    if (options.initialNoise.defined())
+    {
+        torch::Tensor initialNoise = options.initialNoise.to(device, dtype).contiguous();
+        if (initialNoise.sizes() != expectedSizes)
         {
-            .stage = "sample_start",
-            .currentChunkIndex = 0,
-            .totalChunkCount = static_cast<int64_t>(starts.size()),
-            .segmentStartFrame = 0,
-            .segmentLengthFrames = chunkFrames,
-            .totalFrames = totalFrames,
-        });
+            throw std::runtime_error("initialNoise shape did not match the model representation");
+        }
+        return initialNoise;
+    }
+    return torch::randn(
+        expectedSizes,
+        torch::TensorOptions().dtype(dtype).device(device));
+}
 
+torch::Tensor SampleWindowMajor(
+    SpatialDiTModelManager& spatialManager,
+    const torch::Tensor& condSignal,
+    const torch::Tensor& amplitudeGain,
+    const std::vector<FixedInferenceWindowSpec>& specs,
+    const int64_t overlapFrames,
+    const Stereo2SpatialPipelineOptions& options)
+{
+    const auto runtimeConfig = spatialManager.ActiveRuntimeConfig();
+    const auto modelInfo = spatialManager.ActiveModelInfo();
+    const torch::Device device = BuildTorchDevice(modelInfo.canonicalDevice);
+    const torch::Dtype dtype = DtypeFromName(modelInfo.computeDType);
+    const torch::Tensor cond = condSignal.to(device, dtype).contiguous();
+    const int64_t totalFrames = cond.size(-1);
+    SeedInferenceRng(device, options.seed);
+    const torch::Tensor initialNoise = BuildInitialNoise(
+        runtimeConfig,
+        totalFrames,
+        device,
+        dtype,
+        options);
     torch::Tensor assembled = torch::zeros(
         {
             runtimeConfig.model.targetChannels,
-            runtimeConfig.model.latentDim,
+            runtimeConfig.model.patchSize,
             totalFrames,
         },
         torch::TensorOptions().dtype(torch::kFloat32).device(torch::kCPU));
@@ -614,115 +716,656 @@ std::tuple<torch::Tensor, torch::Tensor> GenerateSpatialLatent(
         {totalFrames},
         torch::TensorOptions().dtype(torch::kFloat32).device(torch::kCPU));
 
-    torch::Tensor z0Full;
-    if (options.initialNoise.defined())
-    {
-        z0Full = options.initialNoise.to(device, torch::kFloat32).contiguous();
-        const auto expectedSizes = std::vector<int64_t>{
-            1,
-            runtimeConfig.model.targetChannels,
-            runtimeConfig.model.latentDim,
-            totalFrames,
-        };
-        if (z0Full.sizes() != expectedSizes)
-        {
-            throw std::runtime_error("initialNoise shape did not match expected z0_full shape");
-        }
-    }
-    else
-    {
-        z0Full = torch::randn(
-            {
-                1,
-                runtimeConfig.model.targetChannels,
-                runtimeConfig.model.latentDim,
-                totalFrames,
-            },
-            torch::TensorOptions().dtype(torch::kFloat32).device(device));
-    }
-
     torch::Tensor mem;
     if (runtimeConfig.model.numMemoryTokens > 0)
     {
-        mem = spatialManager.InitMemory(1, torch::kFloat32);
+        mem = spatialManager.InitMemory(1, dtype);
     }
-
-    for (std::size_t index = 0; index < starts.size(); ++index)
+    for (std::size_t index = 0; index < specs.size(); ++index)
     {
         RunCancellationCheckpoint(options.cancellationCheckpoint);
-        const int64_t start = starts[index];
-        const int64_t segmentLength = std::min(chunkFrames, totalFrames - start);
-        const int64_t end = std::min(start + chunkFrames, totalFrames);
-
+        const auto& spec = specs[index];
         EmitPipelineProgress(
             options,
             {
                 .stage = "sample_chunk",
                 .currentChunkIndex = static_cast<int64_t>(index + 1),
-                .totalChunkCount = static_cast<int64_t>(starts.size()),
-                .segmentStartFrame = start,
-                .segmentLengthFrames = segmentLength,
+                .totalChunkCount = static_cast<int64_t>(specs.size()),
+                .segmentStartFrame = spec.startFrame,
+                .segmentLengthFrames = spec.validFrames,
                 .totalFrames = totalFrames,
             });
-
-        torch::Tensor condChunk = condLatentFloat.slice(2, start, end);
-        torch::Tensor z0Chunk = z0Full.slice(3, start, end);
-
-        if (segmentLength < chunkFrames)
+        const torch::Tensor condChunk = ExtractFixedWindow(cond, spec).unsqueeze(0);
+        const torch::Tensor z0Chunk = ExtractFixedWindow(initialNoise, spec);
+        const torch::Tensor validMask = MakeValidMask(spec, device);
+        const torch::Tensor fixedMemory = mem;
+        auto predictClean = [&](const double tValue, const torch::Tensor& state)
         {
-            const int64_t padFrames = chunkFrames - segmentLength;
-            const torch::Tensor padCond = torch::zeros(
-                {1, condLatentFloat.size(1), padFrames},
+            const torch::Tensor t = torch::full(
+                {1},
+                tValue,
                 torch::TensorOptions().dtype(torch::kFloat32).device(device));
-            const torch::Tensor padZ0 = torch::randn(
+            return spatialManager.PredictClean(
+                state,
+                t,
+                condChunk,
+                validMask,
+                options.mixStyle,
+                amplitudeGain,
+                fixedMemory);
+        };
+
+        torch::Tensor finalState;
+        if (runtimeConfig.inference.flowOneStep)
+        {
+            if (runtimeConfig.inference.flowOneStepInput == "cond")
+            {
+                if (runtimeConfig.model.condChannels != runtimeConfig.model.targetChannels)
                 {
-                    1,
-                    runtimeConfig.model.targetChannels,
-                    runtimeConfig.model.latentDim,
-                    padFrames,
-                },
-                torch::TensorOptions().dtype(torch::kFloat32).device(device));
-            condChunk = torch::cat({condChunk, padCond}, 2);
-            z0Chunk = torch::cat({z0Chunk, padZ0}, 3);
+                    throw std::runtime_error(
+                        "flow_one_step_input='cond' requires matching conditioning and target channels");
+                }
+                finalState = condChunk.clone();
+            }
+            else
+            {
+                finalState = torch::zeros_like(z0Chunk);
+            }
+        }
+        else
+        {
+            finalState = IntegrateCleanPredictionField(
+                z0Chunk,
+                options.solver,
+                options.solverSteps,
+                predictClean,
+                options.cancellationCheckpoint);
         }
 
-        condChunk = condChunk.unsqueeze(1);
-        torch::Tensor validMask = torch::zeros(
-            {1, chunkFrames},
-            torch::TensorOptions().dtype(torch::kBool).device(device));
-        validMask.slice(1, 0, segmentLength).fill_(true);
+        const double finalTime = runtimeConfig.inference.flowOneStep ? 1.0 : kIntegrationEnd;
+        const torch::Tensor tFinal = torch::full(
+            {1},
+            finalTime,
+            torch::TensorOptions().dtype(torch::kFloat32).device(device));
+        torch::Tensor cleanChunk;
+        if (mem.defined())
+        {
+            std::tie(cleanChunk, mem) = spatialManager.PredictCleanWithMemory(
+                finalState,
+                tFinal,
+                condChunk,
+                validMask,
+                options.mixStyle,
+                amplitudeGain,
+                mem);
+        }
+        else
+        {
+            cleanChunk = spatialManager.PredictClean(
+                finalState,
+                tFinal,
+                condChunk,
+                validMask,
+                options.mixStyle,
+                amplitudeGain);
+        }
 
-        torch::Tensor z1Chunk;
-        torch::Tensor memOut;
-        std::tie(z1Chunk, memOut) = SampleChunkLatent(
-            spatialManager,
-            condChunk,
-            validMask,
-            z0Chunk,
-            options.solver,
-            options.solverSteps,
-            mem,
-            options.cancellationCheckpoint);
-        mem = memOut;
-
-        const torch::Tensor predChunk =
-            z1Chunk.squeeze(0).slice(2, 0, segmentLength).detach().cpu().contiguous();
+        const torch::Tensor predChunk = cleanChunk.squeeze(0)
+                                            .slice(2, 0, spec.validFrames)
+                                            .detach()
+                                            .cpu()
+                                            .to(torch::kFloat32)
+                                            .contiguous();
         const torch::Tensor weight = ChunkWeight(
-            segmentLength,
+            spec.validFrames,
             overlapFrames,
             index == 0,
-            index + 1 == starts.size(),
+            index + 1 == specs.size(),
             torch::Device(torch::kCPU));
+        assembled.slice(2, spec.startFrame, spec.EndFrame()) +=
+            predChunk * weight.view({1, 1, -1});
+        weightSum.slice(0, spec.startFrame, spec.EndFrame()) += weight;
+    }
+    assembled = assembled / weightSum.clamp_min(1e-8).view({1, 1, -1});
+    return assembled.contiguous();
+}
 
-        assembled.slice(2, start, start + segmentLength) += predChunk * weight.view({1, 1, -1});
-        weightSum.slice(0, start, start + segmentLength) += weight;
+torch::Tensor SampleTimestepMajor(
+    SpatialDiTModelManager& spatialManager,
+    const torch::Tensor& condSignal,
+    const torch::Tensor& amplitudeGain,
+    const std::vector<FixedInferenceWindowSpec>& specs,
+    const int64_t overlapFrames,
+    const Stereo2SpatialPipelineOptions& options)
+{
+    const auto runtimeConfig = spatialManager.ActiveRuntimeConfig();
+    const auto modelInfo = spatialManager.ActiveModelInfo();
+    const torch::Device device = BuildTorchDevice(modelInfo.canonicalDevice);
+    const torch::Dtype dtype = DtypeFromName(modelInfo.computeDType);
+    const torch::Tensor cond = condSignal.to(device, dtype).contiguous();
+    const int64_t totalFrames = cond.size(-1);
+    SeedInferenceRng(device, options.seed);
+    torch::Tensor zState = BuildInitialNoise(
+        runtimeConfig,
+        totalFrames,
+        device,
+        dtype,
+        options);
+
+    auto predictCleanGlobal = [&](const double tValue, const torch::Tensor& globalState)
+    {
+        torch::Tensor mem;
+        if (runtimeConfig.model.numMemoryTokens > 0)
+        {
+            mem = spatialManager.InitMemory(1, dtype);
+        }
+        torch::Tensor assembled = torch::zeros(
+            {1, runtimeConfig.model.targetChannels, runtimeConfig.model.patchSize, totalFrames},
+            torch::TensorOptions().dtype(torch::kFloat32).device(device));
+        torch::Tensor weightSum = torch::zeros(
+            {totalFrames},
+            torch::TensorOptions().dtype(torch::kFloat32).device(device));
+
+        for (std::size_t index = 0; index < specs.size(); ++index)
+        {
+            RunCancellationCheckpoint(options.cancellationCheckpoint);
+            const auto& spec = specs[index];
+            const torch::Tensor stateWindow = ExtractFixedWindow(globalState, spec);
+            const torch::Tensor condWindow = ExtractFixedWindow(cond, spec).unsqueeze(0);
+            const torch::Tensor validMask = MakeValidMask(spec, device);
+            const torch::Tensor t = torch::full(
+                {1},
+                tValue,
+                torch::TensorOptions().dtype(torch::kFloat32).device(device));
+            torch::Tensor cleanWindow;
+            if (mem.defined())
+            {
+                std::tie(cleanWindow, mem) = spatialManager.PredictCleanWithMemory(
+                    stateWindow,
+                    t,
+                    condWindow,
+                    validMask,
+                    options.mixStyle,
+                    amplitudeGain,
+                    mem);
+            }
+            else
+            {
+                cleanWindow = spatialManager.PredictClean(
+                    stateWindow,
+                    t,
+                    condWindow,
+                    validMask,
+                    options.mixStyle,
+                    amplitudeGain);
+            }
+
+            const torch::Tensor cleanValid = cleanWindow.slice(3, 0, spec.validFrames)
+                                                 .to(torch::kFloat32);
+            const torch::Tensor weight = ChunkWeight(
+                spec.validFrames,
+                overlapFrames,
+                index == 0,
+                index + 1 == specs.size(),
+                device);
+            assembled.slice(3, spec.startFrame, spec.EndFrame()) +=
+                cleanValid * weight.view({1, 1, 1, -1});
+            weightSum.slice(0, spec.startFrame, spec.EndFrame()) += weight;
+        }
+        return (assembled / weightSum.clamp_min(1.0e-8).view({1, 1, 1, -1}))
+            .to(globalState.dtype());
+    };
+
+    if (runtimeConfig.inference.flowOneStep)
+    {
+        if (runtimeConfig.inference.flowOneStepInput == "cond")
+        {
+            if (runtimeConfig.model.condChannels != runtimeConfig.model.targetChannels)
+            {
+                throw std::runtime_error(
+                    "flow_one_step_input='cond' requires matching conditioning and target channels");
+            }
+            zState = cond.unsqueeze(0).clone();
+        }
+        else
+        {
+            zState = torch::zeros_like(zState);
+        }
+        return predictCleanGlobal(1.0, zState)[0].detach().cpu().to(torch::kFloat32).contiguous();
     }
 
-    assembled = assembled / weightSum.clamp_min(1e-8).view({1, 1, -1});
-    return {
-        assembled.contiguous(),
-        mem.defined() ? mem.detach().cpu().contiguous() : torch::Tensor(),
+    zState = IntegrateCleanPredictionField(
+        zState,
+        options.solver,
+        options.solverSteps,
+        predictCleanGlobal,
+        options.cancellationCheckpoint);
+    return predictCleanGlobal(kIntegrationEnd, zState)[0]
+        .detach()
+        .cpu()
+        .to(torch::kFloat32)
+        .contiguous();
+}
+
+torch::Tensor GenerateSpatialSignal(
+    SpatialDiTModelManager& spatialManager,
+    const torch::Tensor& condSignal,
+    const torch::Tensor& amplitudeGain,
+    const Stereo2SpatialPipelineOptions& options,
+    int64_t& chunkFrames,
+    int64_t& overlapFrames)
+{
+    if (condSignal.dim() != 3)
+    {
+        throw std::runtime_error("condSignal must be shaped [C,P,T]");
+    }
+    const auto runtimeConfig = spatialManager.ActiveRuntimeConfig();
+    if (condSignal.size(0) != runtimeConfig.model.condChannels ||
+        condSignal.size(1) != runtimeConfig.model.patchSize)
+    {
+        throw std::runtime_error("Conditioning signal shape does not match the model config");
+    }
+
+    std::tie(chunkFrames, overlapFrames) = ResolvePipelineWindowFrames(
+        runtimeConfig,
+        condSignal.size(-1),
+        options);
+    const auto specs = BuildFixedInferenceWindowSpecs(
+        condSignal.size(-1),
+        chunkFrames,
+        overlapFrames);
+    Stereo2SpatialPipelineOptions resolvedOptions = options;
+    if (resolvedOptions.solver.empty() || resolvedOptions.solver == "auto")
+    {
+        resolvedOptions.solver = runtimeConfig.inference.solver;
+    }
+    if (resolvedOptions.solverSteps <= 0)
+    {
+        resolvedOptions.solverSteps = runtimeConfig.inference.solverSteps;
+    }
+    if (resolvedOptions.samplingOrder.empty() || resolvedOptions.samplingOrder == "auto")
+    {
+        resolvedOptions.samplingOrder = runtimeConfig.inference.samplingOrder;
+    }
+    resolvedOptions.solverRtol = resolvedOptions.solverRtol > 0.0
+                                     ? resolvedOptions.solverRtol
+                                     : runtimeConfig.inference.solverRtol;
+    resolvedOptions.solverAtol = resolvedOptions.solverAtol > 0.0
+                                     ? resolvedOptions.solverAtol
+                                     : runtimeConfig.inference.solverAtol;
+
+    EmitPipelineProgress(
+        resolvedOptions,
+        {
+            .stage = "sample_start",
+            .currentChunkIndex = 0,
+            .totalChunkCount = static_cast<int64_t>(specs.size()),
+            .segmentStartFrame = 0,
+            .segmentLengthFrames = chunkFrames,
+            .totalFrames = condSignal.size(-1),
+        });
+
+    const auto samplingOrder = CanonicalizePipelineSamplingOrder(resolvedOptions.samplingOrder);
+    return samplingOrder == "timestep_major"
+               ? SampleTimestepMajor(
+                     spatialManager,
+                     condSignal,
+                     amplitudeGain,
+                     specs,
+                     overlapFrames,
+                     resolvedOptions)
+               : SampleWindowMajor(
+                     spatialManager,
+                     condSignal,
+                     amplitudeGain,
+                     specs,
+                     overlapFrames,
+                     resolvedOptions);
+}
+
+struct WaveformConditioning
+{
+    torch::Tensor signal;
+    torch::Tensor amplitudeGain;
+    torch::Tensor effectiveGain;
+    int64_t inputSamples = 0;
+    bool amplitudeLiftEnabled = false;
+    std::string amplitudeLiftMode;
+};
+
+torch::Tensor PrepareConditioningChannels(
+    const torch::Tensor& audio,
+    const int64_t condChannels)
+{
+    if (audio.dim() != 2 || (audio.size(0) != 1 && audio.size(0) != 2))
+    {
+        throw std::runtime_error("Waveform conditioning audio must be mono or stereo [C,S]");
+    }
+    if (condChannels == 1)
+    {
+        return audio.size(0) == 2 ? audio.mean(0, true) : audio;
+    }
+    if (condChannels == 2)
+    {
+        return audio.size(0) == 1 ? audio.expand({2, -1}).contiguous() : audio;
+    }
+    throw std::runtime_error("Waveform inference currently supports one or two conditioning channels");
+}
+
+torch::Tensor ResolveEffectiveAmplitudeGain(
+    const torch::Tensor& rawGain,
+    const SpatialAmplitudeLiftConfig& config)
+{
+    torch::Tensor effective = rawGain.to(torch::kFloat32).clamp_min(config.eps);
+    if (config.gainPower != 1.0)
+    {
+        effective = torch::pow(effective, config.gainPower);
+    }
+    if (config.gainMinValue.has_value() && *config.gainMinValue > 0.0)
+    {
+        effective = effective.clamp_min(*config.gainMinValue);
+    }
+    if (config.clipValue.has_value() && *config.clipValue > 0.0)
+    {
+        effective = effective.clamp_max(*config.clipValue);
+    }
+    return effective * config.scale;
+}
+
+WaveformConditioning PrepareWaveformConditioning(
+    const torch::Tensor& audioBatch,
+    const SpatialBundleRuntimeConfig& runtimeConfig)
+{
+    if (audioBatch.dim() != 3 || audioBatch.size(0) != 1)
+    {
+        throw std::runtime_error("Waveform input must be shaped [1,C,S]");
+    }
+    torch::Tensor audio = PrepareConditioningChannels(
+                              audioBatch.squeeze(0).to(torch::kCPU, torch::kFloat32),
+                              runtimeConfig.model.condChannels)
+                              .contiguous();
+    WaveformConditioning prepared;
+    prepared.inputSamples = audio.size(-1);
+    prepared.amplitudeLiftEnabled = runtimeConfig.amplitudeLift.enabled;
+    prepared.amplitudeLiftMode = runtimeConfig.amplitudeLift.mode;
+
+    if (runtimeConfig.amplitudeLift.enabled)
+    {
+        const auto& lift = runtimeConfig.amplitudeLift;
+        const torch::Tensor rms = audio.pow(2).mean().add(lift.eps).sqrt();
+        torch::Tensor rawGain;
+        if (lift.mode == "scale")
+        {
+            rawGain = torch::ones({}, torch::TensorOptions().dtype(torch::kFloat32));
+        }
+        else if (lift.mode == "rms" || lift.mode == "wavflow")
+        {
+            rawGain = torch::full_like(rms, lift.targetRms) / rms;
+        }
+        else
+        {
+            throw std::runtime_error("Unsupported amplitude lift mode: " + lift.mode);
+        }
+
+        if (lift.mode == "wavflow")
+        {
+            torch::Tensor normalized = audio * rawGain;
+            const torch::Tensor peak = normalized.abs().amax();
+            const torch::Tensor peakScale = torch::where(
+                peak > lift.peakLimit,
+                torch::full_like(peak, lift.peakLimit) / peak.clamp_min(lift.eps),
+                torch::ones_like(peak));
+            prepared.effectiveGain = rawGain * peakScale * lift.scale;
+            audio = normalized * peakScale * lift.scale;
+        }
+        else
+        {
+            auto effectiveLift = lift;
+            if (lift.mode == "scale")
+            {
+                // The Python inference boundary treats scale mode as a pure
+                // global multiplier. The RMS-gain ceiling is intentionally not
+                // applied when there is no dynamic RMS gain to constrain.
+                effectiveLift.clipValue.reset();
+            }
+            prepared.effectiveGain = ResolveEffectiveAmplitudeGain(
+                rawGain,
+                effectiveLift);
+            audio = audio * prepared.effectiveGain;
+        }
+        prepared.amplitudeGain = torch::log(
+                                     prepared.effectiveGain.clamp_min(lift.eps))
+                                     .reshape({1, 1});
+    }
+
+    const int64_t patchSize = runtimeConfig.model.patchSize;
+    const int64_t frameCount = std::max<int64_t>(
+        1,
+        (prepared.inputSamples + patchSize - 1) / patchSize);
+    const int64_t paddedSamples = frameCount * patchSize;
+    if (paddedSamples != prepared.inputSamples)
+    {
+        audio = torch::cat(
+            {
+                audio,
+                torch::zeros(
+                    {audio.size(0), paddedSamples - prepared.inputSamples},
+                    audio.options()),
+            },
+            -1);
+    }
+    prepared.signal = audio.reshape({audio.size(0), frameCount, patchSize})
+                          .permute({0, 2, 1})
+                          .contiguous();
+    return prepared;
+}
+
+torch::Tensor UnpatchWaveform(
+    const torch::Tensor& patchedAudio,
+    const int64_t sampleCount)
+{
+    if (patchedAudio.dim() != 3)
+    {
+        throw std::runtime_error("Patched waveform must be shaped [C,P,T]");
+    }
+    return patchedAudio.permute({0, 2, 1})
+        .contiguous()
+        .reshape({patchedAudio.size(0), -1})
+        .slice(1, 0, sampleCount)
+        .contiguous();
+}
+
+struct BiquadCoefficients
+{
+    double b0 = 0.0;
+    double b1 = 0.0;
+    double b2 = 0.0;
+    double a0 = 1.0;
+    double a1 = 0.0;
+    double a2 = 0.0;
+};
+
+torch::Tensor ApplyBiquad(
+    const torch::Tensor& input,
+    const BiquadCoefficients& coefficients)
+{
+    const torch::Tensor source = input.to(torch::kCPU, torch::kFloat32).contiguous();
+    torch::Tensor output = torch::empty_like(source);
+    const auto sourceData = source.accessor<float, 2>();
+    auto outputData = output.accessor<float, 2>();
+    for (int64_t channel = 0; channel < source.size(0); ++channel)
+    {
+        double x1 = 0.0;
+        double x2 = 0.0;
+        double y1 = 0.0;
+        double y2 = 0.0;
+        for (int64_t sample = 0; sample < source.size(1); ++sample)
+        {
+            const double x0 = sourceData[channel][sample];
+            const double y0 =
+                (coefficients.b0 * x0 +
+                 coefficients.b1 * x1 +
+                 coefficients.b2 * x2 -
+                 coefficients.a1 * y1 -
+                 coefficients.a2 * y2) /
+                coefficients.a0;
+            outputData[channel][sample] =
+                static_cast<float>(std::clamp(y0, -1.0, 1.0));
+            x2 = x1;
+            x1 = x0;
+            y2 = y1;
+            y1 = y0;
+        }
+    }
+    return output;
+}
+
+double IntegratedLoudnessLkfs(
+    const torch::Tensor& audio,
+    const int64_t sampleRate)
+{
+    if (audio.dim() != 2 || audio.size(0) <= 0 || audio.size(0) > 5 || sampleRate <= 0)
+    {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    const int64_t gateSamples = std::max<int64_t>(1, RoundToInt64(0.4 * sampleRate));
+    const int64_t stepSamples = std::max<int64_t>(1, RoundToInt64(gateSamples * 0.25));
+    if (audio.size(1) < gateSamples)
+    {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+
+    const double pi = std::acos(-1.0);
+    const double trebleW0 = 2.0 * pi * 1500.0 / static_cast<double>(sampleRate);
+    const double trebleAlpha = std::sin(trebleW0) / (2.0 / std::sqrt(2.0));
+    const double trebleA = std::exp(4.0 / 40.0 * std::log(10.0));
+    const double temp1 = 2.0 * std::sqrt(trebleA) * trebleAlpha;
+    const double temp2 = (trebleA - 1.0) * std::cos(trebleW0);
+    const double temp3 = (trebleA + 1.0) * std::cos(trebleW0);
+    const BiquadCoefficients treble{
+        .b0 = trebleA * ((trebleA + 1.0) + temp2 + temp1),
+        .b1 = -2.0 * trebleA * ((trebleA - 1.0) + temp3),
+        .b2 = trebleA * ((trebleA + 1.0) + temp2 - temp1),
+        .a0 = (trebleA + 1.0) - temp2 + temp1,
+        .a1 = 2.0 * ((trebleA - 1.0) - temp3),
+        .a2 = (trebleA + 1.0) - temp2 - temp1,
     };
+
+    const double highpassW0 = 2.0 * pi * 38.0 / static_cast<double>(sampleRate);
+    const double highpassAlpha = std::sin(highpassW0);
+    const BiquadCoefficients highpass{
+        .b0 = (1.0 + std::cos(highpassW0)) / 2.0,
+        .b1 = -1.0 - std::cos(highpassW0),
+        .b2 = (1.0 + std::cos(highpassW0)) / 2.0,
+        .a0 = 1.0 + highpassAlpha,
+        .a1 = -2.0 * std::cos(highpassW0),
+        .a2 = 1.0 - highpassAlpha,
+    };
+    const torch::Tensor weighted = ApplyBiquad(ApplyBiquad(audio, treble), highpass);
+    const auto samples = weighted.accessor<float, 2>();
+    const int64_t blockCount = 1 + (weighted.size(1) - gateSamples) / stepSamples;
+    std::vector<std::vector<double>> energies(
+        static_cast<std::size_t>(blockCount),
+        std::vector<double>(static_cast<std::size_t>(weighted.size(0)), 0.0));
+    std::vector<double> blockLoudness(static_cast<std::size_t>(blockCount), 0.0);
+    const std::array<double, 5> channelWeights{1.0, 1.0, 1.0, 1.41, 1.41};
+    for (int64_t block = 0; block < blockCount; ++block)
+    {
+        const int64_t start = block * stepSamples;
+        double weightedEnergy = 0.0;
+        for (int64_t channel = 0; channel < weighted.size(0); ++channel)
+        {
+            double energy = 0.0;
+            for (int64_t sample = start; sample < start + gateSamples; ++sample)
+            {
+                const double value = samples[channel][sample];
+                energy += value * value;
+            }
+            energy /= static_cast<double>(gateSamples);
+            energies[static_cast<std::size_t>(block)][static_cast<std::size_t>(channel)] = energy;
+            weightedEnergy += channelWeights[static_cast<std::size_t>(channel)] * energy;
+        }
+        blockLoudness[static_cast<std::size_t>(block)] =
+            -0.691 + 10.0 * std::log10(weightedEnergy);
+    }
+
+    auto gatedLoudness = [&](const double relativeGate, const bool useRelativeGate)
+    {
+        std::vector<double> channelEnergy(static_cast<std::size_t>(weighted.size(0)), 0.0);
+        int64_t includedBlocks = 0;
+        for (int64_t block = 0; block < blockCount; ++block)
+        {
+            const double loudness = blockLoudness[static_cast<std::size_t>(block)];
+            if (!(loudness > -70.0) || (useRelativeGate && !(loudness > relativeGate)))
+            {
+                continue;
+            }
+            ++includedBlocks;
+            for (int64_t channel = 0; channel < weighted.size(0); ++channel)
+            {
+                channelEnergy[static_cast<std::size_t>(channel)] +=
+                    energies[static_cast<std::size_t>(block)][static_cast<std::size_t>(channel)];
+            }
+        }
+        if (includedBlocks == 0)
+        {
+            return std::numeric_limits<double>::quiet_NaN();
+        }
+        double weightedEnergy = 0.0;
+        for (int64_t channel = 0; channel < weighted.size(0); ++channel)
+        {
+            weightedEnergy += channelWeights[static_cast<std::size_t>(channel)] *
+                              channelEnergy[static_cast<std::size_t>(channel)] /
+                              static_cast<double>(includedBlocks);
+        }
+        return -0.691 + 10.0 * std::log10(weightedEnergy);
+    };
+
+    const double absoluteGated = gatedLoudness(0.0, false);
+    if (!std::isfinite(absoluteGated))
+    {
+        return absoluteGated;
+    }
+    return gatedLoudness(absoluteGated - 10.0, true);
+}
+
+torch::Tensor RestoreWaveformAmplitude(
+    const torch::Tensor& decodedAudio,
+    const WaveformConditioning& conditioning,
+    const SpatialAmplitudeLiftConfig& lift,
+    const int64_t sampleRate)
+{
+    if (!conditioning.amplitudeLiftEnabled || !conditioning.effectiveGain.defined())
+    {
+        return decodedAudio.to(torch::kFloat32).contiguous();
+    }
+
+    if (conditioning.amplitudeLiftMode != "wavflow")
+    {
+        return (decodedAudio.to(torch::kFloat32) /
+                conditioning.effectiveGain.clamp_min(lift.eps))
+            .contiguous();
+    }
+
+    torch::Tensor restored = decodedAudio.to(torch::kFloat32) /
+                             std::max(lift.scale, lift.eps);
+    double measuredLoudness = IntegratedLoudnessLkfs(restored, sampleRate);
+    if (!std::isfinite(measuredLoudness))
+    {
+        const torch::Tensor rms = restored.pow(2).mean().sqrt();
+        if (torch::isfinite(rms).item<bool>() && rms.item<double>() > lift.eps)
+        {
+            measuredLoudness = 20.0 * std::log10(rms.item<double>());
+        }
+    }
+    if (std::isfinite(measuredLoudness))
+    {
+        const double gain = std::pow(
+            10.0,
+            (lift.outputLufs - measuredLoudness) / 20.0);
+        restored = restored * gain;
+    }
+    return restored.contiguous();
 }
 
 torch::Tensor DecodeChannelsIndependent(
@@ -804,16 +1447,43 @@ Stereo2SpatialPipelineOutputs RunStereo2SpatialPipeline(
             .totalFrames = 0,
         });
     RunCancellationCheckpoint(options.cancellationCheckpoint);
-    const int64_t sampleRate = spatialManager.ActiveRuntimeConfig().sampleRate;
-    const torch::Tensor conditioningLatent = ChunkedEncodeConditioningLatent(
-                                                 earManager,
-                                                 audioBatch.contiguous(),
-                                                 sampleRate,
-                                                 false,
-                                                 false,
-                                                 options.cancellationCheckpoint)
-                                                 .unsqueeze(0)
-                                                 .contiguous();
+    const auto runtimeConfig = spatialManager.ActiveRuntimeConfig();
+    torch::Tensor conditioningSignal;
+    WaveformConditioning waveformConditioning;
+    if (runtimeConfig.model.architecture == SpatialModelArchitecture::LegacyVae)
+    {
+        if (runtimeConfig.model.condChannels == 1)
+        {
+            conditioningSignal = ChunkedEncodeConditioningLatent(
+                                     earManager,
+                                     audioBatch.contiguous(),
+                                     runtimeConfig.sampleRate,
+                                     false,
+                                     false,
+                                     options.cancellationCheckpoint)
+                                     .unsqueeze(0)
+                                     .contiguous();
+        }
+        else
+        {
+            const torch::Tensor conditioningAudio =
+                audioBatch.size(1) == 1
+                    ? audioBatch.repeat({1, runtimeConfig.model.condChannels, 1})
+                    : audioBatch;
+            conditioningSignal = EncodeChannelsIndependent(
+                earManager,
+                conditioningAudio.contiguous(),
+                runtimeConfig.sampleRate,
+                options.cancellationCheckpoint);
+        }
+    }
+    else
+    {
+        waveformConditioning = PrepareWaveformConditioning(
+            audioBatch.contiguous(),
+            runtimeConfig);
+        conditioningSignal = waveformConditioning.signal;
+    }
     RunCancellationCheckpoint(options.cancellationCheckpoint);
     EmitPipelineProgress(
         options,
@@ -823,14 +1493,17 @@ Stereo2SpatialPipelineOutputs RunStereo2SpatialPipeline(
             .totalChunkCount = 0,
             .segmentStartFrame = 0,
             .segmentLengthFrames = 0,
-            .totalFrames = conditioningLatent.size(-1),
+            .totalFrames = conditioningSignal.size(-1),
         });
-    torch::Tensor predictedLatent;
-    torch::Tensor memoryTokens;
-    std::tie(predictedLatent, memoryTokens) = GenerateSpatialLatent(
+    int64_t chunkFrames = 0;
+    int64_t overlapFrames = 0;
+    const torch::Tensor predictedSignal = GenerateSpatialSignal(
         spatialManager,
-        conditioningLatent,
-        options);
+        conditioningSignal,
+        waveformConditioning.amplitudeGain,
+        options,
+        chunkFrames,
+        overlapFrames);
     RunCancellationCheckpoint(options.cancellationCheckpoint);
     EmitPipelineProgress(
         options,
@@ -840,12 +1513,28 @@ Stereo2SpatialPipelineOutputs RunStereo2SpatialPipeline(
             .totalChunkCount = 0,
             .segmentStartFrame = 0,
             .segmentLengthFrames = 0,
-            .totalFrames = predictedLatent.size(-1),
+            .totalFrames = predictedSignal.size(-1),
         });
-    const torch::Tensor decodedAudio = DecodeChannelsIndependent(
-        earManager,
-        predictedLatent,
-        options.cancellationCheckpoint);
+    torch::Tensor decodedAudio;
+    if (runtimeConfig.model.architecture == SpatialModelArchitecture::LegacyVae)
+    {
+        decodedAudio = DecodeChannelsIndependent(
+            earManager,
+            predictedSignal,
+            options.cancellationCheckpoint);
+        decodedAudio = decodedAudio.slice(1, 0, audioBatch.size(-1)).contiguous();
+    }
+    else
+    {
+        decodedAudio = UnpatchWaveform(
+            predictedSignal,
+            waveformConditioning.inputSamples);
+        decodedAudio = RestoreWaveformAmplitude(
+            decodedAudio,
+            waveformConditioning,
+            runtimeConfig.amplitudeLift,
+            runtimeConfig.sampleRate);
+    }
     RunCancellationCheckpoint(options.cancellationCheckpoint);
     EmitPipelineProgress(
         options,
@@ -859,14 +1548,13 @@ Stereo2SpatialPipelineOutputs RunStereo2SpatialPipeline(
         });
 
     Stereo2SpatialPipelineOutputs outputs;
-    outputs.conditioningLatent = conditioningLatent;
-    outputs.predictedLatent = predictedLatent;
+    outputs.conditioningLatent = conditioningSignal;
+    outputs.predictedLatent = predictedSignal;
     outputs.decodedAudio = decodedAudio;
-    outputs.memoryTokens = memoryTokens;
-    std::tie(outputs.chunkFrames, outputs.overlapFrames) = ResolveRequestedChunkFrames(
-        conditioningLatent.size(-1),
-        options.chunkFrames,
-        options.overlapFrames);
+    outputs.chunkFrames = chunkFrames;
+    outputs.overlapFrames = overlapFrames;
+    outputs.architecture = runtimeConfig.model.architecture;
+    outputs.outputMode = runtimeConfig.outputMode;
     return outputs;
 }
 

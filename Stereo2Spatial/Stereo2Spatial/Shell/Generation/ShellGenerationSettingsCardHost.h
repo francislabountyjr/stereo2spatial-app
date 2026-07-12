@@ -7,6 +7,8 @@
 #include <winrt/Microsoft.UI.Xaml.Controls.h>
 #include "Shell/Catalog/Models/ModelInventoryItem.h"
 #include "Shell/Catalog/CatalogReadAccess.h"
+#include "Shell/Generation/Models/ApprovedModelCatalogItem.h"
+#include "Shell/Generation/Models/MixStyleControlItem.h"
 #include "Shell/Infrastructure/ShellConfigurationReadAccess.h"
 #include "Shell/Generation/GenerationAssetsReadAccess.h"
 #include "Shell/Maintenance/ShellMaintenanceReadAccess.h"
@@ -23,7 +25,7 @@ namespace winrt::Stereo2Spatial::implementation
 {
 struct ShellGenerationSettingsCardHost : ShellGenerationSettingsCardHostT<ShellGenerationSettingsCardHost>
 {
-    ShellGenerationSettingsCardHost() = default;
+    ShellGenerationSettingsCardHost();
     ~ShellGenerationSettingsCardHost();
 
     void AttachCommands(
@@ -42,21 +44,39 @@ struct ShellGenerationSettingsCardHost : ShellGenerationSettingsCardHostT<ShellG
     bool HasModelInventory() const;
     bool IsModelInventoryEmpty() const;
     winrt::hstring SelectedModelSummary() const;
+    winrt::Windows::Foundation::Collections::IObservableVector<winrt::Stereo2Spatial::ApprovedModelCatalogItem> DownloadModelCatalog() const;
+    winrt::Stereo2Spatial::ApprovedModelCatalogItem SelectedDownloadModel() const;
+    void SelectedDownloadModel(winrt::Stereo2Spatial::ApprovedModelCatalogItem const& value);
+    winrt::hstring SelectedDownloadModelAvailabilitySummary() const;
     bool CanDownloadModelFromHuggingFace() const;
     bool CanCancelRecommendedModelDownload() const;
     bool CanToggleSelectedModelResidency() const;
     winrt::hstring ModelResidencyButtonLabel() const;
     winrt::hstring SelectedHrtfSummary() const;
+    bool IsHrtfAvailableForSelectedModel() const;
+    bool IsDirectBinauralModelSelected() const;
+    winrt::hstring DirectBinauralHrtfSummary() const;
     winrt::hstring HuggingFaceModelDownloadSummary() const;
     bool IsRecommendedModelDownloadInFlight() const;
     bool PreferGpuEnabled() const;
     void PreferGpuEnabled(bool value);
     int32_t GenerationSolverSelectionIndex() const;
     void GenerationSolverSelectionIndex(int32_t value);
+    bool GenerationSolverStepsEnabled() const;
     double GenerationSolverSteps() const;
     void GenerationSolverSteps(double value);
+    int32_t GenerationSamplingOrderSelectionIndex() const;
+    void GenerationSamplingOrderSelectionIndex(int32_t value);
     double GenerationSeed() const;
     void GenerationSeed(double value);
+    bool IsGenerationMixStyleAvailable() const;
+    bool IsGenerationMixStyleConditioned() const;
+    int32_t GenerationMixStylePresetSelectionIndex() const;
+    void GenerationMixStylePresetSelectionIndex(int32_t value);
+    winrt::Windows::Foundation::Collections::IObservableVector<winrt::Stereo2Spatial::MixStyleControlItem>
+    GenerationMixStyleControls() const;
+    winrt::hstring GenerationMixStyleAvailabilitySummary() const;
+    winrt::hstring GenerationMixStyleDescription() const;
     winrt::hstring LibraryQueueDefaultsSummary() const;
 
     void OnSettingsModelComboBoxDropDownOpened(
@@ -82,23 +102,37 @@ struct ShellGenerationSettingsCardHost : ShellGenerationSettingsCardHostT<ShellG
     void PropertyChanged(winrt::event_token const& token) noexcept;
 
   private:
-    static constexpr std::array<std::wstring_view, 17> kGenerationPropertyNames{
+    static constexpr std::array<std::wstring_view, 31> kGenerationPropertyNames{
         L"ModelInventory",
         L"SelectedModel",
         L"HasModelInventory",
         L"IsModelInventoryEmpty",
         L"SelectedModelSummary",
+        L"DownloadModelCatalog",
+        L"SelectedDownloadModel",
+        L"SelectedDownloadModelAvailabilitySummary",
         L"CanDownloadModelFromHuggingFace",
         L"CanCancelRecommendedModelDownload",
         L"CanToggleSelectedModelResidency",
         L"ModelResidencyButtonLabel",
         L"SelectedHrtfSummary",
+        L"IsHrtfAvailableForSelectedModel",
+        L"IsDirectBinauralModelSelected",
+        L"DirectBinauralHrtfSummary",
         L"HuggingFaceModelDownloadSummary",
         L"IsRecommendedModelDownloadInFlight",
         L"PreferGpuEnabled",
         L"GenerationSolverSelectionIndex",
+        L"GenerationSolverStepsEnabled",
         L"GenerationSolverSteps",
+        L"GenerationSamplingOrderSelectionIndex",
         L"GenerationSeed",
+        L"IsGenerationMixStyleAvailable",
+        L"IsGenerationMixStyleConditioned",
+        L"GenerationMixStylePresetSelectionIndex",
+        L"GenerationMixStyleControls",
+        L"GenerationMixStyleAvailabilitySummary",
+        L"GenerationMixStyleDescription",
         L"LibraryQueueDefaultsSummary",
     };
 
@@ -116,6 +150,9 @@ struct ShellGenerationSettingsCardHost : ShellGenerationSettingsCardHostT<ShellG
     std::weak_ptr<::Stereo2Spatial::ShellGenerationAssetsReadAccess> m_generationAssetsReadAccess;
     std::weak_ptr<::Stereo2Spatial::ShellMaintenanceReadAccess> m_maintenanceReadAccess;
     std::weak_ptr<::Stereo2Spatial::ShellPropertyChangeNotifier> m_propertyChangeNotifier;
+    winrt::Windows::Foundation::Collections::IObservableVector<winrt::Stereo2Spatial::ApprovedModelCatalogItem> m_downloadModelCatalog{nullptr};
+    winrt::Stereo2Spatial::ApprovedModelCatalogItem m_selectedDownloadModel{nullptr};
+    winrt::hstring m_downloadModelCatalogError;
     winrt::event_token m_propertyChangeToken{};
     winrt::event<Microsoft::UI::Xaml::Data::PropertyChangedEventHandler> m_propertyChanged;
 };

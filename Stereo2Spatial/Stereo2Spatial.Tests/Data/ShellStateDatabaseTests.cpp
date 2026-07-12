@@ -146,9 +146,15 @@ TEST_CLASS(ShellStateDatabaseTests){
                                                                     BEGIN_TEST_METHOD_ATTRIBUTE(HistoryPersistsInferenceSettingsForCompletedJobs)
                                                                         TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                             END_TEST_METHOD_ATTRIBUTE()
+                                                                                BEGIN_TEST_METHOD_ATTRIBUTE(DirectBinauralHistorySurfacesItsArtifactWithoutSpatialOutput)
+                                                                                    TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                        END_TEST_METHOD_ATTRIBUTE()
+                                                                                            BEGIN_TEST_METHOD_ATTRIBUTE(UnversionedCurrentSchemaStillNormalizesLegacyReadyStatus)
+                                                                                                TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                    END_TEST_METHOD_ATTRIBUTE()
 
-                                                                                TEST_METHOD(HistoryOnlyReturnsTerminalJobs){
-                                                                                    TemporaryDirectory temp(L"shell_history");
+                                                                                                        TEST_METHOD(HistoryOnlyReturnsTerminalJobs){
+                                                                                                            TemporaryDirectory temp(L"shell_history");
 auto const stateRoot = temp.Path();
 
 EnsureShellStateDatabase(stateRoot.wstring());
@@ -257,6 +263,9 @@ TEST_METHOD(HistoryPersistsInferenceSettingsForCompletedJobs)
     auto completedJob = MakePreparedJob(stateRoot, L"Completed With Parameters");
     completedJob.inferenceSolver = L"unipc";
     completedJob.inferenceSolverSteps = 27;
+    completedJob.samplingOrder = L"window_major";
+    completedJob.mixStyle = std::vector<float>{0.1F, 0.4F, 0.9F};
+    completedJob.mixStyleLabel = L"Wide studio";
     completedJob.generationSeed = 4242;
 
     auto const completedId = InsertPreparedGenerationJob(stateRoot.wstring(), completedJob);
@@ -271,8 +280,61 @@ TEST_METHOD(HistoryPersistsInferenceSettingsForCompletedJobs)
     auto const history = LoadGenerationJobHistory(stateRoot.wstring());
     Assert::AreEqual(1, static_cast<int>(history.size()));
     Assert::AreEqual(
-        L"Sampler: UniPC | Steps: 27 | Seed: 4242",
+        L"Sampler: UniPC | Steps: 27 | Window-major | Seed: 4242 | Mix style: Wide studio",
         history.front().inferenceSummary.c_str());
+    Assert::IsTrue(history.front().mixStyle.has_value());
+    Assert::IsTrue(*history.front().mixStyle == std::vector<float>({0.1F, 0.4F, 0.9F}));
+    Assert::AreEqual(L"Wide studio", history.front().mixStyleLabel.c_str());
+}
+
+TEST_METHOD(DirectBinauralHistorySurfacesItsArtifactWithoutSpatialOutput)
+{
+    TemporaryDirectory temp(L"shell_history_direct_binaural");
+    auto const stateRoot = temp.Path();
+    EnsureShellStateDatabase(stateRoot.wstring());
+
+    auto job = MakePreparedJob(stateRoot, L"Direct Binaural");
+    auto const jobId = InsertPreparedGenerationJob(stateRoot.wstring(), job);
+    MarkGenerationJobRunning(stateRoot.wstring(), jobId, L"Running direct-binaural inference.");
+
+    auto const binauralPath = fs::path(job.outputRoot) / L"binaural.wav";
+    EnsureFile(binauralPath);
+    GenerationJobExecutionUpdate update;
+    update.statusDetail = L"Completed direct-binaural generation.";
+    update.binauralArtifactPath = binauralPath.wstring();
+    update.outputSampleRate = 48000;
+    update.outputChannelCount = 2;
+    update.outputDurationSeconds = 1.5;
+    CompleteGenerationJobCompleted(stateRoot.wstring(), jobId, update);
+
+    auto const history = LoadGenerationJobHistory(stateRoot.wstring());
+    Assert::AreEqual(1, static_cast<int>(history.size()));
+    Assert::IsTrue(
+        history.front().artifactSummary.find(
+            L"Binaural file ready at 48000 Hz | 2 ch | 1.5 s") != std::wstring::npos);
+    Assert::IsTrue(history.front().artifactSummary.find(L"7.1.4") == std::wstring::npos);
+}
+
+TEST_METHOD(UnversionedCurrentSchemaStillNormalizesLegacyReadyStatus)
+{
+    TemporaryDirectory temp(L"shell_unversioned_current_schema");
+    auto const stateRoot = temp.Path();
+    EnsureShellStateDatabase(stateRoot.wstring());
+
+    auto const job = MakePreparedJob(stateRoot, L"Unversioned Ready Session");
+    (void)InsertPreparedGenerationJob(stateRoot.wstring(), job);
+    {
+        auto db = OpenRawDatabase(stateRoot);
+        ExecuteRawSql(db.get(), "UPDATE generation_jobs SET status = 'Ready';");
+        ExecuteRawSql(
+            db.get(),
+            "DELETE FROM schema_versions WHERE component = 'shell_generation_jobs';");
+    }
+
+    EnsureShellStateDatabase(stateRoot.wstring());
+    auto const history = LoadGenerationJobHistory(stateRoot.wstring());
+    Assert::AreEqual(1, static_cast<int>(history.size()));
+    Assert::AreEqual(L"Completed", history.front().status.c_str());
 }
 
 TEST_METHOD(HistoryEntriesCanBeRemovedWithoutTouchingActiveJobs)
@@ -389,7 +451,7 @@ TEST_METHOD(EnsureShellStateDatabaseMigratesLegacySchemaAndRecordsVersion)
     auto migratedDb = OpenRawDatabase(stateRoot);
     auto const schemaVersion = LoadSchemaVersion(migratedDb.get(), "shell_generation_jobs");
     Assert::IsTrue(schemaVersion.has_value());
-    Assert::AreEqual(6, *schemaVersion);
+    Assert::AreEqual(8, *schemaVersion);
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "generation_jobs", "hrtf_title"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "generation_jobs", "hrtf_path"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "generation_jobs", "queue_job_id"));
@@ -415,6 +477,9 @@ TEST_METHOD(EnsureShellStateDatabaseMigratesLegacySchemaAndRecordsVersion)
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "generation_jobs", "inference_solver"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "generation_jobs", "inference_solver_steps"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "generation_jobs", "generation_seed"));
+    Assert::IsTrue(TableHasColumn(migratedDb.get(), "generation_jobs", "sampling_order"));
+    Assert::IsTrue(TableHasColumn(migratedDb.get(), "generation_jobs", "mix_style_values"));
+    Assert::IsTrue(TableHasColumn(migratedDb.get(), "generation_jobs", "mix_style_label"));
 
     auto const history = LoadGenerationJobHistory(stateRoot.wstring());
     Assert::AreEqual(1, static_cast<int>(history.size()));
@@ -422,6 +487,8 @@ TEST_METHOD(EnsureShellStateDatabaseMigratesLegacySchemaAndRecordsVersion)
     Assert::AreEqual(L"Completed", history.front().status.c_str());
     Assert::IsTrue(
         history.front().summary.find(L"Completed generation and saved output files.") != std::wstring::npos);
+    Assert::IsFalse(history.front().mixStyle.has_value());
+    Assert::IsTrue(history.front().mixStyleLabel.empty());
 }
 }
 ;

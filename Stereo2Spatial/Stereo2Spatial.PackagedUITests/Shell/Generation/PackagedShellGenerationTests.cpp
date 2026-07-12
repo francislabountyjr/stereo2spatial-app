@@ -1,7 +1,235 @@
 #include "../../Infrastructure/PackagedUiAutomation.h"
+#include "Shell/Generation/ModelBundles/ModelBundleValidation.h"
+
+#include <algorithm>
+#include <array>
+#include <cwctype>
 
 namespace Stereo2Spatial::Tests
 {
+namespace
+{
+void StageGenerationInputAudio(
+    fs::path const& libraryRoot,
+    std::wstring const& trackTitle)
+{
+    auto const sourceInputAudioPath = ReadTestEnvironmentVariable(
+        L"STEREO2SPATIAL_REAL_INPUT_AUDIO");
+    if (sourceInputAudioPath.empty())
+    {
+        EnsureStereoPcm16WaveFile(libraryRoot / (trackTitle + L".wav"));
+        return;
+    }
+
+    auto const sourceInputAudio = fs::path(sourceInputAudioPath);
+    Assert::IsTrue(
+        fs::exists(sourceInputAudio) && fs::is_regular_file(sourceInputAudio),
+        L"STEREO2SPATIAL_REAL_INPUT_AUDIO does not point to an existing file.");
+    fs::create_directories(libraryRoot);
+    auto const inputExtension = sourceInputAudio.extension().empty()
+                                    ? fs::path(L".wav")
+                                    : sourceInputAudio.extension();
+    fs::copy_file(
+        sourceInputAudio,
+        libraryRoot / fs::path(trackTitle + inputExtension.native()),
+        fs::copy_options::overwrite_existing);
+}
+
+std::wstring NormalizeMixStylePresetId(std::wstring value)
+{
+    std::transform(
+        value.begin(),
+        value.end(),
+        value.begin(),
+        [](wchar_t const character)
+        {
+            if (character == L'-' || character == L' ')
+            {
+                return L'_';
+            }
+            return static_cast<wchar_t>(std::towlower(character));
+        });
+    return value;
+}
+
+std::wstring MixStylePresetDisplayName(std::wstring_view const presetId)
+{
+    if (presetId == L"balanced")
+    {
+        return L"Balanced";
+    }
+    if (presetId == L"front_focus")
+    {
+        return L"Front focus";
+    }
+    if (presetId == L"wide_studio")
+    {
+        return L"Wide studio";
+    }
+    if (presetId == L"ambient_wide")
+    {
+        return L"Ambient wide";
+    }
+    if (presetId == L"cinematic")
+    {
+        return L"Cinematic";
+    }
+    if (presetId == L"energetic_motion")
+    {
+        return L"Energetic motion";
+    }
+    if (presetId == L"intimate")
+    {
+        return L"Intimate";
+    }
+    return {};
+}
+
+bool ContainsCaseInsensitive(
+    std::wstring value,
+    std::wstring token)
+{
+    auto const lower = [](std::wstring& text)
+    {
+        std::transform(
+            text.begin(),
+            text.end(),
+            text.begin(),
+            [](wchar_t const character)
+            {
+                return static_cast<wchar_t>(std::towlower(character));
+            });
+    };
+    lower(value);
+    lower(token);
+    return value.find(token) != std::wstring::npos;
+}
+
+void SelectComboBoxItem(
+    IUIAutomation* automation,
+    IUIAutomationElement* automationRoot,
+    IUIAutomationElement* comboBox,
+    std::wstring_view itemName,
+    std::chrono::milliseconds timeout = std::chrono::seconds(10))
+{
+    auto const processId = ReadElementProcessId(comboBox);
+    Assert::IsTrue(processId > 0, L"Combo box did not expose its owning process.");
+    ExpandElement(comboBox);
+    auto const item = WaitForVisibleDescendantByNameAndControlTypeForProcess(
+        automation,
+        automationRoot,
+        itemName,
+        UIA_ListItemControlTypeId,
+        processId,
+        timeout);
+    Assert::IsNotNull(
+        item.get(),
+        L"Expected combo-box item did not appear in the app's active popup.");
+    ActivateElement(item.get());
+
+    auto const selectedName = WaitForSingleSelectedElementName(
+        comboBox,
+        itemName,
+        timeout);
+    Assert::AreEqual(
+        std::wstring(itemName).c_str(),
+        selectedName.c_str(),
+        L"The intended combo box did not accept the selected popup item.");
+}
+
+void AssertComboBoxSelection(
+    IUIAutomation*,
+    IUIAutomationElement*,
+    IUIAutomationElement* comboBox,
+    std::wstring_view itemName,
+    std::wstring_view failureMessage,
+    std::chrono::milliseconds timeout = std::chrono::seconds(10))
+{
+    auto const selectedName = WaitForSingleSelectedElementName(
+        comboBox,
+        itemName,
+        timeout);
+    Assert::AreEqual(
+        std::wstring(itemName).c_str(),
+        selectedName.c_str(),
+        failureMessage.data());
+}
+
+wil::com_ptr_nothrow<IUIAutomationElement> OpenGenerationOverrideDialogWithRetry(
+    IUIAutomation* automation,
+    IUIAutomationElement* root,
+    std::wstring_view triggerAutomationId,
+    std::chrono::milliseconds timeout = std::chrono::seconds(10))
+{
+    auto const deadline = std::chrono::steady_clock::now() + timeout;
+    while (true)
+    {
+        if (auto const dialog = FindVisibleDescendantByAutomationId(
+                automation,
+                root,
+                L"GenerationOverrideDialog"))
+        {
+            return dialog;
+        }
+
+        auto const now = std::chrono::steady_clock::now();
+        if (now >= deadline)
+        {
+            return nullptr;
+        }
+
+        if (auto const trigger = FindDescendantByAutomationId(
+                automation,
+                root,
+                triggerAutomationId))
+        {
+            try
+            {
+                if (IsElementEnabled(trigger.get()))
+                {
+                    ActivateElement(trigger.get());
+                }
+            }
+            catch (winrt::hresult_error const&)
+            {
+                // A queue refresh can replace the row between lookup and invoke.
+                // Re-resolve it on the next retry slice.
+            }
+        }
+
+        auto const remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+            deadline - std::chrono::steady_clock::now());
+        WaitForAutomationRetrySlice(std::min(
+            remaining,
+            std::chrono::milliseconds(250)));
+    }
+}
+
+void SetVerticalScrollPercent(
+    IUIAutomationElement* scrollViewer,
+    double const percent)
+{
+    wil::com_ptr_nothrow<IUIAutomationScrollPattern> scrollPattern;
+    winrt::check_hresult(scrollViewer->GetCurrentPatternAs(
+        UIA_ScrollPatternId,
+        IID_PPV_ARGS(scrollPattern.put())));
+    Assert::IsNotNull(
+        scrollPattern.get(),
+        L"Generation settings did not expose a scroll pattern.");
+
+    BOOL verticallyScrollable = FALSE;
+    winrt::check_hresult(
+        scrollPattern->get_CurrentVerticallyScrollable(&verticallyScrollable));
+    Assert::IsTrue(
+        verticallyScrollable != FALSE,
+        L"Generation settings content was expected to be vertically scrollable.");
+    winrt::check_hresult(scrollPattern->SetScrollPercent(
+        UIA_ScrollPatternNoScroll,
+        std::clamp(percent, 0.0, 100.0)));
+    WaitForAutomationRetrySlice(std::chrono::milliseconds(150));
+}
+} // namespace
+
 TEST_CLASS(PackagedShellGenerationTests){
     public :
         S2S_PACKAGED_UI_TEST_ATTRIBUTES(LibraryQueueingFlowCreatesQueuedItemThroughPackagedShell)
@@ -163,8 +391,8 @@ TEST_METHOD(GenerationDefaultsQueueUsesUpdatedValuesThroughPackagedShell)
 
     EnsureLibraryStateDatabase(stateRoot.native());
     EnsureShellStateDatabase(stateRoot.native());
-    EnsureReadyModelBundle(stateRoot / L"models" / modelTitle);
-    EnsureStereoPcm16WaveFile(libraryRoot / (trackTitle + L".wav"));
+    EnsureValidWaveformModelBundle(stateRoot / L"models" / modelTitle);
+    StageGenerationInputAudio(libraryRoot, trackTitle);
     AddLibraryRoot(stateRoot.native(), libraryRoot.native());
 
     ScopedPackagedLaunchOverrides launchOverrides(
@@ -226,6 +454,36 @@ TEST_METHOD(GenerationDefaultsQueueUsesUpdatedValuesThroughPackagedShell)
             L"SettingsModelResidencyButton",
             std::chrono::seconds(10));
         Assert::IsNotNull(modelResidencyButton.get(), L"Selected model did not settle into a ready state after choosing the seeded model.");
+
+        auto const mixStyleComboBox = WaitForDescendantByAutomationId(
+            automation.get(),
+            rootElement.get(),
+            L"GenerationMixStylePresetComboBox",
+            std::chrono::seconds(10));
+        Assert::IsNotNull(
+            mixStyleComboBox.get(),
+            L"Conditioned waveform model did not expose its mix-style preset selector.");
+        ExpandElement(mixStyleComboBox.get());
+
+        auto const balancedItem = WaitForDescendantByNameAndControlType(
+            automation.get(),
+            desktopRoot.get(),
+            L"Balanced",
+            UIA_ListItemControlTypeId,
+            std::chrono::seconds(10));
+        Assert::IsNotNull(
+            balancedItem.get(),
+            L"Balanced mix-style preset did not appear in the app-owned selector.");
+        ActivateElement(balancedItem.get());
+
+        auto const centerFocusSlider = WaitForDescendantByAutomationId(
+            automation.get(),
+            rootElement.get(),
+            L"GenerationMixStyle_center_focus_Slider",
+            std::chrono::seconds(10));
+        Assert::IsNotNull(
+            centerFocusSlider.get(),
+            L"Selecting a mix-style preset did not expose the model's dynamic controls.");
 
         auto const preferGpuToggle = WaitForDescendantByAutomationId(
             automation.get(),
@@ -377,6 +635,769 @@ TEST_METHOD(GenerationDefaultsQueueUsesUpdatedValuesThroughPackagedShell)
     Assert::AreEqual(L"euler", queuedJob->inferenceSolver.c_str(), L"Queued job did not persist the selected sampler.");
     Assert::AreEqual(static_cast<int64_t>(77), queuedJob->inferenceSolverSteps, L"Queued job did not persist the selected step count.");
     Assert::AreEqual(static_cast<int64_t>(1234), queuedJob->generationSeed, L"Queued job did not persist the selected seed.");
+    Assert::IsTrue(
+        queuedJob->mixStyle.has_value(),
+        L"Queued conditioned generation did not snapshot its mix-style vector.");
+    Assert::AreEqual(
+        size_t{10},
+        queuedJob->mixStyle->size(),
+        L"Queued direct-binaural mix-style vector used the wrong trained schema.");
+    Assert::AreEqual(
+        L"Balanced",
+        queuedJob->mixStyleLabel.c_str(),
+        L"Queued conditioned generation did not snapshot its preset label.");
+}
+
+S2S_PACKAGED_UI_TEST_ATTRIBUTES(GenerationOverrideDialogQueuesBulkAndSingleWithPersistedPreset)
+TEST_METHOD(GenerationOverrideDialogQueuesBulkAndSingleWithPersistedPreset)
+{
+    winrt::init_apartment(winrt::apartment_type::single_threaded);
+
+    TemporaryDirectory temp(L"generation_override_dialog_ui_automation");
+    auto const stateRoot = temp.Path() / L"state";
+    auto const libraryRoot = temp.Path() / L"library";
+    auto const modelTitle = std::wstring(L"Automation Override Model");
+    auto const legacyModelTitle = std::wstring(L"Automation Override Legacy Model");
+    auto const firstTrackTitle = std::wstring(L"Automation Override Alpha");
+    auto const secondTrackTitle = std::wstring(L"Automation Override Beta");
+    auto const capabilityTrackTitle = std::wstring(L"Automation Override Capability");
+    auto const savedPresetName = std::wstring(L"Automation spatial override");
+    auto const settingsNamespace =
+        std::wstring(L"automation_generation_override_dialog_settings_") +
+        temp.Path().filename().wstring();
+    auto const windowTitleSuffix = std::wstring(L"[generation-override-dialog-ui]");
+    auto const expectedWindowTitle = std::wstring(L"Stereo2Spatial ") + windowTitleSuffix;
+
+    EnsureLibraryStateDatabase(stateRoot.native());
+    EnsureShellStateDatabase(stateRoot.native());
+    EnsureValidWaveformModelBundle(stateRoot / L"models" / modelTitle);
+    EnsureValidModelBundle(stateRoot / L"models" / legacyModelTitle);
+    EnsureStereoPcm16WaveFile(libraryRoot / (firstTrackTitle + L".wav"));
+    EnsureStereoPcm16WaveFile(libraryRoot / (secondTrackTitle + L".wav"));
+    EnsureStereoPcm16WaveFile(libraryRoot / (capabilityTrackTitle + L".wav"));
+    AddLibraryRoot(stateRoot.native(), libraryRoot.native());
+
+    auto const seededTracks = LoadLibraryTracks(stateRoot.native());
+    Assert::AreEqual(
+        static_cast<size_t>(3),
+        seededTracks.size(),
+        L"Expected exactly three seeded tracks for override-dialog automation.");
+    auto const firstTrack = std::find_if(
+        seededTracks.begin(),
+        seededTracks.end(),
+        [&](auto const& track)
+        {
+            return track.title == firstTrackTitle;
+        });
+    auto const secondTrack = std::find_if(
+        seededTracks.begin(),
+        seededTracks.end(),
+        [&](auto const& track)
+        {
+            return track.title == secondTrackTitle;
+        });
+    auto const capabilityTrack = std::find_if(
+        seededTracks.begin(),
+        seededTracks.end(),
+        [&](auto const& track)
+        {
+            return track.title == capabilityTrackTitle;
+        });
+    Assert::IsTrue(firstTrack != seededTracks.end(), L"First override-dialog track was not indexed.");
+    Assert::IsTrue(secondTrack != seededTracks.end(), L"Second override-dialog track was not indexed.");
+    Assert::IsTrue(
+        capabilityTrack != seededTracks.end(),
+        L"Capability-gating track was not indexed.");
+
+    ScopedPackagedLaunchOverrides launchOverrides(
+        stateRoot.wstring(),
+        settingsNamespace,
+        windowTitleSuffix,
+        true);
+
+    ScopedProcess process;
+    Assert::IsTrue(
+        process.LaunchPackaged(ResolvePackagedTestAppUserModelId(), L""),
+        L"Failed to activate the registered Stereo2Spatial package for override-dialog automation.");
+
+    auto windowHandle = WaitForWindowByTitle(expectedWindowTitle, std::chrono::seconds(15));
+    if (windowHandle == nullptr && process.ProcessId() != 0)
+    {
+        windowHandle = WaitForProcessWindow(process.ProcessId(), std::chrono::seconds(5));
+    }
+    Assert::IsNotNull(windowHandle, L"Stereo2Spatial window did not appear for override-dialog automation.");
+
+    auto automation = CreateUiAutomation();
+    Assert::IsTrue(automation != nullptr, L"Failed to initialize UI Automation.");
+
+    wil::com_ptr_nothrow<IUIAutomationElement> rootElement;
+    winrt::check_hresult(automation->ElementFromHandle(windowHandle, rootElement.put()));
+
+    wil::com_ptr_nothrow<IUIAutomationElement> desktopRoot;
+    winrt::check_hresult(automation->GetRootElement(desktopRoot.put()));
+
+    auto settingsNavItem = WaitForSettingsNavigationItem(
+        automation.get(),
+        rootElement.get());
+    Assert::IsNotNull(settingsNavItem.get(), L"Settings navigation item was not found.");
+    ActivateElement(settingsNavItem.get());
+
+    auto const modelComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"SettingsModelComboBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(modelComboBox.get(), L"Settings model combo box did not appear.");
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        modelComboBox.get(),
+        modelTitle);
+
+    auto const modelResidencyButton = WaitForEnabledDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"SettingsModelResidencyButton",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        modelResidencyButton.get(),
+        L"Selected override-dialog model did not settle into a ready state.");
+
+    auto const settingsSamplerComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"GenerationSamplerComboBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(settingsSamplerComboBox.get(), L"Settings sampler combo box did not appear.");
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        settingsSamplerComboBox.get(),
+        L"Heun");
+
+    auto const settingsStepsNumberBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"GenerationStepsNumberBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(settingsStepsNumberBox.get(), L"Settings step count did not appear.");
+    SetNumericElementValue(
+        automation.get(),
+        settingsStepsNumberBox.get(),
+        23.0);
+    Assert::AreEqual(
+        23.0,
+        WaitForNumericElementValue(
+            automation.get(),
+            rootElement.get(),
+            L"GenerationStepsNumberBox",
+            23.0,
+            std::chrono::seconds(10)),
+        0.001,
+        L"Settings step count did not settle before opening the override dialog.");
+
+    auto const settingsMixStyleComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"GenerationMixStylePresetComboBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        settingsMixStyleComboBox.get(),
+        L"Conditioned waveform model did not expose its Settings mix-style selector.");
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        settingsMixStyleComboBox.get(),
+        L"Front focus");
+
+    auto const libraryNavItem = WaitForDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"LibraryNavItem",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(libraryNavItem.get(), L"Library navigation item was not found.");
+    ActivateElement(libraryNavItem.get());
+
+    auto const trackList = WaitForDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"LibraryTrackListView",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(trackList.get(), L"Library track list did not appear.");
+
+    auto const firstTrackTitleElement = WaitForDescendantByName(
+        automation.get(),
+        trackList.get(),
+        firstTrackTitle,
+        std::chrono::seconds(10));
+    Assert::IsNotNull(firstTrackTitleElement.get(), L"First override-dialog track was not rendered.");
+    auto const firstTrackListItem = FindAncestorByControlType(
+        automation.get(),
+        firstTrackTitleElement.get(),
+        UIA_ListItemControlTypeId);
+    Assert::IsNotNull(
+        firstTrackListItem.get(),
+        L"First override-dialog track did not have a selectable list item.");
+    ActivateElement(firstTrackListItem.get());
+    Assert::IsTrue(
+        IsSelectionItemSelected(firstTrackListItem.get()),
+        L"The bulk override action did not begin with exactly the intended selected track.");
+
+    auto const bulkSettingsButton = WaitForEnabledDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"QueueSelectedLibraryTracksSettingsButton",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        bulkSettingsButton.get(),
+        L"Bulk generation settings button never became enabled.");
+    ActivateElement(bulkSettingsButton.get());
+
+    auto const bulkDialog = WaitForVisibleDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"GenerationOverrideDialog",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(bulkDialog.get(), L"Bulk generation override dialog did not open.");
+
+    auto const bulkSamplerComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        bulkDialog.get(),
+        L"GenerationOverrideSamplerComboBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(bulkSamplerComboBox.get(), L"Override sampler combo box was not found.");
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        bulkSamplerComboBox.get(),
+        L"Heun",
+        L"First-use override sampler did not inherit the current Settings value.");
+
+    auto const bulkStepsNumberBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        bulkDialog.get(),
+        L"GenerationOverrideStepsNumberBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(bulkStepsNumberBox.get(), L"Override step count was not found.");
+    Assert::AreEqual(
+        23.0,
+        ReadNumericElementValue(automation.get(), bulkStepsNumberBox.get()),
+        0.001,
+        L"First-use override step count did not inherit the current Settings value.");
+
+    auto const bulkMixStyleComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        bulkDialog.get(),
+        L"GenerationOverrideMixStyleComboBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(bulkMixStyleComboBox.get(), L"Override mix-style combo box was not found.");
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        bulkMixStyleComboBox.get(),
+        L"Front focus",
+        L"First-use override mix style did not inherit the current Settings value.");
+
+    auto const dialogScrollViewer = WaitForDescendantByAutomationId(
+        automation.get(),
+        bulkDialog.get(),
+        L"GenerationOverrideDialogScrollViewer",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        dialogScrollViewer.get(),
+        L"Generation settings scroll viewer was not found.");
+
+    constexpr std::array<std::wstring_view, 10> directBinauralControlIds{
+        L"center_focus",
+        L"center_lock",
+        L"front_width",
+        L"surround_amount",
+        L"ambience_amount",
+        L"placement_sharpness",
+        L"spatial_contrast",
+        L"chorus_expansion",
+        L"lead_bloom",
+        L"motion_amount",
+    };
+    constexpr std::array<std::wstring_view, 3> speakerOnlyControlIds{
+        L"rear_depth",
+        L"height_amount",
+        L"lfe_amount",
+    };
+    std::array<bool, directBinauralControlIds.size()> foundDirectBinauralControls{};
+    auto foundSpeakerOnlyControl = false;
+    constexpr std::array<double, 11> scrollPositions{
+        0.0,
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+        50.0,
+        60.0,
+        70.0,
+        80.0,
+        90.0,
+        100.0,
+    };
+    for (auto const scrollPosition : scrollPositions)
+    {
+        SetVerticalScrollPercent(dialogScrollViewer.get(), scrollPosition);
+        for (size_t index = 0; index < directBinauralControlIds.size(); ++index)
+        {
+            auto const sliderAutomationId =
+                L"GenerationOverrideMixStyle_" +
+                std::wstring(directBinauralControlIds[index]) + L"_Slider";
+            if (FindDescendantByAutomationId(
+                    automation.get(),
+                    bulkDialog.get(),
+                    sliderAutomationId)
+                    .get() != nullptr)
+            {
+                foundDirectBinauralControls[index] = true;
+            }
+        }
+
+        for (auto const controlId : speakerOnlyControlIds)
+        {
+            auto const sliderAutomationId =
+                L"GenerationOverrideMixStyle_" + std::wstring(controlId) + L"_Slider";
+            foundSpeakerOnlyControl =
+                foundSpeakerOnlyControl ||
+                FindDescendantByAutomationId(
+                    automation.get(),
+                    bulkDialog.get(),
+                    sliderAutomationId)
+                        .get() != nullptr;
+        }
+    }
+    SetVerticalScrollPercent(dialogScrollViewer.get(), 0.0);
+
+    for (size_t index = 0; index < directBinauralControlIds.size(); ++index)
+    {
+        Assert::IsTrue(
+            foundDirectBinauralControls[index],
+            (L"Direct-binaural mix-style slider was missing: " +
+             std::wstring(directBinauralControlIds[index]))
+                .c_str());
+    }
+    Assert::IsFalse(
+        foundSpeakerOnlyControl,
+        L"Direct-binaural UI incorrectly exposed a speaker-only mix-style slider.");
+
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        bulkSamplerComboBox.get(),
+        L"Euler");
+    SetNumericElementValue(
+        automation.get(),
+        bulkStepsNumberBox.get(),
+        37.0);
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        bulkMixStyleComboBox.get(),
+        L"Balanced");
+
+    auto const presetNameTextBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        bulkDialog.get(),
+        L"GenerationOverrideProfileNameTextBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(presetNameTextBox.get(), L"Override preset name text box was not found.");
+    SetTextElementValue(
+        automation.get(),
+        presetNameTextBox.get(),
+        savedPresetName);
+
+    auto const savePresetButton = WaitForEnabledDescendantByAutomationId(
+        automation.get(),
+        bulkDialog.get(),
+        L"GenerationOverrideSaveProfileButton",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(savePresetButton.get(), L"Override Save preset button was not available.");
+    ActivateElement(savePresetButton.get());
+
+    auto const profileComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        bulkDialog.get(),
+        L"GenerationOverrideProfileComboBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(profileComboBox.get(), L"Override saved-preset combo box was not found.");
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        profileComboBox.get(),
+        savedPresetName,
+        L"Saved generation preset was not selected after saving.");
+
+    auto const queueSelectedDialogButton = WaitForDescendantByNameAndControlType(
+        automation.get(),
+        bulkDialog.get(),
+        L"Queue selected",
+        UIA_ButtonControlTypeId,
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        queueSelectedDialogButton.get(),
+        L"Bulk override dialog primary button was not found.");
+    ActivateElement(queueSelectedDialogButton.get());
+    Assert::IsTrue(
+        WaitForDescendantToDisappearByAutomationId(
+            automation.get(),
+            rootElement.get(),
+            L"GenerationOverrideDialog",
+            std::chrono::seconds(10)),
+        L"Bulk generation override dialog did not close after queueing.");
+
+    auto const secondTrackSettingsAutomationId =
+        std::wstring(L"QueueLibraryTrackSettingsButton_") +
+        std::to_wstring(secondTrack->trackId);
+    auto const singleDialog = OpenGenerationOverrideDialogWithRetry(
+        automation.get(),
+        rootElement.get(),
+        secondTrackSettingsAutomationId,
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        singleDialog.get(),
+        L"Per-track generation override dialog did not open after the prior queue action completed.");
+
+    auto const singleSamplerComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        singleDialog.get(),
+        L"GenerationOverrideSamplerComboBox",
+        std::chrono::seconds(10));
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        singleSamplerComboBox.get(),
+        L"Euler",
+        L"Per-track dialog did not restore the last confirmed sampler.");
+
+    auto const singleStepsNumberBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        singleDialog.get(),
+        L"GenerationOverrideStepsNumberBox",
+        std::chrono::seconds(10));
+    Assert::AreEqual(
+        37.0,
+        ReadNumericElementValue(automation.get(), singleStepsNumberBox.get()),
+        0.001,
+        L"Per-track dialog did not restore the last confirmed step count.");
+
+    auto const singleMixStyleComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        singleDialog.get(),
+        L"GenerationOverrideMixStyleComboBox",
+        std::chrono::seconds(10));
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        singleMixStyleComboBox.get(),
+        L"Balanced",
+        L"Per-track dialog did not restore the last confirmed mix style.");
+
+    auto const reopenedProfileComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        singleDialog.get(),
+        L"GenerationOverrideProfileComboBox",
+        std::chrono::seconds(10));
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        reopenedProfileComboBox.get(),
+        L"Last confirmed overrides",
+        L"Fresh dialog did not begin from the last confirmed custom values.");
+
+    auto const profileComboBoxProcessId = ReadElementProcessId(
+        reopenedProfileComboBox.get());
+    Assert::IsTrue(
+        profileComboBoxProcessId > 0,
+        L"Saved-preset combo box did not expose its owning process.");
+    ExpandElement(reopenedProfileComboBox.get());
+    auto const persistedPresetItem =
+        WaitForVisibleDescendantByNameAndControlTypeForProcess(
+            automation.get(),
+            desktopRoot.get(),
+            savedPresetName,
+            UIA_ListItemControlTypeId,
+            profileComboBoxProcessId,
+            std::chrono::seconds(10));
+    Assert::IsNotNull(
+        persistedPresetItem.get(),
+        L"Saved generation preset did not survive opening a fresh dialog.");
+    CollapseElement(reopenedProfileComboBox.get());
+
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        singleSamplerComboBox.get(),
+        L"Heun");
+    SetNumericElementValue(
+        automation.get(),
+        singleStepsNumberBox.get(),
+        19.0);
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        singleMixStyleComboBox.get(),
+        L"Front focus");
+
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        reopenedProfileComboBox.get(),
+        savedPresetName);
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        reopenedProfileComboBox.get(),
+        savedPresetName,
+        L"Selecting the named preset did not keep it active.");
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        singleSamplerComboBox.get(),
+        L"Euler",
+        L"Selecting the named preset did not reapply its sampler.");
+    Assert::AreEqual(
+        37.0,
+        ReadNumericElementValue(automation.get(), singleStepsNumberBox.get()),
+        0.001,
+        L"Selecting the named preset did not reapply its step count.");
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        singleMixStyleComboBox.get(),
+        L"Balanced",
+        L"Selecting the named preset did not reapply its mix style.");
+
+    // Give the individual action a deliberately distinct snapshot so the
+    // persisted jobs prove which queue path produced each record.
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        singleSamplerComboBox.get(),
+        L"Heun");
+    SetNumericElementValue(
+        automation.get(),
+        singleStepsNumberBox.get(),
+        19.0);
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        singleMixStyleComboBox.get(),
+        L"Front focus");
+
+    auto const queueTrackDialogButton = WaitForDescendantByNameAndControlType(
+        automation.get(),
+        singleDialog.get(),
+        L"Queue binaural",
+        UIA_ButtonControlTypeId,
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        queueTrackDialogButton.get(),
+        L"Per-track override dialog primary button was not found.");
+    ActivateElement(queueTrackDialogButton.get());
+    Assert::IsTrue(
+        WaitForDescendantToDisappearByAutomationId(
+            automation.get(),
+            rootElement.get(),
+            L"GenerationOverrideDialog",
+            std::chrono::seconds(10)),
+        L"Per-track generation override dialog did not close after queueing.");
+
+    auto const legacySettingsNavItem = WaitForSettingsNavigationItem(
+        automation.get(),
+        rootElement.get());
+    Assert::IsNotNull(
+        legacySettingsNavItem.get(),
+        L"Settings navigation item was not available for legacy capability verification.");
+    ActivateElement(legacySettingsNavItem.get());
+
+    auto const legacyModelComboBox = WaitForDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"SettingsModelComboBox",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        legacyModelComboBox.get(),
+        L"Settings model combo box did not reappear for legacy capability verification.");
+    SelectComboBoxItem(
+        automation.get(),
+        desktopRoot.get(),
+        legacyModelComboBox.get(),
+        legacyModelTitle);
+    AssertComboBoxSelection(
+        automation.get(),
+        desktopRoot.get(),
+        legacyModelComboBox.get(),
+        legacyModelTitle,
+        L"The V1 model was not selected for unsupported mix-style verification.");
+    Assert::IsTrue(
+        WaitForDescendantToDisappearByAutomationId(
+            automation.get(),
+            rootElement.get(),
+            L"GenerationMixStylePresetComboBox",
+            std::chrono::seconds(10)),
+        L"Settings did not settle into the V1 model's unconditioned capability state.");
+
+    auto const legacyModelResidencyButton = WaitForEnabledDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"SettingsModelResidencyButton",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        legacyModelResidencyButton.get(),
+        L"Selected V1 model did not settle into a ready state.");
+
+    auto const capabilityLibraryNavItem = WaitForDescendantByAutomationId(
+        automation.get(),
+        rootElement.get(),
+        L"LibraryNavItem",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        capabilityLibraryNavItem.get(),
+        L"Library navigation item was unavailable for legacy capability verification.");
+    ActivateElement(capabilityLibraryNavItem.get());
+
+    auto const capabilityTrackSettingsAutomationId =
+        std::wstring(L"QueueLibraryTrackSettingsButton_") +
+        std::to_wstring(capabilityTrack->trackId);
+    auto const legacyDialog = OpenGenerationOverrideDialogWithRetry(
+        automation.get(),
+        rootElement.get(),
+        capabilityTrackSettingsAutomationId,
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        legacyDialog.get(),
+        L"Generation override dialog did not open for the V1 model after the prior queue action completed.");
+
+    auto const unavailableMixStyleText = WaitForVisibleDescendantByAutomationId(
+        automation.get(),
+        legacyDialog.get(),
+        L"GenerationOverrideMixStyleUnavailableText",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        unavailableMixStyleText.get(),
+        L"V1 model did not expose the unsupported mix-style explanation.");
+    Assert::IsTrue(
+        ContainsCaseInsensitive(ReadElementName(unavailableMixStyleText.get()), L"unconditioned"),
+        L"V1 mix-style explanation did not describe the unconditioned queue behavior.");
+    Assert::IsNull(
+        FindDescendantByAutomationId(
+            automation.get(),
+            legacyDialog.get(),
+            L"GenerationOverrideMixStyleComboBox")
+            .get(),
+        L"V1 model incorrectly exposed a mix-style preset selector.");
+    Assert::IsNull(
+        FindDescendantByAutomationId(
+            automation.get(),
+            legacyDialog.get(),
+            L"GenerationOverrideMixStyleControlsPanel")
+            .get(),
+        L"V1 model incorrectly exposed a mix-style controls panel.");
+    for (auto const controlId : directBinauralControlIds)
+    {
+        auto const sliderAutomationId =
+            L"GenerationOverrideMixStyle_" + std::wstring(controlId) + L"_Slider";
+        Assert::IsNull(
+            FindDescendantByAutomationId(
+                automation.get(),
+                legacyDialog.get(),
+                sliderAutomationId)
+                .get(),
+            L"V1 model incorrectly exposed a direct-binaural mix-style slider.");
+    }
+    for (auto const controlId : speakerOnlyControlIds)
+    {
+        auto const sliderAutomationId =
+            L"GenerationOverrideMixStyle_" + std::wstring(controlId) + L"_Slider";
+        Assert::IsNull(
+            FindDescendantByAutomationId(
+                automation.get(),
+                legacyDialog.get(),
+                sliderAutomationId)
+                .get(),
+            L"V1 model incorrectly exposed a speaker-layout mix-style slider.");
+    }
+
+    auto const cancelLegacyDialogButton = WaitForDescendantByNameAndControlType(
+        automation.get(),
+        legacyDialog.get(),
+        L"Cancel",
+        UIA_ButtonControlTypeId,
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        cancelLegacyDialogButton.get(),
+        L"V1 generation override dialog cancel button was not found.");
+    ActivateElement(cancelLegacyDialogButton.get());
+    Assert::IsTrue(
+        WaitForDescendantToDisappearByAutomationId(
+            automation.get(),
+            rootElement.get(),
+            L"GenerationOverrideDialog",
+            std::chrono::seconds(10)),
+        L"V1 generation override dialog did not close after cancellation.");
+
+    process.Close(windowHandle);
+
+    auto const firstQueuedJob = TakeNextQueuedLibraryGenerationJob(stateRoot.native());
+    auto const secondQueuedJob = TakeNextQueuedLibraryGenerationJob(stateRoot.native());
+    auto const excessQueuedJob = TakeNextQueuedLibraryGenerationJob(stateRoot.native());
+    Assert::IsTrue(firstQueuedJob.has_value(), L"Bulk override action did not persist a queue job.");
+    Assert::IsTrue(secondQueuedJob.has_value(), L"Per-track override action did not persist a queue job.");
+    Assert::IsFalse(
+        excessQueuedJob.has_value(),
+        L"Override actions persisted an unexpected extra queue job.");
+
+    Assert::AreEqual(
+        firstTrack->trackId,
+        firstQueuedJob->trackId,
+        L"The first persisted job did not come from the bulk-selected track.");
+    Assert::AreEqual(
+        L"euler",
+        firstQueuedJob->inferenceSolver.c_str(),
+        L"Bulk override path did not snapshot its explicit sampler.");
+    Assert::AreEqual(
+        static_cast<int64_t>(37),
+        firstQueuedJob->inferenceSolverSteps,
+        L"Bulk override path did not snapshot its explicit step count.");
+    Assert::AreEqual(
+        L"Balanced",
+        firstQueuedJob->mixStyleLabel.c_str(),
+        L"Bulk override path did not snapshot its app-owned mix preset label.");
+    Assert::IsTrue(
+        firstQueuedJob->mixStyle.has_value(),
+        L"Bulk override path did not snapshot its conditioned mix vector.");
+    Assert::AreEqual(
+        static_cast<size_t>(10),
+        firstQueuedJob->mixStyle->size(),
+        L"Bulk override path projected the wrong direct-binaural mix dimension.");
+
+    Assert::AreEqual(
+        secondTrack->trackId,
+        secondQueuedJob->trackId,
+        L"The second persisted job did not come from the keyed per-track action.");
+    Assert::AreEqual(
+        L"heun",
+        secondQueuedJob->inferenceSolver.c_str(),
+        L"Per-track override path did not snapshot its distinct sampler.");
+    Assert::AreEqual(
+        static_cast<int64_t>(19),
+        secondQueuedJob->inferenceSolverSteps,
+        L"Per-track override path did not snapshot its distinct step count.");
+    Assert::AreEqual(
+        L"Front focus",
+        secondQueuedJob->mixStyleLabel.c_str(),
+        L"Per-track override path did not snapshot its distinct mix preset label.");
+    Assert::IsTrue(
+        secondQueuedJob->mixStyle.has_value(),
+        L"Per-track override path did not snapshot its conditioned mix vector.");
+    Assert::AreEqual(
+        static_cast<size_t>(10),
+        secondQueuedJob->mixStyle->size(),
+        L"Per-track override path projected the wrong direct-binaural mix dimension.");
 }
 
 S2S_PACKAGED_UI_TEST_ATTRIBUTES(LibraryQueueGenerationCompletesThroughPackagedShell)
@@ -396,7 +1417,7 @@ TEST_METHOD(LibraryQueueGenerationCompletesThroughPackagedShell)
     EnsureLibraryStateDatabase(stateRoot.native());
     EnsureShellStateDatabase(stateRoot.native());
     EnsureReadyModelBundle(stateRoot / L"models" / modelTitle);
-    EnsureStereoPcm16WaveFile(libraryRoot / (trackTitle + L".wav"));
+    StageGenerationInputAudio(libraryRoot, trackTitle);
     AddLibraryRoot(stateRoot.native(), libraryRoot.native());
 
     auto const seededTracks = LoadLibraryTracks(stateRoot.native());
@@ -572,15 +1593,56 @@ TEST_METHOD(LibraryRealGenerationCompletesThroughPackagedShell)
                                 ? std::wstring(L"Manual Real Model")
                                 : sourceModelBundle.filename().native();
     auto const trackTitle = std::wstring(L"Manual Real Generation Track");
-    auto const expectedWindowTitle = std::wstring(L"Stereo2Spatial");
+    auto const settingsNamespace =
+        std::wstring(L"manual_real_generation_") +
+        std::to_wstring(std::chrono::steady_clock::now().time_since_epoch().count());
+    auto const windowTitleSuffix = std::wstring(L"[manual-real-generation-ui]");
+    auto const expectedWindowTitle = std::wstring(L"Stereo2Spatial ") + windowTitleSuffix;
     auto const completionTimeout = std::chrono::seconds(ReadGenerationTimeoutSeconds());
+
+    ScopedPackagedLaunchOverrides launchOverrides(
+        stateRoot.wstring(),
+        settingsNamespace,
+        windowTitleSuffix);
 
     EnsureLibraryStateDatabase(stateRoot.native());
     EnsureShellStateDatabase(stateRoot.native());
+    auto const stagedModelBundle = stateRoot / L"models" / modelTitle;
     StageRealModelBundle(
         sourceModelBundle,
-        stateRoot / L"models" / modelTitle);
-    EnsureStereoPcm16WaveFile(libraryRoot / (trackTitle + L".wav"));
+        stagedModelBundle);
+    auto const stagedBundleValidation = ValidateModelBundle(stagedModelBundle);
+    Assert::IsTrue(
+        stagedBundleValidation.isValid,
+        L"The staged real model bundle did not pass validation.");
+    Assert::IsTrue(
+        stagedBundleValidation.capabilities.has_value(),
+        L"The staged real model bundle did not expose typed capabilities.");
+    auto const directBinauralOutput =
+        stagedBundleValidation.capabilities->outputMode ==
+        s2s::model::SpatialOutputMode::DirectBinaural;
+    auto const mixStylePresetId = NormalizeMixStylePresetId(
+        ReadTestEnvironmentVariable(L"STEREO2SPATIAL_REAL_MIX_STYLE_PRESET"));
+    auto const mixStylePresetDisplayName = MixStylePresetDisplayName(mixStylePresetId);
+    if (!mixStylePresetId.empty())
+    {
+        Assert::IsFalse(
+            mixStylePresetDisplayName.empty(),
+            L"STEREO2SPATIAL_REAL_MIX_STYLE_PRESET is not an app-owned preset ID.");
+        auto const& capabilities = *stagedBundleValidation.capabilities;
+        auto const supportsRequestedMixStyle =
+            capabilities.architecture == s2s::model::SpatialModelArchitecture::Waveform &&
+            ((capabilities.outputMode == s2s::model::SpatialOutputMode::DirectBinaural &&
+              capabilities.targetChannels == 2 &&
+              capabilities.mixStyleDim == 10) ||
+             (capabilities.outputMode == s2s::model::SpatialOutputMode::SpeakerLayout &&
+              capabilities.targetChannels == 12 &&
+              capabilities.mixStyleDim == 13));
+        Assert::IsTrue(
+            supportsRequestedMixStyle,
+            L"The requested real mix-style preset requires a supported conditioned waveform model.");
+    }
+    StageGenerationInputAudio(libraryRoot, trackTitle);
     AddLibraryRoot(stateRoot.native(), libraryRoot.native());
 
     auto const seededTracks = LoadLibraryTracks(stateRoot.native());
@@ -636,6 +1698,30 @@ TEST_METHOD(LibraryRealGenerationCompletesThroughPackagedShell)
         L"SettingsModelResidencyButton",
         std::chrono::seconds(20));
     Assert::IsNotNull(modelResidencyButton.get(), L"Selected real model did not settle into a ready state after choosing it.");
+
+    if (!mixStylePresetId.empty())
+    {
+        auto const mixStyleComboBox = WaitForDescendantByAutomationId(
+            automation.get(),
+            rootElement.get(),
+            L"GenerationMixStylePresetComboBox",
+            std::chrono::seconds(20));
+        Assert::IsNotNull(
+            mixStyleComboBox.get(),
+            L"Mix-style preset selector did not appear for the conditioned real model.");
+        ExpandElement(mixStyleComboBox.get());
+
+        auto const presetItem = WaitForDescendantByNameAndControlType(
+            automation.get(),
+            desktopRoot.get(),
+            mixStylePresetDisplayName,
+            UIA_ListItemControlTypeId,
+            std::chrono::seconds(10));
+        Assert::IsNotNull(
+            presetItem.get(),
+            L"Requested app-owned mix-style preset did not appear in the selector.");
+        ActivateElement(presetItem.get());
+    }
 
     auto const libraryNavItem = WaitForDescendantByAutomationId(
         automation.get(),
@@ -703,20 +1789,58 @@ TEST_METHOD(LibraryRealGenerationCompletesThroughPackagedShell)
     Assert::AreEqual(static_cast<size_t>(0), refreshedQueue.size(), L"Completed real generation should not remain in Queue.");
 
     auto const refreshedHistory = LoadGenerationJobHistory(stateRoot.native());
+    auto const completedHistory = std::find_if(
+        refreshedHistory.begin(),
+        refreshedHistory.end(),
+        [&](auto const& entry)
+        {
+            return entry.title == trackTitle;
+        });
     Assert::IsTrue(
-        std::any_of(
-            refreshedHistory.begin(),
-            refreshedHistory.end(),
-            [&](auto const& entry)
-            {
-                return entry.title == trackTitle;
-            }),
+        completedHistory != refreshedHistory.end(),
         L"Completed real generation did not persist to history.");
+    Assert::IsTrue(
+        ContainsCaseInsensitive(completedHistory->summary, L"cuda"),
+        L"Manual real-generation verification did not complete on CUDA.");
+    if (mixStylePresetId.empty())
+    {
+        Assert::IsFalse(
+            completedHistory->mixStyle.has_value(),
+            L"The explicit default must remain unconditioned when no preset was requested.");
+        Assert::IsTrue(
+            completedHistory->mixStyleLabel.empty(),
+            L"Unconditioned generation unexpectedly persisted a mix-style label.");
+    }
+    else
+    {
+        Assert::IsTrue(
+            completedHistory->mixStyle.has_value(),
+            L"Conditioned generation did not persist its queued mix-style vector.");
+        Assert::AreEqual(
+            static_cast<size_t>(stagedBundleValidation.capabilities->mixStyleDim),
+            completedHistory->mixStyle->size(),
+            L"Conditioned generation persisted a vector with the wrong model dimension.");
+        Assert::AreEqual(
+            mixStylePresetDisplayName.c_str(),
+            completedHistory->mixStyleLabel.c_str(),
+            L"Conditioned generation did not persist the selected preset label.");
+    }
 
     auto const refreshedTrack = LoadLibraryTrack(stateRoot.native(), seededTracks.front().trackId);
     Assert::IsTrue(refreshedTrack.has_value(), L"Failed to reload the real generated library track.");
-    Assert::IsTrue(refreshedTrack->hasSpatial, L"Real generated library track did not retain the spatial artifact.");
     Assert::IsTrue(refreshedTrack->hasBinaural, L"Real generated library track did not retain the binaural artifact.");
+    if (directBinauralOutput)
+    {
+        Assert::IsFalse(
+            refreshedTrack->hasSpatial,
+            L"Direct-binaural generation unexpectedly retained a 7.1.4 artifact.");
+    }
+    else
+    {
+        Assert::IsTrue(
+            refreshedTrack->hasSpatial,
+            L"Speaker-layout generation did not retain the 7.1.4 artifact.");
+    }
 }
 }
 ;

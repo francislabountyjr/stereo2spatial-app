@@ -170,7 +170,12 @@ EnqueueLibraryTrackGeneration(
     9001,
     false,
     true,
-    false);
+    false,
+    L"",
+    L"",
+    L"window_major",
+    std::vector<float>{0.25F, 0.5F, 0.75F},
+    L"Balanced");
 
 auto queue = LoadLibraryGenerationQueue(stateRoot.wstring());
 Assert::AreEqual(1, static_cast<int>(queue.size()));
@@ -181,6 +186,10 @@ Assert::IsTrue(runningJob.has_value());
 Assert::AreEqual(tracks[0].trackId, runningJob->trackId);
 Assert::AreEqual(L"Queued Track", runningJob->title.c_str());
 Assert::AreEqual(static_cast<int64_t>(9001), runningJob->generationSeed);
+Assert::AreEqual(L"window_major", runningJob->samplingOrder.c_str());
+Assert::IsTrue(runningJob->mixStyle.has_value());
+Assert::IsTrue(*runningJob->mixStyle == std::vector<float>({0.25F, 0.5F, 0.75F}));
+Assert::AreEqual(L"Balanced", runningJob->mixStyleLabel.c_str());
 
 queue = LoadLibraryGenerationQueue(stateRoot.wstring());
 Assert::AreEqual(1, static_cast<int>(queue.size()));
@@ -406,7 +415,7 @@ TEST_METHOD(EnsureLibraryStateDatabaseMigratesLegacySchemaAndRecordsVersion)
     auto migratedDb = OpenRawDatabase(stateRoot);
     auto const schemaVersion = LoadSchemaVersion(migratedDb.get(), "library_state");
     Assert::IsTrue(schemaVersion.has_value());
-    Assert::AreEqual(6, *schemaVersion);
+    Assert::AreEqual(8, *schemaVersion);
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_tracks", "artist"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_tracks", "album_title"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_tracks", "album_artist"));
@@ -414,6 +423,9 @@ TEST_METHOD(EnsureLibraryStateDatabaseMigratesLegacySchemaAndRecordsVersion)
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_generation_queue", "inference_solver"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_generation_queue", "inference_solver_steps"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_generation_queue", "generation_seed"));
+    Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_generation_queue", "sampling_order"));
+    Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_generation_queue", "mix_style_values"));
+    Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_generation_queue", "mix_style_label"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_generation_queue", "sort_order"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_generation_queue", "attempt_number"));
     Assert::IsTrue(TableHasColumn(migratedDb.get(), "library_generation_queue", "history_job_id"));

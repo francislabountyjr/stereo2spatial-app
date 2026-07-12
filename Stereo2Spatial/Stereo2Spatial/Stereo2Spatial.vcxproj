@@ -255,6 +255,7 @@
     <ClInclude Include="Shell\Catalog\Models\LibraryQueueItem.h" />
     <ClInclude Include="Shell\Catalog\Models\LibraryRootItem.h" />
     <ClInclude Include="Data\LibraryStateDatabase.h" />
+    <ClInclude Include="Data\MixStyleValueSerialization.h" />
     <ClInclude Include="Data\LibraryStateDatabase.Internal.h" />
     <ClInclude Include="Data\LibraryStateDatabase.Roots.Internal.h" />
     <ClInclude Include="Shell\Catalog\Models\LibraryTrackItem.h" />
@@ -272,6 +273,11 @@
     </ClInclude>
     <ClInclude Include="Shell\Generation\ModelBundles\ModelBundleValidation.h" />
     <ClInclude Include="Shell\Catalog\Models\ModelInventoryItem.h" />
+    <ClInclude Include="Shell\Generation\Models\ApprovedModelCatalogItem.h" />
+    <ClInclude Include="Shell\Generation\Models\MixStyleControlItem.h" />
+    <ClInclude Include="Shell\Generation\MixStyleCatalog.h" />
+    <ClInclude Include="Shell\Generation\GenerationOverrideProfiles.h" />
+    <ClInclude Include="Shell\Generation\GenerationOverrideDialog.h" />
     <ClInclude Include="Runtime\NativeGenerationRequestContract.h" />
     <ClInclude Include="Runtime\NativeGenerationRuntime.h" />
     <ClInclude Include="App\Recovery\InterruptedWorkloadRecovery.h" />
@@ -395,6 +401,8 @@
     <ClInclude Include="Shell\Catalog\ShellViewProjection.h" />
     <ClInclude Include="Shell\Catalog\ShellViewProjection.Internal.h" />
     <ClInclude Include="Backend\Model\Stereo2SpatialPipelineContract.h" />
+    <ClInclude Include="Backend\Model\WaveformSpatialDiTModel.h" />
+    <ClInclude Include="Backend\Model\WaveformSpatialDiTWeights.h" />
     <ClInclude Include="Shell\Composition\ShellView.xaml.h">
       <DependentUpon>ShellView.xaml</DependentUpon>
     </ClInclude>
@@ -498,6 +506,15 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="Shell\Catalog\Models\ModelInventoryItem.cpp" />
+    <ClCompile Include="Shell\Generation\Models\ApprovedModelCatalogItem.cpp" />
+    <ClCompile Include="Shell\Generation\Models\MixStyleControlItem.cpp" />
+    <ClCompile Include="Shell\Generation\MixStyleCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationOverrideProfiles.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationOverrideDialog.cpp" />
     <ClCompile Include="Runtime\NativeGenerationRequestContract.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -813,6 +830,9 @@
     <ClCompile Include="Shell\Composition\ShellView.Contexts.Queue.cpp">
       <DependentUpon>ShellView.xaml</DependentUpon>
     </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.GenerationOverrides.cpp">
+      <DependentUpon>ShellView.xaml</DependentUpon>
+    </ClCompile>
     <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.Runtime.cpp">
       <DependentUpon>ShellView.xaml</DependentUpon>
     </ClCompile>
@@ -966,6 +986,14 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
     </ClCompile>
+    <ClCompile Include="Backend\Model\WaveformSpatialDiTModel.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\WaveformSpatialDiTWeights.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DisableSpecificWarnings>4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
     <ClCompile Include="Backend\Model\Stereo2SpatialPipelineContract.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -1114,6 +1142,12 @@
     <Midl Include="Shell\Catalog\Models\ModelInventoryItem.idl">
       <SubType>Code</SubType>
     </Midl>
+    <Midl Include="Shell\Generation\Models\ApprovedModelCatalogItem.idl">
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="Shell\Generation\Models\MixStyleControlItem.idl">
+      <SubType>Code</SubType>
+    </Midl>
     <Midl Include="Shell\Composition\ShellView.idl">
       <SubType>Code</SubType>
       <DependentUpon>ShellView.xaml</DependentUpon>
@@ -1144,6 +1178,12 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="..\..\Assets\ModelPolicy\ApprovedHuggingFaceModelCatalog.json">
+      <Link>ReleasePolicy\ApprovedHuggingFaceModelCatalog.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <DeploymentContent>true</DeploymentContent>
+      <Visible>false</Visible>
+    </Content>
     <Content Include="..\..\Assets\ModelPolicy\RecommendedHuggingFaceBundlePolicy.json">
       <Link>ReleasePolicy\RecommendedHuggingFaceBundlePolicy.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

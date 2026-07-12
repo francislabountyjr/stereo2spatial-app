@@ -47,10 +47,24 @@ struct ShellGenerationSolverStepMutationResult
     int64_t normalizedSteps = 0;
 };
 
+struct ShellGenerationSamplingOrderSelectionMutationResult
+{
+    bool changed = false;
+    std::wstring persistedSamplingOrderId;
+};
+
 struct ShellGenerationSeedMutationResult
 {
     bool changed = false;
     int64_t normalizedSeed = 0;
+};
+
+struct ShellGenerationMixStyleMutationResult
+{
+    bool changed = false;
+    std::wstring persistedModeId{L"unconditioned"};
+    std::array<double, kCanonicalMixStyleControlCount> persistedValues =
+        kDefaultCanonicalMixStyleValues;
 };
 
 ShellSettingsLoadResult NormalizeLoadedShellSettings(
@@ -142,11 +156,34 @@ ShellGenerationSolverStepMutationResult ApplyGenerationSolverSteps(
     ShellSettingsCoordinator& settingsCoordinator,
     ShellSettingsStore const& settingsStore,
     double value);
+ShellGenerationSamplingOrderSelectionMutationResult ApplyGenerationSamplingOrderSelection(
+    ShellSettingsCoordinator& settingsCoordinator,
+    std::wstring_view samplingOrderId);
+ShellGenerationSamplingOrderSelectionMutationResult ApplyGenerationSamplingOrderSelection(
+    ShellSettingsCoordinator& settingsCoordinator,
+    ShellSettingsStore const& settingsStore,
+    std::wstring_view samplingOrderId);
 ShellGenerationSeedMutationResult ApplyGenerationSeed(
     ShellSettingsCoordinator& settingsCoordinator,
     double value);
 ShellGenerationSeedMutationResult ApplyGenerationSeed(
     ShellSettingsCoordinator& settingsCoordinator,
     ShellSettingsStore const& settingsStore,
+    double value);
+ShellGenerationMixStyleMutationResult ApplyGenerationMixStyleModeSelection(
+    ShellSettingsCoordinator& settingsCoordinator,
+    std::wstring_view modeId);
+ShellGenerationMixStyleMutationResult ApplyGenerationMixStyleModeSelection(
+    ShellSettingsCoordinator& settingsCoordinator,
+    ShellSettingsStore const& settingsStore,
+    std::wstring_view modeId);
+ShellGenerationMixStyleMutationResult ApplyGenerationMixStyleControlValue(
+    ShellSettingsCoordinator& settingsCoordinator,
+    std::wstring_view controlId,
+    double value);
+ShellGenerationMixStyleMutationResult ApplyGenerationMixStyleControlValue(
+    ShellSettingsCoordinator& settingsCoordinator,
+    ShellSettingsStore const& settingsStore,
+    std::wstring_view controlId,
     double value);
 } // namespace Stereo2Spatial

@@ -44,7 +44,8 @@ std::vector<LibraryTrackSnapshot> BuildProjectedLibraryTracksCore(
     auto const hasSearch = !searchQuery.empty();
     auto const requiresTrackProjection =
         options.autoDeleteSpatialArtifactEnabled ||
-        options.autoSkipBinauralArtifactEnabled;
+        options.autoSkipBinauralArtifactEnabled ||
+        options.outputMode == s2s::model::SpatialOutputMode::DirectBinaural;
 
     if (!hasSearch && !requiresTrackProjection)
     {

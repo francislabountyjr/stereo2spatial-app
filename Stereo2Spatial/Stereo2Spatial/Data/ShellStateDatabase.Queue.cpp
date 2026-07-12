@@ -1,6 +1,7 @@
 #include "ShellStateDatabase.h"
 
 #include "LibraryStateDatabase.h"
+#include "MixStyleValueSerialization.h"
 #include "ShellStateDatabase.Internal.h"
 
 #include <algorithm>
@@ -105,17 +106,26 @@ int64_t StartQueuedGenerationJobExecution(
                     db.get(),
                     "UPDATE generation_jobs "
                     "SET status = ?, status_detail = ?, error_text = '', "
-                    "inference_solver = ?, inference_solver_steps = ?, generation_seed = ?, "
+                    "inference_solver = ?, inference_solver_steps = ?, sampling_order = ?, mix_style_values = ?, mix_style_label = ?, generation_seed = ?, "
                     "started_at_ms = COALESCE(started_at_ms, ?), updated_at_ms = ? "
                     "WHERE id = ? AND status IN ('Prepared', 'Running');");
                 BindText(updateExisting.get(), 1, GenerationJobStatusToken(GenerationJobStatus::Running));
                 BindText(updateExisting.get(), 2, effectiveStatusDetail);
                 BindText(updateExisting.get(), 3, job.inferenceSolver);
-                if (sqlite3_bind_int64(updateExisting.get(), 4, job.inferenceSolverSteps) != SQLITE_OK ||
-                    sqlite3_bind_int64(updateExisting.get(), 5, job.generationSeed) != SQLITE_OK ||
-                    sqlite3_bind_int64(updateExisting.get(), 6, nowMs) != SQLITE_OK ||
-                    sqlite3_bind_int64(updateExisting.get(), 7, nowMs) != SQLITE_OK ||
-                    sqlite3_bind_int64(updateExisting.get(), 8, storedHistoryJobId) != SQLITE_OK)
+                if (sqlite3_bind_int64(updateExisting.get(), 4, job.inferenceSolverSteps) != SQLITE_OK)
+                {
+                    throw std::runtime_error(sqlite3_errmsg(db.get()));
+                }
+                BindText(updateExisting.get(), 5, job.samplingOrder);
+                BindText(
+                    updateExisting.get(),
+                    6,
+                    MixStyleValueSerialization::Serialize(job.mixStyle));
+                BindText(updateExisting.get(), 7, job.mixStyleLabel);
+                if (sqlite3_bind_int64(updateExisting.get(), 8, job.generationSeed) != SQLITE_OK ||
+                    sqlite3_bind_int64(updateExisting.get(), 9, nowMs) != SQLITE_OK ||
+                    sqlite3_bind_int64(updateExisting.get(), 10, nowMs) != SQLITE_OK ||
+                    sqlite3_bind_int64(updateExisting.get(), 11, storedHistoryJobId) != SQLITE_OK)
                 {
                     throw std::runtime_error(sqlite3_errmsg(db.get()));
                 }
@@ -143,8 +153,8 @@ int64_t StartQueuedGenerationJobExecution(
                 "created_at_ms, updated_at_ms, session_name, input_title, input_path, "
                 "model_title, model_path, model_provenance_kind, model_provenance_value, hrtf_title, hrtf_path, output_root, "
                 "queue_job_id, queue_attempt, status, started_at_ms, status_detail, error_text, "
-                "inference_solver, inference_solver_steps, generation_seed"
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);");
+                "inference_solver, inference_solver_steps, sampling_order, mix_style_values, mix_style_label, generation_seed"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);");
             if (sqlite3_bind_int64(insert.get(), 1, nowMs) != SQLITE_OK ||
                 sqlite3_bind_int64(insert.get(), 2, nowMs) != SQLITE_OK)
             {
@@ -173,8 +183,17 @@ int64_t StartQueuedGenerationJobExecution(
             BindText(insert.get(), 17, effectiveStatusDetail);
             BindText(insert.get(), 18, L"");
             BindText(insert.get(), 19, job.inferenceSolver);
-            if (sqlite3_bind_int64(insert.get(), 20, job.inferenceSolverSteps) != SQLITE_OK ||
-                sqlite3_bind_int64(insert.get(), 21, job.generationSeed) != SQLITE_OK)
+            if (sqlite3_bind_int64(insert.get(), 20, job.inferenceSolverSteps) != SQLITE_OK)
+            {
+                throw std::runtime_error(sqlite3_errmsg(db.get()));
+            }
+            BindText(insert.get(), 21, job.samplingOrder);
+            BindText(
+                insert.get(),
+                22,
+                MixStyleValueSerialization::Serialize(job.mixStyle));
+            BindText(insert.get(), 23, job.mixStyleLabel);
+            if (sqlite3_bind_int64(insert.get(), 24, job.generationSeed) != SQLITE_OK)
             {
                 throw std::runtime_error(sqlite3_errmsg(db.get()));
             }

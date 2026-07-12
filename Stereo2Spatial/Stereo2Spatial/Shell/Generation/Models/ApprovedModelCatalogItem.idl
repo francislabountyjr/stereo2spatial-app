@@ -1,0 +1,25 @@
+import "Shell/Catalog/Models/ModelInventoryItem.idl";
+
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass ApprovedModelCatalogItem : Windows.Foundation.IStringable
+    {
+        ApprovedModelCatalogItem(
+            String modelId,
+            String displayName,
+            ModelArchitecture architecture,
+            ModelOutputMode outputMode,
+            Boolean available);
+        String ModelId{ get; };
+        String DisplayName{ get; };
+        ModelArchitecture Architecture{ get; };
+        ModelOutputMode OutputMode{ get; };
+        Boolean IsAvailable{ get; };
+        String ArchitectureLabel{ get; };
+        String OutputLabel{ get; };
+        String AvailabilityLabel{ get; };
+        String CapabilitySummary{ get; };
+        String CatalogSummary{ get; };
+    }
+}

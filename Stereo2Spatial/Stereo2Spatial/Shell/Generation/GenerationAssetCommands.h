@@ -15,7 +15,8 @@ namespace Stereo2Spatial
 {
 struct ShellGenerationAssetOperationState
 {
-    std::wstring recommendedModelDownloadSummary{L"Download the Stereo2Spatial model."};
+    std::wstring recommendedModelDownloadSummary{L"Choose an approved model to download."};
+    std::wstring downloadModelId;
     bool importModelInFlight = false;
     bool importHrtfInFlight = false;
     bool downloadRecommendedModelInFlight = false;
@@ -35,6 +36,7 @@ struct ShellGenerationAssetOperationAccess
     std::function<bool(ShellGenerationAssetBusyState busyState)> isBusy;
     std::function<void(ShellGenerationAssetBusyState busyState, bool value)> setBusy;
     std::function<void(std::wstring summary)> setRecommendedModelDownloadSummary;
+    std::function<void(std::wstring modelId)> setDownloadModelId;
 };
 
 inline ShellGenerationAssetOperationAccess BindShellGenerationAssetOperationState(
@@ -82,6 +84,11 @@ inline ShellGenerationAssetOperationAccess BindShellGenerationAssetOperationStat
         {
             state.recommendedModelDownloadSummary = std::move(summary);
         },
+        .setDownloadModelId =
+            [&state](std::wstring modelId)
+        {
+            state.downloadModelId = std::move(modelId);
+        },
     };
 }
 
@@ -122,6 +129,12 @@ struct ShellGenerationAssetCommandContext
         HuggingFaceDownloadProgressCallback const& progressCallback,
         HuggingFaceCancellationCallback const& cancellationCallback)>
         executeRecommendedModelDownload;
+    std::function<ShellRecommendedModelDownloadExecutionResult(
+        std::filesystem::path const& modelsRoot,
+        std::wstring_view modelId,
+        HuggingFaceDownloadProgressCallback const& progressCallback,
+        HuggingFaceCancellationCallback const& cancellationCallback)>
+        executeCatalogModelDownload;
     std::function<ShellModelResidencyExecutionResult(
         ShellGenerationAssetsUiState const& state,
         std::optional<ShellSelectedModelDetails> const& selectedModel,
@@ -138,6 +151,10 @@ winrt::Windows::Foundation::IAsyncAction ExecuteImportHrtfCommandAsync(
 winrt::Windows::Foundation::IAsyncAction ExecuteDownloadRecommendedModelCommandAsync(
     ShellGenerationAssetCommandContext context,
     ShellGenerationAssetOperationAccess operationAccess);
+winrt::Windows::Foundation::IAsyncAction ExecuteDownloadCatalogModelCommandAsync(
+    ShellGenerationAssetCommandContext context,
+    ShellGenerationAssetOperationAccess operationAccess,
+    std::wstring modelId);
 winrt::Windows::Foundation::IAsyncAction ExecuteToggleModelResidencyCommandAsync(
     ShellGenerationAssetCommandContext context,
     ShellGenerationAssetOperationAccess operationAccess);

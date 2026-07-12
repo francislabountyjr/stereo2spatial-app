@@ -10,6 +10,8 @@
 #include "Shell/Interaction/ShellSelectionInteractionHandlers.h"
 #include "Shell/Infrastructure/ShellRetainedAsyncActionUtilities.h"
 
+#include <utility>
+
 using namespace winrt;
 
 namespace winrt::Stereo2Spatial::implementation
@@ -168,6 +170,31 @@ void ShellView::AttachSettingsCommandHandlers()
                     });
             }
         });
+    m_shellGenerationSettingsCommands->AttachDownloadCatalogModelHandler(
+        [weak](std::wstring modelId)
+        {
+            if (auto self = weak.get())
+            {
+                auto* const generationAssetsDomainState = &self->m_generationAssetsDomainState;
+                ::Stereo2Spatial::StartRetainedAsyncAction(
+                    *self,
+                    generationAssetsDomainState->recommendedModelDownloadOperation,
+                    generationAssetsDomainState->operationState.downloadRecommendedModelInFlight,
+                    [self, generationAssetsDomainState, modelId = std::move(modelId)]()
+                    {
+                        return ::Stereo2Spatial::ExecuteDownloadCatalogModelCommandAsync(
+                            ::Stereo2Spatial::BuildShellGenerationAssetCommandContext(
+                                self->BuildGenerationAssetRuntimeServices()),
+                            ::Stereo2Spatial::BindShellGenerationAssetOperationState(
+                                generationAssetsDomainState->operationState),
+                            modelId);
+                    },
+                    [generationAssetsDomainState](auto&)
+                    {
+                        generationAssetsDomainState->recommendedModelDownloadOperation = nullptr;
+                    });
+            }
+        });
     m_shellGenerationSettingsCommands->AttachImportModelHandler(
         [weak]()
         {
@@ -215,7 +242,7 @@ void ShellView::AttachSettingsCommandHandlers()
                 ::Stereo2Spatial::CancelRetainedAsyncAction(
                     generationAssetsDomainState->recommendedModelDownloadOperation,
                     generationAssetsDomainState->operationState.downloadRecommendedModelInFlight,
-                    L"Cancelling recommended model download...",
+                    L"Cancelling model download...",
                     [self](winrt::hstring const& summary)
                     {
                         self->UpdateActionSummary(summary);

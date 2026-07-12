@@ -15,6 +15,7 @@
 #include "Shell/Catalog/CatalogDomainState.h"
 #include "Shell/Playback/PlaybackDomainState.h"
 #include "Shell/Generation/GenerationAssetsDomainState.h"
+#include "Shell/Generation/GenerationOverrideProfiles.h"
 #include "Shell/Infrastructure/ShellConfigurationDomainState.h"
 #include "Shell/Maintenance/ShellMaintenanceOperationState.h"
 #include "Shell/Composition/ShellViewLifecycleState.h"
@@ -158,6 +159,7 @@ struct ShellView : ShellViewT<ShellView>
     ::Stereo2Spatial::ShellGenerationAssetsDomainState m_generationAssetsDomainState;
     ::Stereo2Spatial::ShellPlaybackDomainState m_playbackDomainState;
     ::Stereo2Spatial::ShellConfigurationDomainState m_configurationDomainState;
+    bool m_generationOverrideDialogInFlight = false;
     std::shared_ptr<::Stereo2Spatial::ShellCatalogReadAccess> m_shellCatalogReadAccess;
     std::shared_ptr<::Stereo2Spatial::ShellConfigurationReadAccess> m_shellConfigurationReadAccess;
     std::shared_ptr<::Stereo2Spatial::ShellGenerationAssetsReadAccess> m_shellGenerationAssetsReadAccess;
@@ -226,7 +228,12 @@ struct ShellView : ShellViewT<ShellView>
     [[nodiscard]] ::Stereo2Spatial::ShellMaintenanceCommandContext BuildMaintenanceCommandContext();
     [[nodiscard]] ::Stereo2Spatial::ShellGenerationAssetRuntimeServices BuildGenerationAssetRuntimeServices();
     [[nodiscard]] ::Stereo2Spatial::ShellLibraryInteractionContext BuildLibraryInteractionContext();
-    [[nodiscard]] ::Stereo2Spatial::ShellLibraryQueueCommandContext BuildLibraryQueueCommandContext();
+    [[nodiscard]] ::Stereo2Spatial::ShellLibraryQueueCommandContext BuildLibraryQueueCommandContext(
+        std::optional<::Stereo2Spatial::ResolvedGenerationQueueOverrides> generationOverrides = std::nullopt,
+        std::optional<::Stereo2Spatial::ShellSelectedModelDetails> selectedModelSnapshot = std::nullopt,
+        std::optional<std::vector<int64_t>> selectedTrackIdsSnapshot = std::nullopt);
+    winrt::Windows::Foundation::IAsyncAction QueueWithGenerationOverridesAsync(
+        std::optional<int64_t> trackId);
     [[nodiscard]] ::Stereo2Spatial::ShellSectionInteractionContext BuildSectionInteractionContext();
     [[nodiscard]] ::Stereo2Spatial::ShellSettingsInteractionContext BuildSettingsInteractionContext();
     [[nodiscard]] ::Stereo2Spatial::ShellThemeInteractionContext BuildThemeInteractionContext();

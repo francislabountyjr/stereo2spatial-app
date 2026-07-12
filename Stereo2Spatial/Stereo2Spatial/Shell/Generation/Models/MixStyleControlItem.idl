@@ -1,0 +1,18 @@
+namespace Stereo2Spatial
+{
+    [default_interface]
+    runtimeclass MixStyleControlItem : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        MixStyleControlItem(
+            String key,
+            String displayName,
+            String description,
+            Double initialValue);
+
+        String Key{ get; };
+        String DisplayName{ get; };
+        String Description{ get; };
+        String AutomationId{ get; };
+        Double Value{ get; set; };
+    }
+}

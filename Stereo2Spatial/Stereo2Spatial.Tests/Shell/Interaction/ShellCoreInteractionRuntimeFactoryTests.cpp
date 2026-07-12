@@ -341,6 +341,11 @@ struct CoreInteractionRuntimeHarness
                 savedKey = key;
                 savedValue = value;
             },
+            .queueProjectionRefresh =
+                [this]()
+            {
+                ++queueRefreshCount;
+            },
             .pathTokensEqual =
                 [](std::wstring_view const left, std::wstring_view const right)
             {
@@ -517,6 +522,7 @@ TEST_METHOD(BuildShellSelectionAndSettingsContextsForwardCallbacks)
     selectionContext.raisePropertyChanged(L"SelectedModelSummary");
     selectionContext.updateActionSummary(L"Selection updated");
     selectionContext.saveString(L"selected_model_path", LR"(E:\models\atlas)");
+    selectionContext.queueProjectionRefresh();
 
     Assert::AreEqual(1, harness.libraryPropertyChanges);
     Assert::AreEqual(1, harness.playbackPropertyChanges);
@@ -524,6 +530,7 @@ TEST_METHOD(BuildShellSelectionAndSettingsContextsForwardCallbacks)
     Assert::AreEqual(L"Selection updated", harness.actionSummary.c_str());
     Assert::AreEqual(L"selected_model_path", harness.savedKey.c_str());
     Assert::AreEqual(LR"(E:\models\atlas)", harness.savedValue.c_str());
+    Assert::AreEqual(1, harness.queueRefreshCount);
     Assert::IsTrue(selectionContext.pathTokensEqual(L"left", L"left"));
     Assert::IsFalse(selectionContext.pathTokensEqual(L"left", L"right"));
 
@@ -535,7 +542,7 @@ TEST_METHOD(BuildShellSelectionAndSettingsContextsForwardCallbacks)
     settingsContext.logDiagnosticsInfo(L"settings", L"updated");
 
     Assert::AreEqual(L"PreferGpuEnabled", harness.raisedPropertyName.c_str());
-    Assert::AreEqual(1, harness.queueRefreshCount);
+    Assert::AreEqual(2, harness.queueRefreshCount);
     Assert::IsTrue(harness.crashDumpEnabled);
     Assert::AreEqual(L"settings", harness.diagnosticsEventName.c_str());
     Assert::AreEqual(L"updated", harness.diagnosticsMessage.c_str());

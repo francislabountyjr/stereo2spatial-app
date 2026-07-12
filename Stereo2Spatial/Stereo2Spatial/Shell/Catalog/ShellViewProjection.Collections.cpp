@@ -2,6 +2,33 @@
 
 namespace Stereo2Spatial::Detail::ShellViewProjection
 {
+namespace
+{
+std::wstring ModelArchitectureSearchText(ModelInventorySnapshot const& model)
+{
+    if (!model.hasCapabilities)
+    {
+        return {};
+    }
+    return model.architecture == s2s::model::SpatialModelArchitecture::LegacyVae
+               ? L"V1 EAR-VAE legacy_vae"
+               : L"V2 waveform";
+}
+
+std::wstring ModelOutputSearchText(ModelInventorySnapshot const& model)
+{
+    if (!model.hasCapabilities)
+    {
+        return {};
+    }
+    if (model.outputMode == s2s::model::SpatialOutputMode::DirectBinaural)
+    {
+        return L"Direct binaural";
+    }
+    return model.channelLayout + L" speaker layout";
+}
+} // namespace
+
 std::vector<LibraryRootSnapshot> BuildProjectedLibraryRootsCore(
     std::vector<LibraryRootSnapshot> const& libraryRoots,
     std::wstring_view const searchQuery)
@@ -37,9 +64,17 @@ std::vector<ModelInventorySnapshot> BuildProjectedModelInventoryCore(
     projectedInventory.reserve(modelInventory.size());
     for (auto const& model : modelInventory)
     {
+        auto const architecture = ModelArchitectureSearchText(model);
+        auto const output = ModelOutputSearchText(model);
         if (MatchesProjectedSearch(
                 searchQuery,
-                {model.title, model.summary, model.pathText, model.contractSummary, model.status}))
+                {model.title,
+                 model.summary,
+                 model.pathText,
+                 model.contractSummary,
+                 model.status,
+                 architecture,
+                 output}))
         {
             projectedInventory.push_back(model);
         }

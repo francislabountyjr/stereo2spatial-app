@@ -22,6 +22,7 @@ struct ShellSelectionInteractionContext
     std::function<void(std::wstring_view propertyName)> raisePropertyChanged;
     std::function<void(std::wstring_view summary)> updateActionSummary;
     std::function<void(std::wstring_view key, std::wstring_view value)> saveString;
+    std::function<void()> queueProjectionRefresh;
     std::function<bool(std::wstring_view left, std::wstring_view right)> pathTokensEqual;
 };
 

@@ -76,6 +76,7 @@ struct SelectionInteractionHarness
 {
     int libraryPropertyRaiseCount = 0;
     int playbackPropertyRaiseCount = 0;
+    int projectionRefreshCount = 0;
     std::vector<std::wstring> raisedPropertyNames;
     std::vector<std::pair<std::wstring, std::wstring>> savedStrings;
     std::wstring actionSummary;
@@ -107,6 +108,11 @@ struct SelectionInteractionHarness
                 [this](std::wstring_view const key, std::wstring_view const value)
             {
                 savedStrings.emplace_back(std::wstring(key), std::wstring(value));
+            },
+            .queueProjectionRefresh =
+                [this]()
+            {
+                ++projectionRefreshCount;
             },
             .pathTokensEqual =
                 [](std::wstring_view const left, std::wstring_view const right)
@@ -338,16 +344,28 @@ TEST_METHOD(ExecuteSelectedModelInteractionPersistsAndRaisesProjectedProperties)
         LR"(E:\Models\Recommended)",
         selectedModelPath.c_str());
     Assert::AreEqual(size_t{1}, harness.savedStrings.size());
+    Assert::AreEqual(1, harness.projectionRefreshCount);
     Assert::AreEqual(L"selected_model_path", harness.savedStrings[0].first.c_str());
     auto const selectedModelTitle = std::wstring(recommended.Title());
     Assert::AreEqual(L"Recommended bundle", selectedModelTitle.c_str());
     Assert::AreEqual(L"Selected model: Recommended bundle.", harness.actionSummary.c_str());
-    Assert::AreEqual(size_t{5}, harness.raisedPropertyNames.size());
+    Assert::AreEqual(size_t{16}, harness.raisedPropertyNames.size());
     Assert::AreEqual(L"SelectedModel", harness.raisedPropertyNames[0].c_str());
     Assert::AreEqual(L"SelectedModelSummary", harness.raisedPropertyNames[1].c_str());
-    Assert::AreEqual(L"CanToggleSelectedModelResidency", harness.raisedPropertyNames[2].c_str());
-    Assert::AreEqual(L"ModelResidencyButtonLabel", harness.raisedPropertyNames[3].c_str());
-    Assert::AreEqual(L"LibraryQueueDefaultsSummary", harness.raisedPropertyNames[4].c_str());
+    Assert::AreEqual(L"IsGenerationMixStyleAvailable", harness.raisedPropertyNames[2].c_str());
+    Assert::AreEqual(L"IsGenerationMixStyleConditioned", harness.raisedPropertyNames[3].c_str());
+    Assert::AreEqual(L"GenerationMixStylePresetSelectionIndex", harness.raisedPropertyNames[4].c_str());
+    Assert::AreEqual(L"GenerationMixStyleControls", harness.raisedPropertyNames[5].c_str());
+    Assert::AreEqual(L"GenerationMixStyleAvailabilitySummary", harness.raisedPropertyNames[6].c_str());
+    Assert::AreEqual(L"GenerationMixStyleDescription", harness.raisedPropertyNames[7].c_str());
+    Assert::AreEqual(L"CanToggleSelectedModelResidency", harness.raisedPropertyNames[8].c_str());
+    Assert::AreEqual(L"ModelResidencyButtonLabel", harness.raisedPropertyNames[9].c_str());
+    Assert::AreEqual(L"LibraryQueueDefaultsSummary", harness.raisedPropertyNames[10].c_str());
+    Assert::AreEqual(L"LibrarySelectionSummary", harness.raisedPropertyNames[11].c_str());
+    Assert::AreEqual(L"CanQueueSelectedLibraryTracks", harness.raisedPropertyNames[12].c_str());
+    Assert::AreEqual(L"IsHrtfAvailableForSelectedModel", harness.raisedPropertyNames[13].c_str());
+    Assert::AreEqual(L"IsDirectBinauralModelSelected", harness.raisedPropertyNames[14].c_str());
+    Assert::AreEqual(L"DirectBinauralHrtfSummary", harness.raisedPropertyNames[15].c_str());
 
     changed = ::Stereo2Spatial::ExecuteSelectedModelInteraction(
         harness.BuildContext(),
@@ -359,6 +377,7 @@ TEST_METHOD(ExecuteSelectedModelInteractionPersistsAndRaisesProjectedProperties)
 
     Assert::IsFalse(changed);
     Assert::AreEqual(size_t{1}, harness.savedStrings.size());
+    Assert::AreEqual(1, harness.projectionRefreshCount);
 
     changed = ::Stereo2Spatial::ExecuteSelectedModelInteraction(
         harness.BuildContext(),
@@ -371,6 +390,7 @@ TEST_METHOD(ExecuteSelectedModelInteractionPersistsAndRaisesProjectedProperties)
     Assert::IsTrue(changed);
     Assert::AreEqual(L"", selectedModelPath.c_str());
     Assert::AreEqual(size_t{2}, harness.savedStrings.size());
+    Assert::AreEqual(2, harness.projectionRefreshCount);
     Assert::AreEqual(L"Cleared the model selection.", harness.actionSummary.c_str());
 }
 }

@@ -186,6 +186,13 @@ projectedSnapshot.modelInventory.push_back({
     .status = L"Ready",
     .pathText = L"E:\\models\\recommended",
     .contractSummary = L"Ready",
+    .hasCapabilities = true,
+    .architecture = s2s::model::SpatialModelArchitecture::Waveform,
+    .outputMode = s2s::model::SpatialOutputMode::DirectBinaural,
+    .targetChannels = 2,
+    .mixStyleDim = 10,
+    .sampleRate = 24000,
+    .channelLayout = L"binaural",
 });
 for (int64_t trackId = 1; trackId <= 4; ++trackId)
 {
@@ -217,6 +224,20 @@ Assert::AreEqual(uint32_t{2}, harness.libraryTracks.Size());
 Assert::AreEqual(uint32_t{1}, harness.libraryQueue.Size());
 Assert::AreEqual(uint32_t{1}, harness.historyJobs.Size());
 Assert::AreEqual(uint32_t{1}, harness.modelInventory.Size());
+auto const projectedModel = harness.modelInventory.GetAt(0);
+Assert::AreEqual(
+    L"V2 \u00b7 Waveform \u00b7 Direct binaural \u00b7 Mix-style controls available",
+    projectedModel.CapabilitySummary().c_str());
+Assert::IsTrue(
+    projectedModel.Architecture() ==
+    winrt::Stereo2Spatial::ModelArchitecture::Waveform);
+Assert::IsTrue(
+    projectedModel.OutputMode() ==
+    winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural);
+Assert::AreEqual(2, projectedModel.TargetChannels());
+Assert::AreEqual(10, projectedModel.MixStyleDim());
+Assert::IsTrue(projectedModel.SupportsMixStyleConditioning());
+Assert::IsFalse(projectedModel.UsesHrtf());
 Assert::AreEqual(uint32_t{2}, harness.presenterState.visibleLibraryTrackCount);
 Assert::AreEqual(uint32_t{1}, harness.presenterState.visibleHistoryJobCount);
 Assert::AreEqual(1, harness.restoreSelectionsCallCount);

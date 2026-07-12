@@ -34,6 +34,9 @@ struct ShellLibraryTracksPaneView : ShellLibraryTracksPaneViewT<ShellLibraryTrac
     void OnQueueLibraryTrackClick(
         winrt::Windows::Foundation::IInspectable const& sender,
         Microsoft::UI::Xaml::RoutedEventArgs const& args);
+    void OnQueueLibraryTrackSettingsClick(
+        winrt::Windows::Foundation::IInspectable const& sender,
+        Microsoft::UI::Xaml::RoutedEventArgs const& args);
 
     winrt::event_token PropertyChanged(Microsoft::UI::Xaml::Data::PropertyChangedEventHandler const& handler);
     void PropertyChanged(winrt::event_token const& token) noexcept;

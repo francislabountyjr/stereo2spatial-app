@@ -56,6 +56,9 @@ struct ShellLibraryQueueCommandContext
     std::function<bool()> autoSkipBinauralArtifactEnabled;
     std::function<std::wstring()> generationSolverId;
     std::function<int64_t()> generationSolverSteps;
+    std::function<std::wstring()> generationSamplingOrderId;
+    std::function<std::optional<std::vector<float>>()> generationMixStyleValues;
+    std::function<std::wstring()> generationMixStyleLabel;
     std::function<int64_t()> generationSeed;
     std::function<bool()> preferGpuEnabled;
     std::function<bool()> historySearchActive;

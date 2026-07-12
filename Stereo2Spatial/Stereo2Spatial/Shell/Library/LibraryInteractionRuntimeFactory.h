@@ -15,8 +15,12 @@ struct ShellLibraryInteractionRuntimeServices
     std::function<ShellLibraryTrackBulkSelectionResult()> selectAllVisibleLibraryTracks;
     std::function<void()> clearLibraryTrackSelection;
     std::function<void(int64_t trackId)> queueLibraryTrackGeneration;
+    std::function<winrt::Windows::Foundation::IAsyncAction(int64_t trackId)>
+        queueLibraryTrackGenerationWithOverrides;
     std::function<void(std::wstring rootPath, std::wstring displayName)> removeLibraryRoot;
     std::function<void()> queueSelectedLibraryTracks;
+    std::function<winrt::Windows::Foundation::IAsyncAction()>
+        queueSelectedLibraryTracksWithOverrides;
     std::function<void(bool deleteSpatialArtifacts, bool deleteBinauralArtifacts)> deleteSelectedLibraryArtifacts;
     std::function<void(int64_t queueJobId, ShellLibraryQueueMutationAction action)> modifyLibraryQueueJob;
     std::function<void(int64_t historyJobId, std::wstring title)> removeHistoryJob;

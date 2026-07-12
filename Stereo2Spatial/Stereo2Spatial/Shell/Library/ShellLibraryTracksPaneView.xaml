@@ -48,11 +48,26 @@
                             Click="{x:Bind Host.OnClearLibraryTrackSelectionClick}"
                             Content="Clear"
                             IsEnabled="{x:Bind Host.CanClearLibraryTrackSelection, Mode=OneWay}" />
-                        <Button
-                            automation:AutomationProperties.AutomationId="QueueSelectedLibraryTracksButton"
-                            Click="{x:Bind Host.OnQueueSelectedLibraryTracksClick}"
-                            Content="Queue selected"
-                            IsEnabled="{x:Bind Host.CanQueueSelectedLibraryTracks, Mode=OneWay}" />
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Button
+                                automation:AutomationProperties.AutomationId="QueueSelectedLibraryTracksButton"
+                                Click="{x:Bind Host.OnQueueSelectedLibraryTracksClick}"
+                                Content="Queue selected"
+                                IsEnabled="{x:Bind Host.CanQueueSelectedLibraryTracks, Mode=OneWay}" />
+                            <Button
+                                automation:AutomationProperties.AutomationId="QueueSelectedLibraryTracksSettingsButton"
+                                automation:AutomationProperties.Name="Queue selected generation settings"
+                                Click="{x:Bind Host.OnQueueSelectedLibraryTracksSettingsClick}"
+                                IsEnabled="{x:Bind Host.CanQueueSelectedLibraryTracks, Mode=OneWay}"
+                                MinHeight="36"
+                                MinWidth="36"
+                                ToolTipService.ToolTip="Choose generation settings and queue selected tracks">
+                                <FontIcon
+                                    FontFamily="Segoe Fluent Icons"
+                                    FontSize="14"
+                                    Glyph="&#xE713;" />
+                            </Button>
+                        </StackPanel>
                         <Button
                             Click="{x:Bind Host.OnDeleteSelectedSpatialArtifactsClick}"
                             Content="Delete 7.1.4"
@@ -145,12 +160,27 @@
                                     Content="Compare"
                                     IsEnabled="{x:Bind CanPlayComparison, Mode=OneWay}" />
                             </StackPanel>
-                            <Button
-                                HorizontalAlignment="Right"
-                                Click="OnQueueLibraryTrackClick"
-                                IsEnabled="{x:Bind CanQueueGeneration, Mode=OneWay}">
-                                <TextBlock Text="{x:Bind QueueActionLabel, Mode=OneWay}" />
-                            </Button>
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
+                                <Button
+                                    automation:AutomationProperties.AutomationId="QueueLibraryTrackButton"
+                                    Click="OnQueueLibraryTrackClick"
+                                    IsEnabled="{x:Bind CanQueueGeneration, Mode=OneWay}">
+                                    <TextBlock Text="{x:Bind QueueActionLabel, Mode=OneWay}" />
+                                </Button>
+                                <Button
+                                    automation:AutomationProperties.AutomationId="{x:Bind QueueSettingsAutomationId, Mode=OneTime}"
+                                    automation:AutomationProperties.Name="{x:Bind QueueSettingsAutomationName, Mode=OneTime}"
+                                    Click="OnQueueLibraryTrackSettingsClick"
+                                    IsEnabled="{x:Bind CanQueueGeneration, Mode=OneWay}"
+                                    MinHeight="36"
+                                    MinWidth="36"
+                                    ToolTipService.ToolTip="Choose generation settings and queue this track">
+                                    <FontIcon
+                                        FontFamily="Segoe Fluent Icons"
+                                        FontSize="14"
+                                        Glyph="&#xE713;" />
+                                </Button>
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </DataTemplate>

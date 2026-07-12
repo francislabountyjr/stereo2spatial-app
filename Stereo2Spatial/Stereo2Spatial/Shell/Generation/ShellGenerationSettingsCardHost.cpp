@@ -3,6 +3,7 @@
 #include "Shell/Generation/ShellGenerationSettingsCardHost.h"
 #include "ShellGenerationSettingsCardHost.g.cpp"
 
+#include "Shell/Generation/ModelBundles/HuggingFaceBundleInstall.h"
 #include "Shell/Infrastructure/ShellBindableOwnerUtilities.h"
 #include "Shell/Infrastructure/ShellPropertyChangeNotifier.h"
 #include "Shell/Settings/SettingsCommands.h"
@@ -10,8 +11,72 @@
 using namespace winrt;
 using namespace Windows::Foundation;
 
+namespace
+{
+winrt::Stereo2Spatial::ModelArchitecture ProjectCatalogArchitecture(
+    std::wstring_view const architecture) noexcept
+{
+    if (architecture == L"waveform")
+    {
+        return winrt::Stereo2Spatial::ModelArchitecture::Waveform;
+    }
+    if (architecture == L"legacy_vae")
+    {
+        return winrt::Stereo2Spatial::ModelArchitecture::LegacyVae;
+    }
+    return winrt::Stereo2Spatial::ModelArchitecture::Unknown;
+}
+
+winrt::Stereo2Spatial::ModelOutputMode ProjectCatalogOutputMode(
+    std::wstring_view const outputKind) noexcept
+{
+    if (outputKind == L"direct_binaural")
+    {
+        return winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural;
+    }
+    if (outputKind == L"speaker_layout")
+    {
+        return winrt::Stereo2Spatial::ModelOutputMode::SpeakerLayout;
+    }
+    return winrt::Stereo2Spatial::ModelOutputMode::Unknown;
+}
+} // namespace
+
 namespace winrt::Stereo2Spatial::implementation
 {
+ShellGenerationSettingsCardHost::ShellGenerationSettingsCardHost()
+    : m_downloadModelCatalog(
+          winrt::single_threaded_observable_vector<winrt::Stereo2Spatial::ApprovedModelCatalogItem>())
+{
+    try
+    {
+        auto const& catalog = ::Stereo2Spatial::GetApprovedHuggingFaceModelCatalog();
+        for (auto const& model : catalog.models)
+        {
+            auto const item = winrt::make<winrt::Stereo2Spatial::implementation::ApprovedModelCatalogItem>(
+                winrt::hstring{model.modelId},
+                winrt::hstring{model.displayName},
+                ProjectCatalogArchitecture(model.architecture),
+                ProjectCatalogOutputMode(model.outputKind),
+                model.available);
+            m_downloadModelCatalog.Append(item);
+            if (model.modelId == catalog.recommendedModelId)
+            {
+                m_selectedDownloadModel = item;
+            }
+        }
+
+        if (!m_selectedDownloadModel && m_downloadModelCatalog.Size() > 0)
+        {
+            m_selectedDownloadModel = m_downloadModelCatalog.GetAt(0);
+        }
+    }
+    catch (...)
+    {
+        m_downloadModelCatalogError = L"Approved model catalog is unavailable.";
+    }
+}
+
 ShellGenerationSettingsCardHost::~ShellGenerationSettingsCardHost()
 {
     DetachPropertyChangeNotifier();

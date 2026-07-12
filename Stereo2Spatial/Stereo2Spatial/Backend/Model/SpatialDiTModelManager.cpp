@@ -88,12 +88,34 @@ SpatialDiTLoadResult SpatialDiTModelManager::LoadModel(
         return result;
     }
 
-    SpatialDiT model(runtimeConfig.model);
-    model->to(computePolicy.device, computePolicy.spatialDiTDType);
-    model->eval();
-
-    const SpatialDiTWeightLoadReport loadReport =
-        LoadSpatialDiTWeights(model, runtimeConfig.modelWeightsPath, strictWeights);
+    SpatialDiT legacyModel{nullptr};
+    WaveformSpatialDiT waveformModel{nullptr};
+    SpatialDiTWeightLoadReport loadReport;
+    if (runtimeConfig.model.architecture == SpatialModelArchitecture::LegacyVae)
+    {
+        legacyModel = SpatialDiT(runtimeConfig.model);
+        legacyModel->to(computePolicy.device, computePolicy.spatialDiTDType);
+        legacyModel->eval();
+        loadReport = LoadSpatialDiTWeights(
+            legacyModel,
+            runtimeConfig.modelWeightsPath,
+            strictWeights);
+    }
+    else
+    {
+        waveformModel = WaveformSpatialDiT(runtimeConfig.model);
+        waveformModel->to(computePolicy.device, computePolicy.spatialDiTDType);
+        waveformModel->eval();
+        const auto waveformReport = LoadWaveformSpatialDiTWeights(
+            waveformModel,
+            runtimeConfig.modelWeightsPath,
+            strictWeights);
+        loadReport = SpatialDiTWeightLoadReport{
+            .matchedParameters = waveformReport.matchedParameters,
+            .missingModelKeys = waveformReport.missingModelKeys,
+            .unexpectedBundleKeys = waveformReport.unexpectedBundleKeys,
+        };
+    }
 
     activeModel_ = ActiveModelState{
         .bundleRoot = std::filesystem::path(runtimeConfig.bundleRoot),
@@ -102,7 +124,8 @@ SpatialDiTLoadResult SpatialDiTModelManager::LoadModel(
         .computeDType = computePolicy.spatialDiTDType,
         .runtimeConfig = runtimeConfig,
         .weightLoadReport = loadReport,
-        .model = model,
+        .legacyModel = legacyModel,
+        .waveformModel = waveformModel,
     };
 
     SpatialDiTLoadResult result;
@@ -143,14 +166,7 @@ torch::Tensor SpatialDiTModelManager::Infer(
     const torch::Tensor& zCond,
     const torch::Tensor& validMask)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto& activeModel = RequireActiveModelLocked();
-    torch::InferenceMode guard;
-    return activeModel.model->forward(
-        zt.to(activeModel.device, activeModel.computeDType),
-        t.to(activeModel.device, activeModel.computeDType),
-        zCond.to(activeModel.device, activeModel.computeDType),
-        validMask.defined() ? validMask.to(activeModel.device, torch::kBool) : torch::Tensor());
+    return PredictClean(zt, t, zCond, validMask);
 }
 
 std::tuple<torch::Tensor, torch::Tensor> SpatialDiTModelManager::InferWithMemory(
@@ -160,15 +176,112 @@ std::tuple<torch::Tensor, torch::Tensor> SpatialDiTModelManager::InferWithMemory
     const torch::Tensor& validMask,
     const torch::Tensor& mem)
 {
+    return PredictCleanWithMemory(zt, t, zCond, validMask, {}, {}, mem);
+}
+
+torch::Tensor SpatialDiTModelManager::PredictClean(
+    const torch::Tensor& zt,
+    const torch::Tensor& t,
+    const torch::Tensor& zCond,
+    const torch::Tensor& validMask,
+    const torch::Tensor& mixStyle,
+    const torch::Tensor& amplitudeGain,
+    const torch::Tensor& mem)
+{
     std::lock_guard<std::mutex> lock(mutex_);
     auto& activeModel = RequireActiveModelLocked();
     torch::InferenceMode guard;
-    return activeModel.model->ForwardWithMemory(
-        zt.to(activeModel.device, activeModel.computeDType),
-        t.to(activeModel.device, activeModel.computeDType),
-        zCond.to(activeModel.device, activeModel.computeDType),
-        validMask.defined() ? validMask.to(activeModel.device, torch::kBool) : torch::Tensor(),
-        mem.defined() ? mem.to(activeModel.device, activeModel.computeDType) : torch::Tensor());
+    const torch::Tensor zDevice = zt.to(activeModel.device, activeModel.computeDType);
+    const torch::Tensor tFloat = t.to(activeModel.device, torch::kFloat32);
+    const torch::Tensor condDevice = zCond.to(activeModel.device, activeModel.computeDType);
+    const torch::Tensor maskDevice = validMask.defined()
+                                         ? validMask.to(activeModel.device, torch::kBool)
+                                         : torch::Tensor();
+    const torch::Tensor memoryDevice = mem.defined()
+                                           ? mem.to(activeModel.device, activeModel.computeDType)
+                                           : torch::Tensor();
+
+    if (activeModel.runtimeConfig.model.architecture == SpatialModelArchitecture::Waveform)
+    {
+        return activeModel.waveformModel->forward(
+            zDevice,
+            tFloat,
+            condDevice,
+            maskDevice,
+            mixStyle.defined()
+                ? mixStyle.to(activeModel.device, activeModel.computeDType)
+                : torch::Tensor(),
+            {},
+            amplitudeGain.defined()
+                ? amplitudeGain.to(activeModel.device, activeModel.computeDType)
+                : torch::Tensor(),
+            memoryDevice);
+    }
+
+    const torch::Tensor velocity = activeModel.legacyModel->forward(
+        zDevice,
+        tFloat,
+        condDevice,
+        maskDevice,
+        memoryDevice);
+    const torch::Tensor remaining = (1.0 - tFloat)
+                                        .reshape({tFloat.size(0), 1, 1, 1})
+                                        .to(velocity.dtype());
+    return zDevice + remaining * velocity;
+}
+
+std::tuple<torch::Tensor, torch::Tensor> SpatialDiTModelManager::PredictCleanWithMemory(
+    const torch::Tensor& zt,
+    const torch::Tensor& t,
+    const torch::Tensor& zCond,
+    const torch::Tensor& validMask,
+    const torch::Tensor& mixStyle,
+    const torch::Tensor& amplitudeGain,
+    const torch::Tensor& mem)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto& activeModel = RequireActiveModelLocked();
+    torch::InferenceMode guard;
+    const torch::Tensor zDevice = zt.to(activeModel.device, activeModel.computeDType);
+    const torch::Tensor tFloat = t.to(activeModel.device, torch::kFloat32);
+    const torch::Tensor condDevice = zCond.to(activeModel.device, activeModel.computeDType);
+    const torch::Tensor maskDevice = validMask.defined()
+                                         ? validMask.to(activeModel.device, torch::kBool)
+                                         : torch::Tensor();
+    const torch::Tensor memoryDevice = mem.defined()
+                                           ? mem.to(activeModel.device, activeModel.computeDType)
+                                           : torch::Tensor();
+
+    torch::Tensor prediction;
+    torch::Tensor memOut;
+    if (activeModel.runtimeConfig.model.architecture == SpatialModelArchitecture::Waveform)
+    {
+        std::tie(prediction, memOut) = activeModel.waveformModel->ForwardWithMemory(
+            zDevice,
+            tFloat,
+            condDevice,
+            maskDevice,
+            mixStyle.defined()
+                ? mixStyle.to(activeModel.device, activeModel.computeDType)
+                : torch::Tensor(),
+            {},
+            amplitudeGain.defined()
+                ? amplitudeGain.to(activeModel.device, activeModel.computeDType)
+                : torch::Tensor(),
+            memoryDevice);
+        return {prediction, memOut};
+    }
+
+    std::tie(prediction, memOut) = activeModel.legacyModel->ForwardWithMemory(
+        zDevice,
+        tFloat,
+        condDevice,
+        maskDevice,
+        memoryDevice);
+    const torch::Tensor remaining = (1.0 - tFloat)
+                                        .reshape({tFloat.size(0), 1, 1, 1})
+                                        .to(prediction.dtype());
+    return {zDevice + remaining * prediction, memOut};
 }
 
 torch::Tensor SpatialDiTModelManager::InitMemory(
@@ -177,7 +290,11 @@ torch::Tensor SpatialDiTModelManager::InitMemory(
 {
     std::lock_guard<std::mutex> lock(mutex_);
     const auto& activeModel = RequireActiveModelLocked();
-    return activeModel.model->InitMemory(batchSize, activeModel.device, dtype);
+    if (activeModel.runtimeConfig.model.architecture == SpatialModelArchitecture::Waveform)
+    {
+        return activeModel.waveformModel->InitMemory(batchSize, activeModel.device, dtype);
+    }
+    return activeModel.legacyModel->InitMemory(batchSize, activeModel.device, dtype);
 }
 
 } // namespace s2s::model

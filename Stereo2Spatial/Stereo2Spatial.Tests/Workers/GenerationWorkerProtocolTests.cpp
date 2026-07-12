@@ -71,6 +71,9 @@ request.existingSpatialArtifactPath = L"E:\\Output\\spatial_714.wav";
 request.outputRoot = L"E:\\Output";
 request.devicePreference = "cuda";
 request.solver = "heun";
+request.samplingOrder = "window_major";
+request.mixStyle = std::vector<float>{0.0F, 0.25F, 0.5F, 0.75F, 1.0F};
+request.mixStyleLabel = "Balanced";
 request.regenerateSpatialArtifact = true;
 request.writeBinauralArtifact = false;
 request.deleteSpatialArtifactAfterBinaural = true;
@@ -88,11 +91,22 @@ Assert::AreEqual(
 Assert::AreEqual(request.outputRoot.native().c_str(), roundTrippedRequest.outputRoot.native().c_str());
 Assert::IsTrue(request.devicePreference == roundTrippedRequest.devicePreference);
 Assert::IsTrue(request.solver == roundTrippedRequest.solver);
+Assert::IsTrue(request.samplingOrder == roundTrippedRequest.samplingOrder);
+Assert::IsTrue(roundTrippedRequest.mixStyle.has_value());
+Assert::IsTrue(*request.mixStyle == *roundTrippedRequest.mixStyle);
+Assert::IsTrue(request.mixStyleLabel == roundTrippedRequest.mixStyleLabel);
 Assert::IsTrue(roundTrippedRequest.regenerateSpatialArtifact);
 Assert::IsFalse(roundTrippedRequest.writeBinauralArtifact);
 Assert::IsTrue(roundTrippedRequest.deleteSpatialArtifactAfterBinaural);
 Assert::AreEqual(request.solverSteps, roundTrippedRequest.solverSteps);
 Assert::AreEqual(request.seed, roundTrippedRequest.seed);
+
+auto legacyRequestPayload = SerializeNativeGenerationRequestPayload(request);
+legacyRequestPayload.erase("mix_style");
+legacyRequestPayload.erase("mix_style_label");
+auto const legacyRequest = DeserializeNativeGenerationRequestPayload(legacyRequestPayload);
+Assert::IsFalse(legacyRequest.mixStyle.has_value());
+Assert::IsTrue(legacyRequest.mixStyleLabel.empty());
 
 NativeGenerationResult result;
 result.canonicalBundlePath = request.bundlePath;

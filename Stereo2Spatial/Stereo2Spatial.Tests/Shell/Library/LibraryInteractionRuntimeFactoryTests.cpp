@@ -62,9 +62,11 @@ struct LibraryInteractionRuntimeHarness
     };
     int clearLibraryTrackSelectionCount = 0;
     int64_t queuedTrackId = -1;
+    int64_t queuedOverrideTrackId = -1;
     std::wstring removedRootPath;
     std::wstring removedRootDisplayName;
     int queueSelectedLibraryTracksCount = 0;
+    int queueSelectedLibraryTracksWithOverridesCount = 0;
     bool deleteSelectedSpatialArtifacts = false;
     bool deleteSelectedBinauralArtifacts = false;
     int64_t modifiedQueueJobId = -1;
@@ -133,6 +135,15 @@ struct LibraryInteractionRuntimeHarness
             {
                 queuedTrackId = trackId;
             },
+            .queueLibraryTrackGenerationWithOverrides =
+                [this](int64_t const trackId)
+            {
+                return ImmediateAsync(
+                    [this, trackId]()
+                    {
+                        queuedOverrideTrackId = trackId;
+                    });
+            },
             .removeLibraryRoot =
                 [this](std::wstring rootPath, std::wstring displayName)
             {
@@ -143,6 +154,15 @@ struct LibraryInteractionRuntimeHarness
                 [this]()
             {
                 ++queueSelectedLibraryTracksCount;
+            },
+            .queueSelectedLibraryTracksWithOverrides =
+                [this]()
+            {
+                return ImmediateAsync(
+                    [this]()
+                    {
+                        ++queueSelectedLibraryTracksWithOverridesCount;
+                    });
             },
             .deleteSelectedLibraryArtifacts =
                 [this](bool const deleteSpatial, bool const deleteBinaural)
@@ -240,6 +260,19 @@ TEST_METHOD(BuildShellLibraryInteractionContextDispatchesLibraryAndHistoryMutati
     ::Stereo2Spatial::ExecuteClearLibraryTrackSelectionInteraction(context);
     ::Stereo2Spatial::ExecuteQueueLibraryTrackInteraction(context, 41);
     ::Stereo2Spatial::ExecuteQueueSelectedLibraryTracksInteraction(context);
+    RunAsyncAction(
+        [&]()
+        {
+            return ::Stereo2Spatial::ExecuteQueueLibraryTrackWithGenerationSettingsInteractionAsync(
+                context,
+                42);
+        });
+    RunAsyncAction(
+        [&]()
+        {
+            return ::Stereo2Spatial::ExecuteQueueSelectedLibraryTracksWithGenerationSettingsInteractionAsync(
+                context);
+        });
     ::Stereo2Spatial::ExecuteDeleteSelectedSpatialArtifactsInteraction(context);
     Assert::IsTrue(harness.deleteSelectedSpatialArtifacts);
     Assert::IsFalse(harness.deleteSelectedBinauralArtifacts);
@@ -267,7 +300,9 @@ TEST_METHOD(BuildShellLibraryInteractionContextDispatchesLibraryAndHistoryMutati
         L"Cleared the library bulk selection.",
         harness.actionSummary.c_str());
     Assert::AreEqual(int64_t{41}, harness.queuedTrackId);
+    Assert::AreEqual(int64_t{42}, harness.queuedOverrideTrackId);
     Assert::AreEqual(1, harness.queueSelectedLibraryTracksCount);
+    Assert::AreEqual(1, harness.queueSelectedLibraryTracksWithOverridesCount);
     Assert::IsFalse(harness.deleteSelectedSpatialArtifacts);
     Assert::IsTrue(harness.deleteSelectedBinauralArtifacts);
     Assert::AreEqual(int64_t{9}, harness.modifiedQueueJobId);

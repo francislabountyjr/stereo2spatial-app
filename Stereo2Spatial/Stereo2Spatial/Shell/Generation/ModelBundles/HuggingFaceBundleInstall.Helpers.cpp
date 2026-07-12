@@ -18,6 +18,7 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <unordered_set>
 #include <vector>
 
 #pragma comment(lib, "bcrypt.lib")
@@ -28,6 +29,8 @@ namespace fs = std::filesystem;
 
 constexpr std::wstring_view kRecommendedPolicyRelativePath =
     L"ReleasePolicy\\RecommendedHuggingFaceBundlePolicy.json";
+constexpr std::wstring_view kModelCatalogRelativePath =
+    L"ReleasePolicy\\ApprovedHuggingFaceModelCatalog.json";
 
 std::string NtStatusHexString(NTSTATUS status)
 {
@@ -272,6 +275,11 @@ fs::path RecommendedPolicyPath()
     return CurrentModuleDirectory() / fs::path(kRecommendedPolicyRelativePath);
 }
 
+fs::path ModelCatalogPath()
+{
+    return CurrentModuleDirectory() / fs::path(kModelCatalogRelativePath);
+}
+
 std::wstring ComputeFileSha256(fs::path const& path)
 {
     BCRYPT_ALG_HANDLE rawAlgorithm = nullptr;
@@ -474,19 +482,140 @@ void ThrowIfUnexpectedManagedBundleFilesPresent(
     }
 }
 
-Stereo2Spatial::ApprovedHuggingFaceBundlePolicy LoadApprovedBundlePolicyFromFile(fs::path const& policyPath)
+namespace
 {
-    std::ifstream stream(policyPath, std::ios::binary);
+std::wstring TrimmedCatalogString(std::wstring_view value)
+{
+    auto const first = value.find_first_not_of(L" \t\r\n");
+    if (first == std::wstring_view::npos)
+    {
+        return {};
+    }
+
+    auto const last = value.find_last_not_of(L" \t\r\n");
+    return std::wstring(value.substr(first, last - first + 1));
+}
+
+std::wstring LowercaseCatalogString(std::wstring_view value)
+{
+    std::wstring normalized(value);
+    for (auto& character : normalized)
+    {
+        character = static_cast<wchar_t>(std::towlower(character));
+    }
+    return normalized;
+}
+
+std::wstring NormalizeCatalogModelId(std::wstring_view value)
+{
+    auto normalized = LowercaseCatalogString(TrimmedCatalogString(value));
+    if (normalized.empty())
+    {
+        throw std::runtime_error("Approved Hugging Face model catalog contained an empty model ID.");
+    }
+    for (auto const character : normalized)
+    {
+        if (!((character >= L'a' && character <= L'z') ||
+              (character >= L'0' && character <= L'9') ||
+              character == L'-' ||
+              character == L'_' ||
+              character == L'.'))
+        {
+            throw std::runtime_error("Approved Hugging Face model catalog contained an invalid model ID.");
+        }
+    }
+    return normalized;
+}
+
+nlohmann::json ReadPolicyObject(fs::path const& path, char const* label)
+{
+    std::ifstream stream(path, std::ios::binary);
     if (!stream)
     {
-        throw std::runtime_error("Failed to open the recommended model policy file: " + policyPath.string());
+        throw std::runtime_error(std::string("Failed to open the ") + label + " file: " + path.string());
     }
 
     auto const document = nlohmann::json::parse(stream, nullptr, true, true);
     if (!document.is_object())
     {
-        throw std::runtime_error("Recommended model policy file was not a JSON object.");
+        throw std::runtime_error(std::string(label) + " file was not a JSON object.");
     }
+    return document;
+}
+
+Stereo2Spatial::ApprovedHuggingFaceBundlePolicy ParseApprovedBundlePolicyFields(
+    nlohmann::json const& document)
+{
+    Stereo2Spatial::ApprovedHuggingFaceBundlePolicy policy;
+    policy.repoId = Stereo2Spatial::NormalizeHuggingFaceRepositoryId(
+        JsonStringValue(document, "repo_id"));
+    policy.requestedRevision = NormalizeImmutableRevision(
+        JsonStringValue(document, "requested_revision"));
+    policy.resolvedRevision = NormalizeImmutableRevision(
+        JsonStringValue(document, "resolved_revision"));
+    if (policy.requestedRevision != policy.resolvedRevision)
+    {
+        throw std::runtime_error(
+            "Recommended model policy must pin the requested revision to the immutable resolved revision.");
+    }
+
+    auto const filesIt = document.find("files");
+    if (filesIt == document.end() || !filesIt->is_array() || filesIt->empty())
+    {
+        throw std::runtime_error("Recommended model policy did not define any approved files.");
+    }
+
+    policy.files.reserve(filesIt->size());
+    for (auto const& file : *filesIt)
+    {
+        if (!file.is_object())
+        {
+            throw std::runtime_error("Recommended model policy contained an invalid file entry.");
+        }
+
+        auto const relativePath = JsonStringValue(file, "relative_path");
+        auto const normalizedRelativePath =
+            Stereo2Spatial::NormalizeHuggingFaceRelativePath(relativePath).generic_wstring();
+        auto const sha256 = NormalizeSha256(JsonStringValue(file, "sha256"));
+        auto const sizeIt = file.find("size_bytes");
+        if (sizeIt == file.end() ||
+            (!sizeIt->is_number_unsigned() && !sizeIt->is_number_integer()))
+        {
+            throw std::runtime_error("Recommended model policy contained an invalid file size.");
+        }
+        uint64_t sizeBytes = 0;
+        if (sizeIt->is_number_unsigned())
+        {
+            sizeBytes = sizeIt->get<uint64_t>();
+        }
+        else
+        {
+            auto const signedSize = sizeIt->get<int64_t>();
+            if (signedSize > 0)
+            {
+                sizeBytes = static_cast<uint64_t>(signedSize);
+            }
+        }
+        if (sizeBytes == 0)
+        {
+            throw std::runtime_error("Recommended model policy contained a zero-length file entry.");
+        }
+
+        policy.files.push_back({
+            normalizedRelativePath,
+            sha256,
+            sizeBytes,
+        });
+    }
+
+    [[maybe_unused]] auto const expectations = BuildApprovedBundleExpectationMap(policy);
+    return policy;
+}
+} // namespace
+
+Stereo2Spatial::ApprovedHuggingFaceBundlePolicy LoadApprovedBundlePolicyFromFile(fs::path const& policyPath)
+{
+    auto const document = ReadPolicyObject(policyPath, "recommended model policy");
 
     auto const policyKind = document.value("policy_kind", std::string{});
     if (policyKind != "approved_huggingface_bundle")
@@ -500,54 +629,112 @@ Stereo2Spatial::ApprovedHuggingFaceBundlePolicy LoadApprovedBundlePolicyFromFile
         throw std::runtime_error("Recommended model policy file used an unsupported schema version.");
     }
 
-    Stereo2Spatial::ApprovedHuggingFaceBundlePolicy policy;
-    policy.repoId = winrt::to_hstring(document.value("repo_id", std::string{})).c_str();
-    policy.requestedRevision = NormalizeImmutableRevision(
-        winrt::to_hstring(document.value("requested_revision", std::string{})).c_str());
-    policy.resolvedRevision = NormalizeImmutableRevision(
-        winrt::to_hstring(document.value("resolved_revision", std::string{})).c_str());
-    if (policy.repoId.empty())
+    return ParseApprovedBundlePolicyFields(document);
+}
+
+Stereo2Spatial::ApprovedHuggingFaceModelCatalog LoadApprovedModelCatalogFromFile(fs::path const& catalogPath)
+{
+    auto const document = ReadPolicyObject(catalogPath, "approved model catalog");
+    if (document.value("policy_kind", std::string{}) != "approved_huggingface_model_catalog")
     {
-        throw std::runtime_error("Recommended model policy file did not define a repository ID.");
+        throw std::runtime_error("Approved model catalog used an unsupported policy kind.");
     }
-    if (policy.requestedRevision != policy.resolvedRevision)
+    if (document.value("schema_version", 0) != 1)
     {
-        throw std::runtime_error("Recommended model policy file must pin the requested revision to the immutable resolved revision.");
+        throw std::runtime_error("Approved model catalog used an unsupported schema version.");
     }
 
-    auto const filesIt = document.find("files");
-    if (filesIt == document.end() || !filesIt->is_array() || filesIt->empty())
+    Stereo2Spatial::ApprovedHuggingFaceModelCatalog catalog;
+    catalog.recommendedModelId = NormalizeCatalogModelId(
+        JsonStringValue(document, "recommended_model_id"));
+
+    auto const modelsIt = document.find("models");
+    if (modelsIt == document.end() || !modelsIt->is_array() || modelsIt->empty())
     {
-        throw std::runtime_error("Recommended model policy file did not define any approved files.");
+        throw std::runtime_error("Approved model catalog did not define any models.");
     }
 
-    policy.files.reserve(filesIt->size());
-    for (auto const& file : *filesIt)
+    std::unordered_set<std::wstring> modelIds;
+    catalog.models.reserve(modelsIt->size());
+    for (auto const& modelDocument : *modelsIt)
     {
-        if (!file.is_object())
+        if (!modelDocument.is_object())
         {
-            throw std::runtime_error("Recommended model policy file contained an invalid file entry.");
+            throw std::runtime_error("Approved model catalog contained an invalid model entry.");
         }
 
-        auto const relativePath = winrt::to_hstring(file.value("relative_path", std::string{})).c_str();
-        auto const normalizedRelativePath = Stereo2Spatial::NormalizeHuggingFaceRelativePath(relativePath).generic_wstring();
-        auto const sha256 = NormalizeSha256(
-            winrt::to_hstring(file.value("sha256", std::string{})).c_str());
-        auto const sizeBytes = file.value("size_bytes", static_cast<uint64_t>(0));
-        if (sizeBytes == 0)
+        Stereo2Spatial::ApprovedHuggingFaceModelCatalogEntry model;
+        model.modelId = NormalizeCatalogModelId(JsonStringValue(modelDocument, "id"));
+        if (!modelIds.insert(model.modelId).second)
         {
-            throw std::runtime_error("Recommended model policy file contained a zero-length file entry.");
+            throw std::runtime_error("Approved model catalog contained duplicate model IDs.");
         }
 
-        policy.files.push_back({
-            normalizedRelativePath,
-            sha256,
-            sizeBytes,
+        model.displayName = TrimmedCatalogString(JsonStringValue(modelDocument, "display_name"));
+        model.architecture = LowercaseCatalogString(
+            TrimmedCatalogString(JsonStringValue(modelDocument, "architecture")));
+        model.outputKind = LowercaseCatalogString(
+            TrimmedCatalogString(JsonStringValue(modelDocument, "output_kind")));
+        if (model.displayName.empty())
+        {
+            throw std::runtime_error("Approved model catalog entry did not define a display name.");
+        }
+        if (model.architecture != L"legacy_vae" && model.architecture != L"waveform")
+        {
+            throw std::runtime_error("Approved model catalog entry used an unsupported architecture.");
+        }
+        if (model.outputKind != L"direct_binaural" && model.outputKind != L"speaker_layout")
+        {
+            throw std::runtime_error("Approved model catalog entry used an unsupported output kind.");
+        }
+
+        auto const availableIt = modelDocument.find("available");
+        if (availableIt == modelDocument.end() || !availableIt->is_boolean())
+        {
+            throw std::runtime_error("Approved model catalog entry did not define a boolean availability state.");
+        }
+        model.available = availableIt->get<bool>();
+
+        auto const repoId = TrimmedCatalogString(JsonStringValue(modelDocument, "repo_id"));
+        auto const requestedRevision = TrimmedCatalogString(
+            JsonStringValue(modelDocument, "requested_revision"));
+        auto const resolvedRevision = TrimmedCatalogString(
+            JsonStringValue(modelDocument, "resolved_revision"));
+        auto const filesIt = modelDocument.find("files");
+        if (filesIt == modelDocument.end() || !filesIt->is_array())
+        {
+            throw std::runtime_error("Approved model catalog entry did not define a file manifest.");
+        }
+
+        bool const hasPolicyData = !repoId.empty() ||
+                                   !requestedRevision.empty() ||
+                                   !resolvedRevision.empty() ||
+                                   !filesIt->empty();
+        if (model.available || hasPolicyData)
+        {
+            model.bundlePolicy = ParseApprovedBundlePolicyFields(modelDocument);
+        }
+
+        catalog.models.push_back(std::move(model));
+    }
+
+    auto const recommended = std::find_if(
+        catalog.models.begin(),
+        catalog.models.end(),
+        [&](Stereo2Spatial::ApprovedHuggingFaceModelCatalogEntry const& model)
+        {
+            return model.modelId == catalog.recommendedModelId;
         });
+    if (recommended == catalog.models.end())
+    {
+        throw std::runtime_error("Approved model catalog recommended an unknown model ID.");
+    }
+    if (!recommended->available)
+    {
+        throw std::runtime_error("Approved model catalog recommended a model that is not available.");
     }
 
-    [[maybe_unused]] auto const expectations = BuildApprovedBundleExpectationMap(policy);
-    return policy;
+    return catalog;
 }
 
 void WriteManifestAtomically(

@@ -81,6 +81,16 @@ void ShellLibraryTracksPaneView::OnQueueLibraryTrackClick(
     }
 }
 
+void ShellLibraryTracksPaneView::OnQueueLibraryTrackSettingsClick(
+    Windows::Foundation::IInspectable const& sender,
+    Microsoft::UI::Xaml::RoutedEventArgs const& args)
+{
+    if (auto const host = m_host.get())
+    {
+        host.OnQueueLibraryTrackSettingsClick(sender, args);
+    }
+}
+
 event_token ShellLibraryTracksPaneView::PropertyChanged(
     Microsoft::UI::Xaml::Data::PropertyChangedEventHandler const& handler)
 {

@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <utility>
 
 using namespace winrt;
 using namespace Windows::Foundation;
@@ -151,11 +152,13 @@ IAsyncAction ExecuteImportHrtfCommandAsync(
     }
 }
 
-IAsyncAction ExecuteDownloadRecommendedModelCommandAsync(
+IAsyncAction ExecuteDownloadCatalogModelCommandAsync(
     ShellGenerationAssetCommandContext context,
-    ShellGenerationAssetOperationAccess operationAccess)
+    ShellGenerationAssetOperationAccess operationAccess,
+    std::wstring modelId)
 {
     apartment_context ui;
+    auto const catalogSelection = !modelId.empty();
     auto const cancellation = co_await winrt::get_cancellation_token();
     auto onUiThread = true;
     auto cancelled = false;
@@ -169,13 +172,22 @@ IAsyncAction ExecuteDownloadRecommendedModelCommandAsync(
         }
 
         operationAccess.setBusy(ShellGenerationAssetBusyState::DownloadRecommendedModel, true);
+        if (operationAccess.setDownloadModelId)
+        {
+            operationAccess.setDownloadModelId(modelId);
+        }
         if (operationAccess.setRecommendedModelDownloadSummary)
         {
             operationAccess.setRecommendedModelDownloadSummary(
-                L"Inspecting the recommended model repository...");
+                catalogSelection
+                    ? L"Inspecting the selected model repository..."
+                    : L"Inspecting the recommended model repository...");
         }
         context.raiseGenerationPropertyChanges();
-        context.updateActionSummary(L"Checking the recommended model...");
+        context.updateActionSummary(
+            catalogSelection
+                ? L"Checking the selected model..."
+                : L"Checking the recommended model...");
         auto const shouldAutoSelectDownloadedModel =
             context.generationAssetsUiState().selectedModelPath.empty();
 
@@ -185,17 +197,27 @@ IAsyncAction ExecuteDownloadRecommendedModelCommandAsync(
         co_await winrt::resume_after(std::chrono::milliseconds{1});
         onUiThread = false;
         co_await winrt::resume_background();
-        result = context.executeRecommendedModelDownload(
-            fs::path(context.managedModelsPath),
+        auto const reportProgress =
             [&context](HuggingFaceDownloadProgress const& progress)
-            {
-                context.reportRecommendedModelDownloadProgress(
-                    FormatHuggingFaceDownloadProgress(progress));
-            },
+        {
+            context.reportRecommendedModelDownloadProgress(
+                FormatHuggingFaceDownloadProgress(progress));
+        };
+        auto const isCancelled =
             [cancellation]() noexcept
-            {
-                return cancellation();
-            });
+        {
+            return cancellation();
+        };
+        result = catalogSelection
+                     ? context.executeCatalogModelDownload(
+                           fs::path(context.managedModelsPath),
+                           modelId,
+                           reportProgress,
+                           isCancelled)
+                     : context.executeRecommendedModelDownload(
+                           fs::path(context.managedModelsPath),
+                           reportProgress,
+                           isCancelled);
 
         co_await ui;
         onUiThread = true;
@@ -222,13 +244,17 @@ IAsyncAction ExecuteDownloadRecommendedModelCommandAsync(
         {
             operationAccess.setRecommendedModelDownloadSummary(
                 result.reusedExistingInstall
-                    ? L"Recommended model already present and validated."
+                    ? (catalogSelection
+                           ? L"Selected model already present and validated."
+                           : L"Recommended model already present and validated.")
                     : L"Model downloaded and validated.");
         }
         context.raiseGenerationPropertyChanges();
         context.queueRefresh(
             result.reusedExistingInstall
-                ? L"Reused recommended model."
+                ? (catalogSelection
+                       ? L"Reused selected model."
+                       : L"Reused recommended model.")
                 : L"Downloaded model.");
     }
     catch (winrt::hresult_canceled const&)
@@ -250,7 +276,9 @@ IAsyncAction ExecuteDownloadRecommendedModelCommandAsync(
         if (operationAccess.setRecommendedModelDownloadSummary)
         {
             operationAccess.setRecommendedModelDownloadSummary(
-                L"Recommended model download cancelled.");
+                catalogSelection
+                    ? L"Selected model download cancelled."
+                    : L"Recommended model download cancelled.");
         }
         context.raiseGenerationPropertyChanges();
         co_return;
@@ -266,15 +294,31 @@ IAsyncAction ExecuteDownloadRecommendedModelCommandAsync(
         if (operationAccess.setRecommendedModelDownloadSummary)
         {
             operationAccess.setRecommendedModelDownloadSummary(
-                L"Couldn't download the recommended model.");
+                catalogSelection
+                    ? L"Couldn't download the selected model."
+                    : L"Couldn't download the recommended model.");
         }
         context.raiseGenerationPropertyChanges();
         context.reportUnexpectedAsyncFailure(
             unexpectedError,
             L"model.download_async",
-            L"Downloading the recommended model failed unexpectedly.",
-            L"Couldn't download the recommended model.");
+            catalogSelection
+                ? L"Downloading the selected model failed unexpectedly."
+                : L"Downloading the recommended model failed unexpectedly.",
+            catalogSelection
+                ? L"Couldn't download the selected model."
+                : L"Couldn't download the recommended model.");
     }
+}
+
+IAsyncAction ExecuteDownloadRecommendedModelCommandAsync(
+    ShellGenerationAssetCommandContext context,
+    ShellGenerationAssetOperationAccess operationAccess)
+{
+    return ExecuteDownloadCatalogModelCommandAsync(
+        std::move(context),
+        std::move(operationAccess),
+        {});
 }
 
 IAsyncAction ExecuteToggleModelResidencyCommandAsync(

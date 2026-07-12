@@ -163,6 +163,16 @@ void LibraryTrackItem::QueueActionLabel(hstring const& value) noexcept
     RaisePropertyChanged(L"QueueActionLabel");
 }
 
+hstring LibraryTrackItem::QueueSettingsAutomationId() const
+{
+    return hstring{L"QueueLibraryTrackSettingsButton_"} + m_trackToken;
+}
+
+hstring LibraryTrackItem::QueueSettingsAutomationName() const
+{
+    return hstring{L"Generation settings for "} + m_title;
+}
+
 hstring LibraryTrackItem::Artist() const noexcept
 {
     return m_artist;

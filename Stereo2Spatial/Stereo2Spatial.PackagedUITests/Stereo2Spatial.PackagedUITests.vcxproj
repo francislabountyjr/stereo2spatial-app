@@ -137,6 +137,7 @@
     <ClCompile Include="..\Stereo2Spatial\Shell\Catalog\ShellViewProjection.Tracks.cpp" />
     <ClCompile Include="..\Stereo2Spatial\Backend\Model\EarVaeConfig.cpp" />
     <ClCompile Include="..\Stereo2Spatial\Backend\Model\SpatialDiTConfig.cpp" />
+    <ClCompile Include="..\Stereo2Spatial\Backend\Model\Stereo2SpatialPipelineContract.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Stereo2Spatial\Stereo2Spatial.vcxproj">

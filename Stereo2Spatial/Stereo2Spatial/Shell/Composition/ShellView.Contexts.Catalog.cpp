@@ -150,6 +150,15 @@ namespace winrt::Stereo2Spatial::implementation
                 };
                 launch();
             },
+            .queueLibraryTrackGenerationWithOverrides =
+                [weak](int64_t const trackId) -> IAsyncAction
+            {
+                if (auto self = weak.get())
+                {
+                    auto lifetime = self->get_strong();
+                    co_await self->QueueWithGenerationOverridesAsync(trackId);
+                }
+            },
             .removeLibraryRoot =
                 [weak](std::wstring rootPath, std::wstring displayName)
             {
@@ -176,6 +185,15 @@ namespace winrt::Stereo2Spatial::implementation
                     }
                 };
                 launch();
+            },
+            .queueSelectedLibraryTracksWithOverrides =
+                [weak]() -> IAsyncAction
+            {
+                if (auto self = weak.get())
+                {
+                    auto lifetime = self->get_strong();
+                    co_await self->QueueWithGenerationOverridesAsync(std::nullopt);
+                }
             },
             .deleteSelectedLibraryArtifacts =
                 [weak](bool const deleteSpatialArtifacts, bool const deleteBinauralArtifacts)

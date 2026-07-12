@@ -8,9 +8,32 @@ LibraryQueuePolicyDecision EvaluateLibraryQueuePolicy(
     bool const canQueueGeneration,
     bool const autoDeleteSpatialArtifactEnabled,
     bool const autoSkipBinauralArtifactEnabled,
-    bool const allowRegenerationWhenReady)
+    bool const allowRegenerationWhenReady,
+    s2s::model::SpatialOutputMode const outputMode)
 {
     LibraryQueuePolicyDecision decision;
+    if (outputMode == s2s::model::SpatialOutputMode::DirectBinaural)
+    {
+        decision.readyForPolicy = hasBinaural;
+        auto const explicitRegeneration =
+            allowRegenerationWhenReady &&
+            canQueueGeneration &&
+            decision.readyForPolicy;
+
+        // Direct-binaural jobs do not create or consume a 7.1.4 intermediate.
+        // The existing regeneration flag remains the queue's force-render signal.
+        decision.regenerateSpatialArtifact = explicitRegeneration;
+        decision.writeBinauralArtifact = !hasBinaural || explicitRegeneration;
+        decision.deleteSpatialArtifactAfterBinaural = false;
+        decision.shouldQueue =
+            canQueueGeneration &&
+            (!decision.readyForPolicy || explicitRegeneration);
+        decision.actionLabel = decision.readyForPolicy
+                                   ? (allowRegenerationWhenReady ? L"Regenerate" : L"Ready")
+                                   : L"Queue binaural";
+        return decision;
+    }
+
     auto const wantsBinaural = !autoSkipBinauralArtifactEnabled;
     auto const wantsSpatialFinal = !autoDeleteSpatialArtifactEnabled;
 
@@ -71,14 +94,20 @@ LibraryTrackSnapshot ApplyLibraryTrackProjectionPolicy(
         snapshot.canQueueGeneration,
         options.autoDeleteSpatialArtifactEnabled,
         options.autoSkipBinauralArtifactEnabled,
-        true);
+        true,
+        options.outputMode);
     if (!queueDecision.actionLabel.empty())
     {
         snapshot.queueActionLabel = queueDecision.actionLabel;
     }
     if (snapshot.canQueueGeneration && queueDecision.readyForPolicy)
     {
-        if (options.autoDeleteSpatialArtifactEnabled && snapshot.hasBinaural && !snapshot.hasSpatial)
+        if (options.outputMode == s2s::model::SpatialOutputMode::DirectBinaural)
+        {
+            snapshot.status = L"Binaural Ready";
+            snapshot.badgeText = L"Ready";
+        }
+        else if (options.autoDeleteSpatialArtifactEnabled && snapshot.hasBinaural && !snapshot.hasSpatial)
         {
             snapshot.status = L"Binaural Ready";
             snapshot.badgeText = L"Ready";

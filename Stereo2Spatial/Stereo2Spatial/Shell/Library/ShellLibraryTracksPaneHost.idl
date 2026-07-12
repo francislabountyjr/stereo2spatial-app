@@ -23,9 +23,11 @@ namespace Stereo2Spatial
         void OnPlayLibraryTrackBinauralClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
         void OnPlayLibraryTrackComparisonClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
         void OnQueueLibraryTrackClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnQueueLibraryTrackSettingsClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
         void OnSelectAllLibraryTracksClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
         void OnClearLibraryTrackSelectionClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
         void OnQueueSelectedLibraryTracksClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void OnQueueSelectedLibraryTracksSettingsClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
         void OnDeleteSelectedSpatialArtifactsClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
         void OnDeleteSelectedBinauralArtifactsClick(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
     }

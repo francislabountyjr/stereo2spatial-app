@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Backend/Model/SpatialDiTConfig.h"
 #include "Data/LibraryStateDatabase.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,10 +25,15 @@ struct ShellLibraryGenerationQueueRequest
     std::wstring modelPath;
     std::wstring modelProvenanceKind;
     std::wstring modelProvenanceValue;
+    s2s::model::SpatialOutputMode outputMode =
+        s2s::model::SpatialOutputMode::SpeakerLayout;
     std::wstring hrtfTitle;
     std::wstring hrtfPath;
     std::wstring generationSolverId;
     int64_t generationSolverSteps = 64;
+    std::wstring generationSamplingOrderId{L"timestep_major"};
+    std::optional<std::vector<float>> mixStyle;
+    std::wstring mixStyleLabel;
     int64_t generationSeed = s2s::model::kDefaultInferenceSeed;
 };
 
@@ -56,13 +63,17 @@ ShellLibraryGenerationQueuePlan BuildSingleLibraryTrackQueuePlan(
     std::vector<LibraryTrackSnapshot> const& libraryTracks,
     int64_t trackId,
     bool autoDeleteSpatialArtifactEnabled,
-    bool autoSkipBinauralArtifactEnabled);
+    bool autoSkipBinauralArtifactEnabled,
+    s2s::model::SpatialOutputMode outputMode =
+        s2s::model::SpatialOutputMode::SpeakerLayout);
 ShellLibraryGenerationQueuePlan BuildBulkLibraryTrackQueuePlan(
     std::vector<LibraryTrackSnapshot> const& libraryTracks,
     std::vector<int64_t> const& selectedTrackIds,
     bool autoDeleteSpatialArtifactEnabled,
     bool autoSkipBinauralArtifactEnabled,
-    bool allowRegenerationWhenReady);
+    bool allowRegenerationWhenReady,
+    s2s::model::SpatialOutputMode outputMode =
+        s2s::model::SpatialOutputMode::SpeakerLayout);
 ShellLibraryGenerationQueueExecutionResult EnqueueLibraryGenerationPlan(
     std::wstring_view stateRootPath,
     ShellLibraryGenerationQueueRequest const& request,

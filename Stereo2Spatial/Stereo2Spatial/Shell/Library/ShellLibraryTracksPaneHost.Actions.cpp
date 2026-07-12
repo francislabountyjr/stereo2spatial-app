@@ -99,6 +99,22 @@ void ShellLibraryTracksPaneHost::OnQueueLibraryTrackClick(
     }
 }
 
+void ShellLibraryTracksPaneHost::OnQueueLibraryTrackSettingsClick(
+    IInspectable const& sender,
+    Microsoft::UI::Xaml::RoutedEventArgs const&)
+{
+    auto const trackId = ::Stereo2Spatial::TryResolveLibraryTrackActionTrackId(sender);
+    if (!trackId)
+    {
+        return;
+    }
+
+    if (auto const actionCommands = m_actionCommands.lock())
+    {
+        actionCommands->QueueLibraryTrackWithGenerationSettings(*trackId);
+    }
+}
+
 void ShellLibraryTracksPaneHost::OnClearLibraryTrackSelectionClick(
     IInspectable const&,
     Microsoft::UI::Xaml::RoutedEventArgs const&)
@@ -116,6 +132,16 @@ void ShellLibraryTracksPaneHost::OnQueueSelectedLibraryTracksClick(
     if (auto const actionCommands = m_actionCommands.lock())
     {
         actionCommands->QueueSelectedLibraryTracksAction();
+    }
+}
+
+void ShellLibraryTracksPaneHost::OnQueueSelectedLibraryTracksSettingsClick(
+    IInspectable const&,
+    Microsoft::UI::Xaml::RoutedEventArgs const&)
+{
+    if (auto const actionCommands = m_actionCommands.lock())
+    {
+        actionCommands->QueueSelectedLibraryTracksWithGenerationSettingsAction();
     }
 }
 

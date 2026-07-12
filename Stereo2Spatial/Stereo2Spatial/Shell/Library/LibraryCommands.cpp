@@ -66,6 +66,30 @@ void ShellLibraryActionCommandAdapter::QueueLibraryTrack(int64_t const trackId) 
         trackId);
 }
 
+void ShellLibraryActionCommandAdapter::QueueLibraryTrackWithGenerationSettings(
+    int64_t const trackId) const
+{
+    if (trackId <= 0)
+    {
+        return;
+    }
+
+    auto context = ShellLibraryInteractionContext{};
+    if (!TryBuildLibraryInteractionContext(context))
+    {
+        return;
+    }
+
+    auto launch =
+        [context = std::move(context), trackId]() -> winrt::fire_and_forget
+    {
+        co_await ::Stereo2Spatial::ExecuteQueueLibraryTrackWithGenerationSettingsInteractionAsync(
+            context,
+            trackId);
+    };
+    launch();
+}
+
 void ShellLibraryActionCommandAdapter::ClearLibraryTrackSelectionAction() const
 {
     auto context = ShellLibraryInteractionContext{};
@@ -86,6 +110,23 @@ void ShellLibraryActionCommandAdapter::QueueSelectedLibraryTracksAction() const
     }
 
     ::Stereo2Spatial::ExecuteQueueSelectedLibraryTracksInteraction(context);
+}
+
+void ShellLibraryActionCommandAdapter::QueueSelectedLibraryTracksWithGenerationSettingsAction() const
+{
+    auto context = ShellLibraryInteractionContext{};
+    if (!TryBuildLibraryInteractionContext(context))
+    {
+        return;
+    }
+
+    auto launch =
+        [context = std::move(context)]() -> winrt::fire_and_forget
+    {
+        co_await ::Stereo2Spatial::ExecuteQueueSelectedLibraryTracksWithGenerationSettingsInteractionAsync(
+            context);
+    };
+    launch();
 }
 
 void ShellLibraryActionCommandAdapter::DeleteSelectedSpatialArtifactsAction() const

@@ -112,6 +112,7 @@ ShellSelectionInteractionContext BuildShellSelectionInteractionContext(
         .raisePropertyChanged = services.raisePropertyChanged,
         .updateActionSummary = services.updateActionSummary,
         .saveString = services.saveString,
+        .queueProjectionRefresh = services.queueProjectionRefresh,
         .pathTokensEqual = services.pathTokensEqual,
     };
 }

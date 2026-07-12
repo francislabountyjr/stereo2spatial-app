@@ -42,15 +42,52 @@
                     DropDownOpened="OnSettingsModelComboBoxDropDownOpened">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="local:ModelInventoryItem">
-                            <TextBlock Text="{x:Bind Title, Mode=OneTime}" />
+                            <StackPanel Spacing="2">
+                                <TextBlock FontWeight="SemiBold" Text="{x:Bind Title, Mode=OneTime}" />
+                                <TextBlock
+                                    x:Name="ModelCapabilitySummaryText"
+                                    Foreground="{ThemeResource AppThemeTextMutedBrush}"
+                                    Opacity="0.78"
+                                    Text="{x:Bind CapabilitySummary, Mode=OneTime}"
+                                    TextWrapping="WrapWholeWords"
+                                    x:Load="{x:Bind HasCapabilities, Mode=OneTime}" />
+                            </StackPanel>
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
                 <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.78" Text="{x:Bind Host.SelectedModelSummary, Mode=OneWay}" TextWrapping="WrapWholeWords" />
+                <StackPanel Margin="0,4,0,0" Spacing="6">
+                    <TextBlock FontWeight="SemiBold" Text="Approved downloads" />
+                    <ComboBox
+                        x:Name="DownloadModelCatalogComboBox"
+                        automation:AutomationProperties.AutomationId="DownloadModelCatalogComboBox"
+                        HorizontalAlignment="Left"
+                        MinWidth="340"
+                        ItemsSource="{x:Bind Host.DownloadModelCatalog, Mode=OneWay}"
+                        SelectedItem="{x:Bind Host.SelectedDownloadModel, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="local:ApprovedModelCatalogItem">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontWeight="SemiBold" Text="{x:Bind DisplayName, Mode=OneTime}" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource AppThemeTextMutedBrush}"
+                                        Opacity="0.78"
+                                        Text="{x:Bind CatalogSummary, Mode=OneTime}"
+                                        TextWrapping="WrapWholeWords" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock
+                        Foreground="{ThemeResource AppThemeTextMutedBrush}"
+                        Opacity="0.78"
+                        Text="{x:Bind Host.SelectedDownloadModelAvailabilitySummary, Mode=OneWay}"
+                        TextWrapping="WrapWholeWords" />
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <Button
                         Click="OnDownloadModelFromHuggingFaceClick"
-                        Content="Download model"
+                        Content="Download selected model"
                         IsEnabled="{x:Bind Host.CanDownloadModelFromHuggingFace, Mode=OneWay}" />
                     <Button
                         x:Name="CancelRecommendedModelDownloadButton"
@@ -100,11 +137,27 @@
                     Text="Turn this off to force generation onto CPU. GPU remains the default path."
                     TextWrapping="WrapWholeWords" />
             </StackPanel>
-            <StackPanel Grid.Row="3" Spacing="8">
-                <TextBlock FontWeight="SemiBold" Text="HRTF" />
-                <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.78" Text="{x:Bind Host.SelectedHrtfSummary, Mode=OneWay}" TextWrapping="WrapWholeWords" />
-                <Button HorizontalAlignment="Left" Click="OnImportHrtfClick" Content="Choose HRTF folder" />
-            </StackPanel>
+            <Grid Grid.Row="3">
+                <StackPanel
+                    x:Name="SpeakerHrtfSettingsPanel"
+                    Spacing="8"
+                    x:Load="{x:Bind Host.IsHrtfAvailableForSelectedModel, Mode=OneWay}">
+                    <TextBlock FontWeight="SemiBold" Text="HRTF" />
+                    <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.78" Text="{x:Bind Host.SelectedHrtfSummary, Mode=OneWay}" TextWrapping="WrapWholeWords" />
+                    <Button HorizontalAlignment="Left" Click="OnImportHrtfClick" Content="Choose HRTF folder" />
+                </StackPanel>
+                <StackPanel
+                    x:Name="DirectBinauralHrtfExplanationPanel"
+                    Spacing="4"
+                    x:Load="{x:Bind Host.IsDirectBinauralModelSelected, Mode=OneWay}">
+                    <TextBlock FontWeight="SemiBold" Text="HRTF not needed" />
+                    <TextBlock
+                        Foreground="{ThemeResource AppThemeTextMutedBrush}"
+                        Opacity="0.78"
+                        Text="{x:Bind Host.DirectBinauralHrtfSummary, Mode=OneWay}"
+                        TextWrapping="WrapWholeWords" />
+                </StackPanel>
+            </Grid>
             <Grid Grid.Row="4" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -117,18 +170,22 @@
                         x:Name="GenerationSamplerComboBox"
                         automation:AutomationProperties.AutomationId="GenerationSamplerComboBox"
                         SelectedIndex="{x:Bind Host.GenerationSolverSelectionIndex, Mode=TwoWay}">
+                        <ComboBoxItem Tag="auto">Model default</ComboBoxItem>
+                        <ComboBoxItem Tag="res6s">RES6S</ComboBoxItem>
                         <ComboBoxItem Tag="heun">Heun</ComboBoxItem>
+                        <ComboBoxItem Tag="midpoint_rk2">Midpoint RK2</ComboBoxItem>
                         <ComboBoxItem Tag="unipc">UniPC</ComboBoxItem>
                         <ComboBoxItem Tag="euler">Euler</ComboBoxItem>
                     </ComboBox>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="8">
-                    <TextBlock FontWeight="SemiBold" Text="Steps" />
+                    <TextBlock FontWeight="SemiBold" Text="Steps (explicit sampler only)" TextWrapping="WrapWholeWords" />
                     <controls:NumberBox
                         x:Name="GenerationStepsNumberBox"
                         automation:AutomationProperties.AutomationId="GenerationStepsNumberBox"
                         Minimum="1"
                         Maximum="256"
+                        IsEnabled="{x:Bind Host.GenerationSolverStepsEnabled, Mode=OneWay}"
                         SmallChange="1"
                         LargeChange="8"
                         SpinButtonPlacementMode="Inline"
@@ -147,8 +204,89 @@
                         Value="{x:Bind Host.GenerationSeed, Mode=TwoWay}" />
                 </StackPanel>
             </Grid>
+            <StackPanel Grid.Row="5" Spacing="8">
+                <TextBlock FontWeight="SemiBold" Text="Sampling order" />
+                <ComboBox
+                    x:Name="GenerationSamplingOrderComboBox"
+                    automation:AutomationProperties.AutomationId="GenerationSamplingOrderComboBox"
+                    HorizontalAlignment="Left"
+                    MinWidth="260"
+                    SelectedIndex="{x:Bind Host.GenerationSamplingOrderSelectionIndex, Mode=TwoWay}">
+                    <ComboBoxItem Tag="timestep_major">Timestep-major (recommended)</ComboBoxItem>
+                    <ComboBoxItem Tag="window_major">Window-major (comparison)</ComboBoxItem>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Row="6" Spacing="8">
+                <TextBlock FontWeight="SemiBold" Text="Mix style" />
+                <TextBlock
+                    Foreground="{ThemeResource AppThemeTextMutedBrush}"
+                    Opacity="0.78"
+                    Text="{x:Bind Host.GenerationMixStyleAvailabilitySummary, Mode=OneWay}"
+                    TextWrapping="WrapWholeWords" />
+                <ComboBox
+                    x:Name="GenerationMixStylePresetComboBox"
+                    automation:AutomationProperties.AutomationId="GenerationMixStylePresetComboBox"
+                    HorizontalAlignment="Left"
+                    MinWidth="260"
+                    SelectedIndex="{x:Bind Host.GenerationMixStylePresetSelectionIndex, Mode=TwoWay}"
+                    x:Load="{x:Bind Host.IsGenerationMixStyleAvailable, Mode=OneWay}">
+                    <ComboBoxItem Tag="unconditioned">Unconditioned (default)</ComboBoxItem>
+                    <ComboBoxItem Tag="balanced">Balanced</ComboBoxItem>
+                    <ComboBoxItem Tag="front_focus">Front focus</ComboBoxItem>
+                    <ComboBoxItem Tag="wide_studio">Wide studio</ComboBoxItem>
+                    <ComboBoxItem Tag="ambient_wide">Ambient wide</ComboBoxItem>
+                    <ComboBoxItem Tag="cinematic">Cinematic</ComboBoxItem>
+                    <ComboBoxItem Tag="energetic_motion">Energetic motion</ComboBoxItem>
+                    <ComboBoxItem Tag="intimate">Intimate</ComboBoxItem>
+                    <ComboBoxItem Tag="custom">Custom</ComboBoxItem>
+                </ComboBox>
+                <TextBlock
+                    x:Name="GenerationMixStyleDescriptionTextBlock"
+                    Foreground="{ThemeResource AppThemeTextMutedBrush}"
+                    Opacity="0.78"
+                    Text="{x:Bind Host.GenerationMixStyleDescription, Mode=OneWay}"
+                    TextWrapping="WrapWholeWords"
+                    x:Load="{x:Bind Host.IsGenerationMixStyleAvailable, Mode=OneWay}" />
+                <ItemsControl
+                    x:Name="GenerationMixStyleControlsItemsControl"
+                    ItemsSource="{x:Bind Host.GenerationMixStyleControls, Mode=OneWay}"
+                    x:Load="{x:Bind Host.IsGenerationMixStyleConditioned, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:MixStyleControlItem">
+                            <Grid Margin="0,6,0,6" ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="240" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="48" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontWeight="SemiBold" Text="{x:Bind DisplayName, Mode=OneTime}" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource AppThemeTextMutedBrush}"
+                                        Opacity="0.72"
+                                        Text="{x:Bind Description, Mode=OneTime}"
+                                        TextWrapping="WrapWholeWords" />
+                                </StackPanel>
+                                <Slider
+                                    Grid.Column="1"
+                                    automation:AutomationProperties.AutomationId="{x:Bind AutomationId, Mode=OneTime}"
+                                    Maximum="1"
+                                    Minimum="0"
+                                    SmallChange="0.01"
+                                    StepFrequency="0.01"
+                                    Value="{x:Bind Value, Mode=TwoWay}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Value, Mode=OneWay}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
             <TextBlock
-                Grid.Row="5"
+                Grid.Row="7"
                 Opacity="0.78"
                 Text="{x:Bind Host.LibraryQueueDefaultsSummary, Mode=OneWay}"
                 TextWrapping="WrapWholeWords" />

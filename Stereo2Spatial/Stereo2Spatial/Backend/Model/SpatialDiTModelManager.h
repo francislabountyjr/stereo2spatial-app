@@ -10,6 +10,8 @@
 #include "Backend/Model/SpatialDiTModel.h"
 #include "Backend/Model/SpatialDiTWeights.h"
 #include "Backend/Model/TorchDevice.h"
+#include "Backend/Model/WaveformSpatialDiTModel.h"
+#include "Backend/Model/WaveformSpatialDiTWeights.h"
 
 namespace s2s::model
 {
@@ -58,6 +60,26 @@ class SpatialDiTModelManager
         const torch::Tensor& validMask = {},
         const torch::Tensor& mem = {});
 
+    // Both architecture families expose a clean endpoint prediction here.
+    // Legacy v1 velocity-head output is converted at this model boundary.
+    torch::Tensor PredictClean(
+        const torch::Tensor& zt,
+        const torch::Tensor& t,
+        const torch::Tensor& zCond,
+        const torch::Tensor& validMask = {},
+        const torch::Tensor& mixStyle = {},
+        const torch::Tensor& amplitudeGain = {},
+        const torch::Tensor& mem = {});
+
+    std::tuple<torch::Tensor, torch::Tensor> PredictCleanWithMemory(
+        const torch::Tensor& zt,
+        const torch::Tensor& t,
+        const torch::Tensor& zCond,
+        const torch::Tensor& validMask = {},
+        const torch::Tensor& mixStyle = {},
+        const torch::Tensor& amplitudeGain = {},
+        const torch::Tensor& mem = {});
+
     torch::Tensor InitMemory(
         int64_t batchSize,
         torch::Dtype dtype = torch::kFloat32) const;
@@ -71,7 +93,8 @@ class SpatialDiTModelManager
         torch::Dtype computeDType = torch::kFloat32;
         SpatialBundleRuntimeConfig runtimeConfig;
         SpatialDiTWeightLoadReport weightLoadReport;
-        SpatialDiT model;
+        SpatialDiT legacyModel{nullptr};
+        WaveformSpatialDiT waveformModel{nullptr};
     };
 
     static std::filesystem::path CanonicalizeExistingPath(

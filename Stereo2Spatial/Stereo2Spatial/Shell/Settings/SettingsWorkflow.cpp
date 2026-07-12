@@ -1,8 +1,6 @@
 #include "Shell/Settings/SettingsWorkflow.h"
 
 #include "Diagnostics/DiagnosticsService.h"
-#include "Shell/Generation/ModelBundles/HuggingFaceBundleInstall.h"
-
 #include <filesystem>
 
 namespace
@@ -11,11 +9,7 @@ namespace fs = std::filesystem;
 
 std::wstring DefaultRecommendedModelDownloadSummary()
 {
-    auto const repoId = Stereo2Spatial::GetRecommendedHuggingFaceBundlePolicy().repoId;
-    auto const displayName = Stereo2Spatial::HuggingFaceRepositoryDisplayName(repoId);
-    return L"Recommended model: " +
-           (displayName.empty() ? repoId : displayName) +
-           L". Click download to add it.";
+    return L"Choose an approved model to download.";
 }
 
 bool CrashDumpCollectionSupported(
@@ -71,6 +65,25 @@ std::wstring NormalizeDirectoryPathText(std::wstring_view const path)
     }
 
     return normalizedPath;
+}
+
+std::wstring MixStyleControlStorageKey(
+    Stereo2Spatial::MixStyleControlDefinition const& control)
+{
+    return L"generation_mix_style_" + std::wstring{control.id};
+}
+
+void PersistMixStyleValues(
+    Stereo2Spatial::ShellSettingsStore const& settingsStore,
+    std::array<double, Stereo2Spatial::kCanonicalMixStyleControlCount> const& values)
+{
+    auto const& controls = Stereo2Spatial::CanonicalMixStyleControls();
+    for (size_t index = 0; index < controls.size(); ++index)
+    {
+        settingsStore.SaveDouble(
+            MixStyleControlStorageKey(controls[index]),
+            values[index]);
+    }
 }
 } // namespace
 
@@ -163,9 +176,20 @@ ShellSettingsLoadResult LoadShellSettings(
     persistedState.generationSolverSteps = settingsStore.LoadDouble(
         L"generation_solver_steps",
         static_cast<double>(s2s::model::kDefaultInferenceSolverSteps));
+    persistedState.generationSamplingOrderId =
+        settingsStore.LoadText(L"generation_sampling_order");
     persistedState.generationSeed = settingsStore.LoadDouble(
         L"generation_seed",
         static_cast<double>(s2s::model::kDefaultInferenceSeed));
+    persistedState.generationMixStyleModeId =
+        settingsStore.LoadText(L"generation_mix_style_mode");
+    auto const& mixStyleControls = CanonicalMixStyleControls();
+    for (size_t index = 0; index < mixStyleControls.size(); ++index)
+    {
+        persistedState.generationMixStyleValues[index] = settingsStore.LoadDouble(
+            MixStyleControlStorageKey(mixStyleControls[index]),
+            kDefaultMixStyleControlValue);
+    }
     auto const result = NormalizeLoadedShellSettings(
         persistedState,
         settingsStore.LoadDouble(L"playback_volume_percent", 100.0),
@@ -206,7 +230,14 @@ void PersistShellSettingsState(
         state.queueCompletionNotificationsEnabled);
     settingsStore.SaveText(L"generation_solver", state.generationSolverId);
     settingsStore.SaveDouble(L"generation_solver_steps", state.generationSolverSteps);
+    settingsStore.SaveText(
+        L"generation_sampling_order",
+        state.generationSamplingOrderId);
     settingsStore.SaveDouble(L"generation_seed", state.generationSeed);
+    settingsStore.SaveText(
+        L"generation_mix_style_mode",
+        state.generationMixStyleModeId);
+    PersistMixStyleValues(settingsStore, state.generationMixStyleValues);
 }
 
 void ClearRetiredShellSettings(
@@ -490,6 +521,38 @@ ShellGenerationSolverStepMutationResult ApplyGenerationSolverSteps(
     return result;
 }
 
+ShellGenerationSamplingOrderSelectionMutationResult ApplyGenerationSamplingOrderSelection(
+    ShellSettingsCoordinator& settingsCoordinator,
+    std::wstring_view const samplingOrderId)
+{
+    ShellGenerationSamplingOrderSelectionMutationResult result;
+    result.changed = settingsCoordinator.SetGenerationSamplingOrderId(samplingOrderId);
+    if (result.changed)
+    {
+        result.persistedSamplingOrderId = settingsCoordinator.GenerationSamplingOrderId();
+    }
+    return result;
+}
+
+ShellGenerationSamplingOrderSelectionMutationResult ApplyGenerationSamplingOrderSelection(
+    ShellSettingsCoordinator& settingsCoordinator,
+    ShellSettingsStore const& settingsStore,
+    std::wstring_view const samplingOrderId)
+{
+    auto const result = ApplyGenerationSamplingOrderSelection(
+        settingsCoordinator,
+        samplingOrderId);
+    if (!result.changed)
+    {
+        return result;
+    }
+
+    settingsStore.SaveText(
+        L"generation_sampling_order",
+        result.persistedSamplingOrderId);
+    return result;
+}
+
 ShellGenerationSeedMutationResult ApplyGenerationSeed(
     ShellSettingsCoordinator& settingsCoordinator,
     double const value)
@@ -519,6 +582,79 @@ ShellGenerationSeedMutationResult ApplyGenerationSeed(
     settingsStore.SaveDouble(
         L"generation_seed",
         static_cast<double>(result.normalizedSeed));
+    return result;
+}
+
+ShellGenerationMixStyleMutationResult ApplyGenerationMixStyleModeSelection(
+    ShellSettingsCoordinator& settingsCoordinator,
+    std::wstring_view const modeId)
+{
+    ShellGenerationMixStyleMutationResult result;
+    result.changed = settingsCoordinator.SetGenerationMixStyleModeId(modeId);
+    result.persistedModeId = settingsCoordinator.GenerationMixStyleModeId();
+    result.persistedValues = settingsCoordinator.GenerationMixStyleCanonicalValues();
+    return result;
+}
+
+ShellGenerationMixStyleMutationResult ApplyGenerationMixStyleModeSelection(
+    ShellSettingsCoordinator& settingsCoordinator,
+    ShellSettingsStore const& settingsStore,
+    std::wstring_view const modeId)
+{
+    auto const result = ApplyGenerationMixStyleModeSelection(
+        settingsCoordinator,
+        modeId);
+    if (!result.changed)
+    {
+        return result;
+    }
+
+    settingsStore.SaveText(
+        L"generation_mix_style_mode",
+        result.persistedModeId);
+    PersistMixStyleValues(settingsStore, result.persistedValues);
+    return result;
+}
+
+ShellGenerationMixStyleMutationResult ApplyGenerationMixStyleControlValue(
+    ShellSettingsCoordinator& settingsCoordinator,
+    std::wstring_view const controlId,
+    double const value)
+{
+    ShellGenerationMixStyleMutationResult result;
+    result.changed = settingsCoordinator.SetGenerationMixStyleControlValue(
+        controlId,
+        value);
+    result.persistedModeId = settingsCoordinator.GenerationMixStyleModeId();
+    result.persistedValues = settingsCoordinator.GenerationMixStyleCanonicalValues();
+    return result;
+}
+
+ShellGenerationMixStyleMutationResult ApplyGenerationMixStyleControlValue(
+    ShellSettingsCoordinator& settingsCoordinator,
+    ShellSettingsStore const& settingsStore,
+    std::wstring_view const controlId,
+    double const value)
+{
+    auto const result = ApplyGenerationMixStyleControlValue(
+        settingsCoordinator,
+        controlId,
+        value);
+    if (!result.changed)
+    {
+        return result;
+    }
+
+    settingsStore.SaveText(
+        L"generation_mix_style_mode",
+        result.persistedModeId);
+    auto const index = FindCanonicalMixStyleControlIndex(controlId);
+    if (index.has_value())
+    {
+        settingsStore.SaveDouble(
+            MixStyleControlStorageKey(CanonicalMixStyleControls()[*index]),
+            result.persistedValues[*index]);
+    }
     return result;
 }
 } // namespace Stereo2Spatial

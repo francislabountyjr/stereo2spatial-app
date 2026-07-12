@@ -40,6 +40,8 @@ struct LibraryTrackItem : LibraryTrackItemT<LibraryTrackItem>
     void BinauralPath(winrt::hstring const& value) noexcept;
     winrt::hstring QueueActionLabel() const noexcept;
     void QueueActionLabel(winrt::hstring const& value) noexcept;
+    winrt::hstring QueueSettingsAutomationId() const;
+    winrt::hstring QueueSettingsAutomationName() const;
     winrt::hstring Artist() const noexcept;
     winrt::hstring AlbumTitle() const noexcept;
     bool CanPlaySource() const noexcept;

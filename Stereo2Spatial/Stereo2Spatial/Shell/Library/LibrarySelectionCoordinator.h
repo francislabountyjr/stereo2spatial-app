@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Backend/Model/SpatialDiTConfig.h"
 #include "Shell/Catalog/Discovery/ShellDataDiscovery.h"
 
 #include <optional>
@@ -34,12 +35,16 @@ class ShellLibrarySelectionCoordinator
         std::vector<LibraryTrackSnapshot> const& libraryTracks,
         std::vector<int64_t> const& selectedTrackIds,
         bool autoDeleteSpatialArtifactEnabled,
-        bool autoSkipBinauralArtifactEnabled);
+        bool autoSkipBinauralArtifactEnabled,
+        s2s::model::SpatialOutputMode outputMode =
+            s2s::model::SpatialOutputMode::SpeakerLayout);
     [[nodiscard]] static bool CanQueueSelectedTracks(
         std::vector<LibraryTrackSnapshot> const& libraryTracks,
         std::vector<int64_t> const& selectedTrackIds,
         bool autoDeleteSpatialArtifactEnabled,
-        bool autoSkipBinauralArtifactEnabled);
+        bool autoSkipBinauralArtifactEnabled,
+        s2s::model::SpatialOutputMode outputMode =
+            s2s::model::SpatialOutputMode::SpeakerLayout);
     [[nodiscard]] static bool CanDeleteSelectedSpatialArtifacts(
         std::vector<LibraryTrackSnapshot> const& libraryTracks,
         std::vector<int64_t> const& selectedTrackIds);

@@ -29,10 +29,16 @@ struct Stereo2SpatialPipelineOptions
 {
     std::string solver = kDefaultInferenceSolver;
     int64_t solverSteps = kDefaultInferenceSolverSteps;
-    int64_t chunkFrames = kDefaultInferenceChunkFrames;
-    int64_t overlapFrames = kDefaultInferenceOverlapFrames;
+    double solverRtol = 1.0e-5;
+    double solverAtol = 1.0e-5;
+    std::string samplingOrder = "timestep_major";
+    // Values <= 0 select the model-bundle window defaults. Short inputs still
+    // use the full trained window and are padded, matching training.
+    int64_t chunkFrames = 0;
+    int64_t overlapFrames = -1;
     int64_t seed = 0;
     torch::Tensor initialNoise;
+    torch::Tensor mixStyle;
     std::function<void(const Stereo2SpatialPipelineProgress&)> progressCallback;
     std::function<void()> cancellationCheckpoint;
 };
@@ -45,6 +51,8 @@ struct Stereo2SpatialPipelineOutputs
     torch::Tensor memoryTokens;
     int64_t chunkFrames = 0;
     int64_t overlapFrames = 0;
+    SpatialModelArchitecture architecture = SpatialModelArchitecture::LegacyVae;
+    SpatialOutputMode outputMode = SpatialOutputMode::SpeakerLayout;
 };
 
 Stereo2SpatialPipelineOutputs RunStereo2SpatialPipeline(

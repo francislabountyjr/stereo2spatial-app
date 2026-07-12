@@ -20,6 +20,8 @@ struct ShellSelectedModelDetails
     std::wstring status;
     std::wstring pathText;
     std::wstring contractSummary;
+    std::wstring capabilitySummary;
+    bool directBinaural = false;
 };
 
 struct ShellGenerationAssetsUiState
@@ -147,6 +149,18 @@ struct ShellModelResidencyExecutionResult
     HuggingFaceDownloadProgressCallback const& progressCallback = {},
     HuggingFaceCancellationCallback const& cancellationCallback = {},
     std::function<ApprovedHuggingFaceBundlePolicy()> const& policyLoader = {},
+    std::function<ShellRecommendedModelDownloadResult(
+        std::filesystem::path const&,
+        ApprovedHuggingFaceBundlePolicy const&,
+        HuggingFaceDownloadProgressCallback const&,
+        HuggingFaceCancellationCallback const&)> const& downloader = {},
+    bool recommendedPolicy = true);
+[[nodiscard]] ShellRecommendedModelDownloadExecutionResult ExecuteCatalogModelDownload(
+    std::filesystem::path const& modelsRoot,
+    std::wstring_view modelId,
+    HuggingFaceDownloadProgressCallback const& progressCallback = {},
+    HuggingFaceCancellationCallback const& cancellationCallback = {},
+    std::function<ApprovedHuggingFaceModelCatalog()> const& catalogLoader = {},
     std::function<ShellRecommendedModelDownloadResult(
         std::filesystem::path const&,
         ApprovedHuggingFaceBundlePolicy const&,

@@ -183,6 +183,13 @@ TEST_METHOD(LibraryTrackSelectionChangeRequiresLibrarySectionAndMutatesSelection
     auto const addedItems = winrt::single_threaded_vector<winrt::Windows::Foundation::IInspectable>();
     auto const atlas = MakeLibraryTrackItem(7, L"Atlas");
 
+    Assert::AreEqual(
+        L"QueueLibraryTrackSettingsButton_7",
+        atlas.QueueSettingsAutomationId().c_str());
+    Assert::AreEqual(
+        L"Generation settings for Atlas",
+        atlas.QueueSettingsAutomationName().c_str());
+
     selectedItems.Append(atlas);
     addedItems.Append(atlas);
 

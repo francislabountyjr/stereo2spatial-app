@@ -51,6 +51,7 @@ class ShellGenerationSettingsCommands
     virtual void SelectGenerationModel(winrt::Stereo2Spatial::ModelInventoryItem const& value) const = 0;
     virtual void LoadFullModelInventoryInSettings() const = 0;
     virtual void DownloadRecommendedModel() const = 0;
+    virtual void DownloadCatalogModel(std::wstring modelId) const = 0;
     virtual void ImportModel() const = 0;
     virtual void ImportHrtf() const = 0;
     virtual void CancelRecommendedModelDownload() const = 0;
@@ -58,7 +59,12 @@ class ShellGenerationSettingsCommands
     virtual void SetPreferGpuEnabled(bool value) const = 0;
     virtual void SetGenerationSolverSelectionIndex(int32_t value) const = 0;
     virtual void SetGenerationSolverSteps(double value) const = 0;
+    virtual void SetGenerationSamplingOrderSelectionIndex(int32_t value) const = 0;
     virtual void SetGenerationSeed(double value) const = 0;
+    virtual void SetGenerationMixStylePresetSelectionIndex(int32_t value) const = 0;
+    virtual void SetGenerationMixStyleControlValue(
+        std::wstring controlId,
+        double value) const = 0;
 };
 
 class ShellThemeCommands
@@ -134,6 +140,7 @@ class ShellGenerationSettingsCommandAdapter final : public ShellGenerationSettin
             handler);
     void AttachRequestFullModelInventoryLoadHandler(std::function<bool()> handler);
     void AttachDownloadRecommendedModelHandler(std::function<void()> handler);
+    void AttachDownloadCatalogModelHandler(std::function<void(std::wstring modelId)> handler);
     void AttachImportModelHandler(std::function<void()> handler);
     void AttachImportHrtfHandler(std::function<void()> handler);
     void AttachCancelRecommendedModelDownloadHandler(std::function<void()> handler);
@@ -142,6 +149,7 @@ class ShellGenerationSettingsCommandAdapter final : public ShellGenerationSettin
     void SelectGenerationModel(winrt::Stereo2Spatial::ModelInventoryItem const& value) const override;
     void LoadFullModelInventoryInSettings() const override;
     void DownloadRecommendedModel() const override;
+    void DownloadCatalogModel(std::wstring modelId) const override;
     void ImportModel() const override;
     void ImportHrtf() const override;
     void CancelRecommendedModelDownload() const override;
@@ -149,7 +157,12 @@ class ShellGenerationSettingsCommandAdapter final : public ShellGenerationSettin
     void SetPreferGpuEnabled(bool value) const override;
     void SetGenerationSolverSelectionIndex(int32_t value) const override;
     void SetGenerationSolverSteps(double value) const override;
+    void SetGenerationSamplingOrderSelectionIndex(int32_t value) const override;
     void SetGenerationSeed(double value) const override;
+    void SetGenerationMixStylePresetSelectionIndex(int32_t value) const override;
+    void SetGenerationMixStyleControlValue(
+        std::wstring controlId,
+        double value) const override;
 
   private:
     [[nodiscard]] bool TryBuildSettingsInteractionContext(
@@ -169,6 +182,7 @@ class ShellGenerationSettingsCommandAdapter final : public ShellGenerationSettin
         m_selectGenerationModel;
     std::function<bool()> m_requestFullModelInventoryLoad;
     std::function<void()> m_downloadRecommendedModel;
+    std::function<void(std::wstring modelId)> m_downloadCatalogModel;
     std::function<void()> m_importModel;
     std::function<void()> m_importHrtf;
     std::function<void()> m_cancelRecommendedModelDownload;

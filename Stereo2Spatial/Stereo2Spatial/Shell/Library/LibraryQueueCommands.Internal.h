@@ -7,6 +7,7 @@
 
 #include <exception>
 #include <filesystem>
+#include <stdexcept>
 #include <string_view>
 
 #include <winrt/base.h>
@@ -35,8 +36,21 @@ inline ::Stereo2Spatial::ShellLibraryGenerationQueueRequest BuildQueueRequest(
     ::Stereo2Spatial::ShellLibraryQueueCommandContext const& context,
     ::Stereo2Spatial::ShellSelectedModelDetails const& selectedModel)
 {
+    auto const validation =
+        ::Stereo2Spatial::ValidateModelBundle(fs::path(selectedModel.pathText));
+    if (!validation.isValid || !validation.capabilities.has_value())
+    {
+        auto const summary = validation.summary.empty()
+                                 ? std::wstring(L"Selected model bundle did not expose validated capabilities.")
+                                 : validation.summary;
+        throw std::runtime_error(winrt::to_string(winrt::hstring(summary)));
+    }
+
     auto const identity =
         ::Stereo2Spatial::ResolveModelBundleIdentityForQueueing(fs::path(selectedModel.pathText));
+    auto const outputMode = validation.capabilities->outputMode;
+    auto const requiresHrtf =
+        outputMode == s2s::model::SpatialOutputMode::SpeakerLayout;
 
     return ::Stereo2Spatial::ShellLibraryGenerationQueueRequest{
         .modelTitle = selectedModel.title,
@@ -45,12 +59,22 @@ inline ::Stereo2Spatial::ShellLibraryGenerationQueueRequest BuildQueueRequest(
                          : identity.canonicalBundlePath,
         .modelProvenanceKind = identity.provenanceKind,
         .modelProvenanceValue = identity.provenanceValue,
-        .hrtfTitle = context.selectedHrtfPath.empty()
+        .outputMode = outputMode,
+        .hrtfTitle = !requiresHrtf || context.selectedHrtfPath.empty()
                          ? std::wstring{}
                          : fs::path(context.selectedHrtfPath).filename().native(),
-        .hrtfPath = context.selectedHrtfPath,
+        .hrtfPath = requiresHrtf ? context.selectedHrtfPath : std::wstring{},
         .generationSolverId = context.generationSolverId ? context.generationSolverId() : std::wstring{},
         .generationSolverSteps = context.generationSolverSteps ? context.generationSolverSteps() : 64,
+        .generationSamplingOrderId = context.generationSamplingOrderId
+                                         ? context.generationSamplingOrderId()
+                                         : std::wstring{L"timestep_major"},
+        .mixStyle = context.generationMixStyleValues
+                        ? context.generationMixStyleValues()
+                        : std::nullopt,
+        .mixStyleLabel = context.generationMixStyleLabel
+                             ? context.generationMixStyleLabel()
+                             : std::wstring{},
         .generationSeed = context.generationSeed ? context.generationSeed() : s2s::model::kDefaultInferenceSeed,
     };
 }

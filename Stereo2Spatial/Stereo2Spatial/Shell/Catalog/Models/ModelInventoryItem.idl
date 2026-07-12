@@ -1,5 +1,19 @@
 namespace Stereo2Spatial
 {
+    enum ModelArchitecture
+    {
+        Unknown = 0,
+        Waveform = 1,
+        LegacyVae = 2
+    };
+
+    enum ModelOutputMode
+    {
+        Unknown = 0,
+        DirectBinaural = 1,
+        SpeakerLayout = 2
+    };
+
     [default_interface]
     runtimeclass ModelInventoryItem : Windows.Foundation.IStringable
     {
@@ -15,5 +29,19 @@ namespace Stereo2Spatial
         String Status{ get; };
         String PathText{ get; };
         String ContractSummary{ get; };
+        Boolean HasCapabilities{ get; };
+        ModelArchitecture Architecture{ get; };
+        ModelOutputMode OutputMode{ get; };
+        Boolean RequiresVae{ get; };
+        Int32 TargetChannels{ get; };
+        Int32 MixStyleDim{ get; };
+        Int32 SampleRate{ get; };
+        String ChannelLayout{ get; };
+        String ArchitectureLabel{ get; };
+        String OutputLabel{ get; };
+        String CapabilitySummary{ get; };
+        String MixStyleCapabilityLabel{ get; };
+        Boolean SupportsMixStyleConditioning{ get; };
+        Boolean UsesHrtf{ get; };
     }
 }

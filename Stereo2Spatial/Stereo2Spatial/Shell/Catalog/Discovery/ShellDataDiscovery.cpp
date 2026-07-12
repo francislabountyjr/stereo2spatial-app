@@ -141,6 +141,17 @@ void AppendModelInventorySnapshot(
                         : validation.canonicalBundlePath;
     item.status = validation.status;
     item.summary = validation.summary;
+    if (validation.capabilities.has_value())
+    {
+        item.hasCapabilities = true;
+        item.architecture = validation.capabilities->architecture;
+        item.outputMode = validation.capabilities->outputMode;
+        item.requiresVae = validation.capabilities->requiresVae;
+        item.targetChannels = validation.capabilities->targetChannels;
+        item.mixStyleDim = validation.capabilities->mixStyleDim;
+        item.sampleRate = validation.capabilities->sampleRate;
+        item.channelLayout = validation.capabilities->channelLayout;
+    }
 
     items.push_back(std::move(item));
 }

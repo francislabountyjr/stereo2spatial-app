@@ -238,6 +238,12 @@ void ShellGenerationSettingsCommandAdapter::AttachDownloadRecommendedModelHandle
     m_downloadRecommendedModel = std::move(handler);
 }
 
+void ShellGenerationSettingsCommandAdapter::AttachDownloadCatalogModelHandler(
+    std::function<void(std::wstring modelId)> handler)
+{
+    m_downloadCatalogModel = std::move(handler);
+}
+
 void ShellGenerationSettingsCommandAdapter::AttachImportModelHandler(
     std::function<void()> handler)
 {
@@ -341,6 +347,14 @@ void ShellGenerationSettingsCommandAdapter::DownloadRecommendedModel() const
     }
 }
 
+void ShellGenerationSettingsCommandAdapter::DownloadCatalogModel(std::wstring modelId) const
+{
+    if (m_downloadCatalogModel)
+    {
+        m_downloadCatalogModel(std::move(modelId));
+    }
+}
+
 void ShellGenerationSettingsCommandAdapter::ImportModel() const
 {
     if (m_importModel)
@@ -420,6 +434,26 @@ void ShellGenerationSettingsCommandAdapter::SetGenerationSolverSteps(double cons
     ::Stereo2Spatial::ExecuteGenerationSolverStepsInteraction(context, value);
 }
 
+void ShellGenerationSettingsCommandAdapter::SetGenerationSamplingOrderSelectionIndex(
+    int32_t const value) const
+{
+    auto const catalogReadAccess = m_catalogReadAccess.lock();
+    if (!CanMutateGenerationDefaults(catalogReadAccess))
+    {
+        return;
+    }
+
+    ShellSettingsInteractionContext context{};
+    if (!TryBuildSettingsInteractionContext(context))
+    {
+        return;
+    }
+
+    ::Stereo2Spatial::ExecuteGenerationSamplingOrderSelectionInteraction(
+        context,
+        ::Stereo2Spatial::ShellSettingsCoordinator::GenerationSamplingOrderIdForSelectionIndex(value));
+}
+
 void ShellGenerationSettingsCommandAdapter::SetGenerationSeed(double const value) const
 {
     auto const catalogReadAccess = m_catalogReadAccess.lock();
@@ -435,6 +469,48 @@ void ShellGenerationSettingsCommandAdapter::SetGenerationSeed(double const value
     }
 
     ::Stereo2Spatial::ExecuteGenerationSeedInteraction(context, value);
+}
+
+void ShellGenerationSettingsCommandAdapter::SetGenerationMixStylePresetSelectionIndex(
+    int32_t const value) const
+{
+    auto const catalogReadAccess = m_catalogReadAccess.lock();
+    if (!CanMutateGenerationDefaults(catalogReadAccess))
+    {
+        return;
+    }
+
+    ShellSettingsInteractionContext context{};
+    if (!TryBuildSettingsInteractionContext(context))
+    {
+        return;
+    }
+
+    ::Stereo2Spatial::ExecuteGenerationMixStyleModeSelectionInteraction(
+        context,
+        ::Stereo2Spatial::ShellSettingsCoordinator::GenerationMixStyleModeIdForSelectionIndex(value));
+}
+
+void ShellGenerationSettingsCommandAdapter::SetGenerationMixStyleControlValue(
+    std::wstring controlId,
+    double const value) const
+{
+    auto const catalogReadAccess = m_catalogReadAccess.lock();
+    if (!CanMutateGenerationDefaults(catalogReadAccess))
+    {
+        return;
+    }
+
+    ShellSettingsInteractionContext context{};
+    if (!TryBuildSettingsInteractionContext(context))
+    {
+        return;
+    }
+
+    ::Stereo2Spatial::ExecuteGenerationMixStyleControlValueInteraction(
+        context,
+        controlId,
+        value);
 }
 
 bool ShellGenerationSettingsCommandAdapter::TryBuildSettingsInteractionContext(

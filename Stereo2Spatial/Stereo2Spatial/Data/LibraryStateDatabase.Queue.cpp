@@ -1,6 +1,7 @@
 #include "LibraryStateDatabase.h"
 
 #include "LibraryStateDatabase.Internal.h"
+#include "MixStyleValueSerialization.h"
 #include "Backend/Model/InferenceDefaults.h"
 
 #include <winrt/base.h>
@@ -184,9 +185,9 @@ void InsertQueuedTrackGeneration(
         db,
         "INSERT INTO library_generation_queue ("
         "track_id, model_title, model_path, model_provenance_kind, model_provenance_value, hrtf_title, hrtf_path, output_root, status, status_detail, error_text, "
-        "inference_solver, inference_solver_steps, generation_seed, regenerate_spatial_artifact, write_binaural_artifact, "
+        "inference_solver, inference_solver_steps, sampling_order, mix_style_values, mix_style_label, generation_seed, regenerate_spatial_artifact, write_binaural_artifact, "
         "delete_spatial_artifact_after_binaural, attempt_number, cancel_requested, sort_order, created_at_ms"
-        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);");
+        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);");
     if (sqlite3_bind_int64(insert.get(), 1, trackId) != SQLITE_OK)
     {
         throw std::runtime_error(sqlite3_errmsg(db));
@@ -207,19 +208,30 @@ void InsertQueuedTrackGeneration(
         request.inferenceSolver.empty()
             ? std::wstring{winrt::to_hstring(s2s::model::kDefaultInferenceSolver).c_str()}
             : request.inferenceSolver);
+    BindText(
+        insert.get(),
+        14,
+        request.samplingOrder.empty()
+            ? std::wstring{L"timestep_major"}
+            : request.samplingOrder);
+    BindText(
+        insert.get(),
+        15,
+        Stereo2Spatial::MixStyleValueSerialization::Serialize(request.mixStyle));
+    BindText(insert.get(), 16, request.mixStyleLabel);
     auto const normalizedSeed = std::clamp<int64_t>(
         request.generationSeed,
         s2s::model::kMinimumInferenceSeed,
         s2s::model::kMaximumInferenceSeed);
     if (sqlite3_bind_int64(insert.get(), 13, std::max<int64_t>(1, request.inferenceSolverSteps)) != SQLITE_OK ||
-        sqlite3_bind_int64(insert.get(), 14, normalizedSeed) != SQLITE_OK ||
-        sqlite3_bind_int(insert.get(), 15, item.regenerateSpatialArtifact ? 1 : 0) != SQLITE_OK ||
-        sqlite3_bind_int(insert.get(), 16, item.writeBinauralArtifact ? 1 : 0) != SQLITE_OK ||
-        sqlite3_bind_int(insert.get(), 17, item.deleteSpatialArtifactAfterBinaural ? 1 : 0) != SQLITE_OK ||
-        sqlite3_bind_int64(insert.get(), 18, 1) != SQLITE_OK ||
-        sqlite3_bind_int(insert.get(), 19, 0) != SQLITE_OK ||
-        sqlite3_bind_int64(insert.get(), 20, sortOrder) != SQLITE_OK ||
-        sqlite3_bind_int64(insert.get(), 21, nowMs) != SQLITE_OK)
+        sqlite3_bind_int64(insert.get(), 17, normalizedSeed) != SQLITE_OK ||
+        sqlite3_bind_int(insert.get(), 18, item.regenerateSpatialArtifact ? 1 : 0) != SQLITE_OK ||
+        sqlite3_bind_int(insert.get(), 19, item.writeBinauralArtifact ? 1 : 0) != SQLITE_OK ||
+        sqlite3_bind_int(insert.get(), 20, item.deleteSpatialArtifactAfterBinaural ? 1 : 0) != SQLITE_OK ||
+        sqlite3_bind_int64(insert.get(), 21, 1) != SQLITE_OK ||
+        sqlite3_bind_int(insert.get(), 22, 0) != SQLITE_OK ||
+        sqlite3_bind_int64(insert.get(), 23, sortOrder) != SQLITE_OK ||
+        sqlite3_bind_int64(insert.get(), 24, nowMs) != SQLITE_OK)
     {
         throw std::runtime_error(sqlite3_errmsg(db));
     }
@@ -329,7 +341,10 @@ void EnqueueLibraryTrackGeneration(
     bool writeBinauralArtifact,
     bool deleteSpatialArtifactAfterBinaural,
     std::wstring_view modelProvenanceKind,
-    std::wstring_view modelProvenanceValue)
+    std::wstring_view modelProvenanceValue,
+    std::wstring_view samplingOrder,
+    std::optional<std::vector<float>> mixStyle,
+    std::wstring_view mixStyleLabel)
 {
     if (trackId == 0)
     {
@@ -367,6 +382,9 @@ void EnqueueLibraryTrackGeneration(
             request.hrtfPath = std::wstring(hrtfPath);
             request.inferenceSolver = std::wstring(inferenceSolver);
             request.inferenceSolverSteps = inferenceSolverSteps;
+            request.samplingOrder = std::wstring(samplingOrder);
+            request.mixStyle = std::move(mixStyle);
+            request.mixStyleLabel = std::wstring(mixStyleLabel);
             request.generationSeed = generationSeed;
             request.items.push_back(LibraryGenerationQueueItemRequest{
                 .trackId = trackId,

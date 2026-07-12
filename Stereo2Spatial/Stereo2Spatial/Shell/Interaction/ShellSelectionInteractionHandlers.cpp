@@ -9,14 +9,25 @@
 
 namespace
 {
-std::array<std::wstring_view, 5> const& SelectedModelPropertyNames() noexcept
+std::array<std::wstring_view, 16> const& SelectedModelPropertyNames() noexcept
 {
-    static constexpr std::array<std::wstring_view, 5> propertyNames{
+    static constexpr std::array<std::wstring_view, 16> propertyNames{
         L"SelectedModel",
         L"SelectedModelSummary",
+        L"IsGenerationMixStyleAvailable",
+        L"IsGenerationMixStyleConditioned",
+        L"GenerationMixStylePresetSelectionIndex",
+        L"GenerationMixStyleControls",
+        L"GenerationMixStyleAvailabilitySummary",
+        L"GenerationMixStyleDescription",
         L"CanToggleSelectedModelResidency",
         L"ModelResidencyButtonLabel",
         L"LibraryQueueDefaultsSummary",
+        L"LibrarySelectionSummary",
+        L"CanQueueSelectedLibraryTracks",
+        L"IsHrtfAvailableForSelectedModel",
+        L"IsDirectBinauralModelSelected",
+        L"DirectBinauralHrtfSummary",
     };
     return propertyNames;
 }
@@ -268,6 +279,11 @@ bool ExecuteSelectedModelInteraction(
         {
             context.raisePropertyChanged(propertyName);
         }
+    }
+
+    if (persistSelection && context.queueProjectionRefresh)
+    {
+        context.queueProjectionRefresh();
     }
 
     if (announceSelection && context.updateActionSummary)

@@ -2,10 +2,21 @@
 
 #include "Shell/Generation/ShellGenerationSettingsCardHost.h"
 
+#include "Shell/Infrastructure/ShellBindableOwnerUtilities.h"
 #include "Shell/Settings/SettingsCommands.h"
 
 using namespace winrt;
 using namespace Windows::Foundation;
+
+namespace
+{
+static constexpr std::array<std::wstring_view, 4> kDownloadModelSelectionPropertyNames{
+    L"SelectedDownloadModel",
+    L"SelectedDownloadModelAvailabilitySummary",
+    L"CanDownloadModelFromHuggingFace",
+    L"HuggingFaceModelDownloadSummary",
+};
+}
 
 namespace winrt::Stereo2Spatial::implementation
 {
@@ -16,6 +27,21 @@ void ShellGenerationSettingsCardHost::SelectedModel(
     {
         commands->SelectGenerationModel(value);
     }
+}
+
+void ShellGenerationSettingsCardHost::SelectedDownloadModel(
+    winrt::Stereo2Spatial::ApprovedModelCatalogItem const& value)
+{
+    if (m_selectedDownloadModel == value)
+    {
+        return;
+    }
+
+    m_selectedDownloadModel = value;
+    ::Stereo2Spatial::RaiseShellBindablePropertyChanges(
+        *this,
+        m_propertyChanged,
+        kDownloadModelSelectionPropertyNames);
 }
 
 void ShellGenerationSettingsCardHost::OnSettingsModelComboBoxDropDownOpened(
@@ -53,9 +79,16 @@ void ShellGenerationSettingsCardHost::OnDownloadModelFromHuggingFaceClick(
     IInspectable const&,
     Microsoft::UI::Xaml::RoutedEventArgs const&)
 {
+    if (!m_downloadModelCatalogError.empty() ||
+        !m_selectedDownloadModel ||
+        !m_selectedDownloadModel.IsAvailable())
+    {
+        return;
+    }
+
     if (auto const commands = m_commands.lock())
     {
-        commands->DownloadRecommendedModel();
+        commands->DownloadCatalogModel(std::wstring{m_selectedDownloadModel.ModelId()});
     }
 }
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Backend/Model/SpatialDiTConfig.h"
+
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -14,6 +16,8 @@ struct ShellViewProjectionOptions
     std::wstring searchQuery;
     bool autoDeleteSpatialArtifactEnabled = false;
     bool autoSkipBinauralArtifactEnabled = false;
+    s2s::model::SpatialOutputMode outputMode =
+        s2s::model::SpatialOutputMode::SpeakerLayout;
 };
 
 struct ShellViewProjectedSnapshot
@@ -46,7 +50,9 @@ LibraryQueuePolicyDecision EvaluateLibraryQueuePolicy(
     bool canQueueGeneration,
     bool autoDeleteSpatialArtifactEnabled,
     bool autoSkipBinauralArtifactEnabled,
-    bool allowRegenerationWhenReady);
+    bool allowRegenerationWhenReady,
+    s2s::model::SpatialOutputMode outputMode =
+        s2s::model::SpatialOutputMode::SpeakerLayout);
 
 LibraryTrackSnapshot ApplyLibraryTrackProjectionPolicy(
     LibraryTrackSnapshot snapshot,

@@ -174,6 +174,16 @@ void ExecuteQueueLibraryTrackInteraction(
     }
 }
 
+IAsyncAction ExecuteQueueLibraryTrackWithGenerationSettingsInteractionAsync(
+    ShellLibraryInteractionContext const& context,
+    int64_t const trackId)
+{
+    if (trackId > 0 && context.queueLibraryTrackGenerationWithOverrides)
+    {
+        co_await context.queueLibraryTrackGenerationWithOverrides(trackId);
+    }
+}
+
 void ExecuteRemoveLibraryRootInteraction(
     ShellLibraryInteractionContext const& context,
     std::optional<ShellLibraryRootActionTarget> const& target)
@@ -200,6 +210,15 @@ void ExecuteQueueSelectedLibraryTracksInteraction(
     if (context.queueSelectedLibraryTracks)
     {
         context.queueSelectedLibraryTracks();
+    }
+}
+
+IAsyncAction ExecuteQueueSelectedLibraryTracksWithGenerationSettingsInteractionAsync(
+    ShellLibraryInteractionContext const& context)
+{
+    if (context.queueSelectedLibraryTracksWithOverrides)
+    {
+        co_await context.queueSelectedLibraryTracksWithOverrides();
     }
 }
 

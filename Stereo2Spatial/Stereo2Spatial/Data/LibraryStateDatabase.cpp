@@ -37,7 +37,7 @@ int64_t CurrentTimeMs()
 }
 
 constexpr std::string_view kLibrarySchemaComponentName = "library_state";
-constexpr int kCurrentLibrarySchemaVersion = 6;
+constexpr int kCurrentLibrarySchemaVersion = 8;
 int DetectLegacyLibrarySchemaVersion(sqlite3* db)
 {
     auto const hasRoots = TableExists(db, "library_roots");
@@ -95,6 +95,20 @@ int DetectLegacyLibrarySchemaVersion(sqlite3* db)
         TableHasColumn(db, "library_generation_queue", "generation_seed"))
     {
         version = 6;
+    }
+
+    if (hasQueue &&
+        TableHasColumn(db, "library_generation_queue", "generation_seed") &&
+        TableHasColumn(db, "library_generation_queue", "sampling_order"))
+    {
+        version = 7;
+    }
+
+    if (version == 7 && hasQueue &&
+        TableHasColumn(db, "library_generation_queue", "mix_style_values") &&
+        TableHasColumn(db, "library_generation_queue", "mix_style_label"))
+    {
+        version = 8;
     }
 
     return version;
@@ -269,6 +283,29 @@ void ApplyLibrarySchemaVersion6(sqlite3* db)
         "generation_seed INTEGER NOT NULL DEFAULT 1337");
 }
 
+void ApplyLibrarySchemaVersion7(sqlite3* db)
+{
+    EnsureColumn(
+        db,
+        "library_generation_queue",
+        "sampling_order",
+        "sampling_order TEXT NOT NULL DEFAULT 'timestep_major'");
+}
+
+void ApplyLibrarySchemaVersion8(sqlite3* db)
+{
+    EnsureColumn(
+        db,
+        "library_generation_queue",
+        "mix_style_values",
+        "mix_style_values TEXT NOT NULL DEFAULT ''");
+    EnsureColumn(
+        db,
+        "library_generation_queue",
+        "mix_style_label",
+        "mix_style_label TEXT NOT NULL DEFAULT ''");
+}
+
 int64_t CountRows(sqlite3* db, char const* sql)
 {
     auto statement = Prepare(db, sql);
@@ -379,6 +416,12 @@ void MigrateLibrarySchema(sqlite3* db, bool* schemaChanged)
                     break;
                 case 6:
                     ApplyLibrarySchemaVersion6(db);
+                    break;
+                case 7:
+                    ApplyLibrarySchemaVersion7(db);
+                    break;
+                case 8:
+                    ApplyLibrarySchemaVersion8(db);
                     break;
                 default:
                     throw std::runtime_error("Unsupported library schema migration step.");

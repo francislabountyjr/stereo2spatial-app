@@ -4,6 +4,7 @@
 #include "Shell/Generation/ModelBundles/ModelBundleValidation.h"
 
 #include <filesystem>
+#include <cwctype>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -16,19 +17,162 @@ constexpr std::wstring_view kInstallManifestFileName = L"bundle-install-manifest
 constexpr std::wstring_view kRequiredBundleIdentityPaths[] = {
     L"config.json",
     L"model.safetensors",
+};
+constexpr std::wstring_view kLegacyVaeBundleIdentityPaths[] = {
     L"vae/ear_vae_v2.json",
     L"vae/ear_vae_v2_48k.pyt",
 };
+
+std::wstring Trimmed(std::wstring_view value)
+{
+    auto const first = value.find_first_not_of(L" \t\r\n");
+    if (first == std::wstring_view::npos)
+    {
+        return {};
+    }
+
+    auto const last = value.find_last_not_of(L" \t\r\n");
+    return std::wstring(value.substr(first, last - first + 1));
+}
+
+std::wstring LowercaseAscii(std::wstring_view value)
+{
+    std::wstring normalized(value);
+    for (auto& character : normalized)
+    {
+        character = static_cast<wchar_t>(std::towlower(character));
+    }
+    return normalized;
+}
+
+bool IsRepositorySegmentCharacter(wchar_t const character) noexcept
+{
+    return (character >= L'a' && character <= L'z') ||
+           (character >= L'A' && character <= L'Z') ||
+           (character >= L'0' && character <= L'9') ||
+           character == L'-' ||
+           character == L'_' ||
+           character == L'.';
+}
+
+std::wstring NormalizeCatalogModelIdForComparison(std::wstring_view value)
+{
+    return LowercaseAscii(Trimmed(value));
+}
 } // namespace
 
 namespace Stereo2Spatial
 {
+std::wstring NormalizeHuggingFaceRepositoryId(std::wstring_view repositoryIdOrUrl)
+{
+    auto normalized = Trimmed(repositoryIdOrUrl);
+    auto lowered = LowercaseAscii(normalized);
+    constexpr std::wstring_view kHuggingFaceUrlPrefix = L"https://huggingface.co/";
+    constexpr std::wstring_view kHuggingFaceWwwUrlPrefix = L"https://www.huggingface.co/";
+
+    if (lowered.size() >= kHuggingFaceUrlPrefix.size() &&
+        lowered.compare(0, kHuggingFaceUrlPrefix.size(), kHuggingFaceUrlPrefix) == 0)
+    {
+        normalized.erase(0, kHuggingFaceUrlPrefix.size());
+    }
+    else if (lowered.size() >= kHuggingFaceWwwUrlPrefix.size() &&
+             lowered.compare(0, kHuggingFaceWwwUrlPrefix.size(), kHuggingFaceWwwUrlPrefix) == 0)
+    {
+        normalized.erase(0, kHuggingFaceWwwUrlPrefix.size());
+    }
+    else if (lowered.find(L"://") != std::wstring::npos)
+    {
+        throw std::runtime_error("Hugging Face repository URL must use https://huggingface.co/.");
+    }
+
+    while (!normalized.empty() && normalized.back() == L'/')
+    {
+        normalized.pop_back();
+    }
+
+    auto const separator = normalized.find(L'/');
+    if (separator == std::wstring::npos ||
+        separator == 0 ||
+        separator + 1 >= normalized.size() ||
+        normalized.find(L'/', separator + 1) != std::wstring::npos)
+    {
+        throw std::runtime_error("Hugging Face repository must be an owner/repository ID or repository URL.");
+    }
+
+    auto const owner = std::wstring_view(normalized).substr(0, separator);
+    auto const repository = std::wstring_view(normalized).substr(separator + 1);
+    if (owner == L"." || owner == L".." || repository == L"." || repository == L"..")
+    {
+        throw std::runtime_error("Hugging Face repository ID contained an invalid path segment.");
+    }
+
+    for (auto const character : normalized)
+    {
+        if (character != L'/' && !IsRepositorySegmentCharacter(character))
+        {
+            throw std::runtime_error("Hugging Face repository ID contained an unsupported character.");
+        }
+    }
+
+    return normalized;
+}
+
+ApprovedHuggingFaceModelCatalog LoadApprovedHuggingFaceModelCatalog(fs::path const& catalogPath)
+{
+    return Detail::HuggingFaceBundleInstall::LoadApprovedModelCatalogFromFile(catalogPath);
+}
+
+ApprovedHuggingFaceModelCatalog const& GetApprovedHuggingFaceModelCatalog()
+{
+    static const ApprovedHuggingFaceModelCatalog kCatalog =
+        LoadApprovedHuggingFaceModelCatalog(
+            Detail::HuggingFaceBundleInstall::ModelCatalogPath());
+    return kCatalog;
+}
+
+ApprovedHuggingFaceModelCatalogEntry const* FindApprovedHuggingFaceModelCatalogEntry(
+    ApprovedHuggingFaceModelCatalog const& catalog,
+    std::wstring_view modelId)
+{
+    auto const normalizedModelId = NormalizeCatalogModelIdForComparison(modelId);
+    if (normalizedModelId.empty())
+    {
+        return nullptr;
+    }
+
+    for (auto const& model : catalog.models)
+    {
+        if (NormalizeCatalogModelIdForComparison(model.modelId) == normalizedModelId)
+        {
+            return &model;
+        }
+    }
+    return nullptr;
+}
+
+ApprovedHuggingFaceModelCatalogEntry const& SelectAvailableHuggingFaceModelCatalogEntry(
+    ApprovedHuggingFaceModelCatalog const& catalog,
+    std::wstring_view modelId)
+{
+    auto const* model = FindApprovedHuggingFaceModelCatalogEntry(catalog, modelId);
+    if (model == nullptr)
+    {
+        throw std::runtime_error("Approved Hugging Face model catalog did not contain the requested model.");
+    }
+    if (!model->available)
+    {
+        throw std::runtime_error("Requested Hugging Face model is not available for download yet.");
+    }
+    return *model;
+}
+
 ApprovedHuggingFaceBundlePolicy const& GetRecommendedHuggingFaceBundlePolicy()
 {
-    static const ApprovedHuggingFaceBundlePolicy kPolicy =
-        Detail::HuggingFaceBundleInstall::LoadApprovedBundlePolicyFromFile(
-            Detail::HuggingFaceBundleInstall::RecommendedPolicyPath());
-    return kPolicy;
+    auto const& catalog = GetApprovedHuggingFaceModelCatalog();
+    return SelectAvailableHuggingFaceModelCatalogEntry(
+               catalog,
+               catalog.recommendedModelId)
+        .bundlePolicy;
 }
 
 fs::path NormalizeHuggingFaceRelativePath(std::wstring_view relativePath)
@@ -144,7 +288,8 @@ std::optional<std::wstring> TryLoadHuggingFaceBundleRequiredFileIdentity(
         }
 
         std::wstring identity;
-        for (auto const requiredPathView : kRequiredBundleIdentityPaths)
+        auto appendRequiredDigest =
+            [&](std::wstring_view const requiredPathView) -> bool
         {
             auto const normalizedRelativePath =
                 NormalizeHuggingFaceRelativePath(requiredPathView).generic_wstring();
@@ -153,7 +298,7 @@ std::optional<std::wstring> TryLoadHuggingFaceBundleRequiredFileIdentity(
             auto const digestIt = digestsByRelativePath.find(requiredKey);
             if (digestIt == digestsByRelativePath.end())
             {
-                return std::nullopt;
+                return false;
             }
 
             if (!identity.empty())
@@ -164,6 +309,42 @@ std::optional<std::wstring> TryLoadHuggingFaceBundleRequiredFileIdentity(
             identity += normalizedRelativePath;
             identity += L"=";
             identity += digestIt->second;
+            return true;
+        };
+
+        for (auto const requiredPathView : kRequiredBundleIdentityPaths)
+        {
+            if (!appendRequiredDigest(requiredPathView))
+            {
+                return std::nullopt;
+            }
+        }
+
+        auto const vaeConfigKey = NormalizeHuggingFaceRelativePath(
+                                      kLegacyVaeBundleIdentityPaths[0])
+                                      .generic_wstring();
+        auto const vaeWeightsKey = NormalizeHuggingFaceRelativePath(
+                                       kLegacyVaeBundleIdentityPaths[1])
+                                       .generic_wstring();
+        bool const hasVaeConfig = digestsByRelativePath.find(
+                                      NormalizeHuggingFaceRelativePathKey(vaeConfigKey)) !=
+                                  digestsByRelativePath.end();
+        bool const hasVaeWeights = digestsByRelativePath.find(
+                                       NormalizeHuggingFaceRelativePathKey(vaeWeightsKey)) !=
+                                   digestsByRelativePath.end();
+        if (hasVaeConfig != hasVaeWeights)
+        {
+            return std::nullopt;
+        }
+        if (hasVaeConfig)
+        {
+            for (auto const requiredPathView : kLegacyVaeBundleIdentityPaths)
+            {
+                if (!appendRequiredDigest(requiredPathView))
+                {
+                    return std::nullopt;
+                }
+            }
         }
 
         return identity;

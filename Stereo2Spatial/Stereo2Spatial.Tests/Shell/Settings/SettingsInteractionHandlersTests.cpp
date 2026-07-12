@@ -154,6 +154,9 @@ TEST_METHOD(GenerationSettingInteractionsRaiseSummaryAndNormalizeControlValue)
         {
             harness.updatedControlValue = normalizedValue;
         });
+    ::Stereo2Spatial::ExecuteGenerationSamplingOrderSelectionInteraction(
+        context,
+        L"window-major");
     ::Stereo2Spatial::ExecuteGenerationSeedInteraction(
         context,
         -100.0,
@@ -163,12 +166,15 @@ TEST_METHOD(GenerationSettingInteractionsRaiseSummaryAndNormalizeControlValue)
             harness.updatedControlValue = normalizedValue;
         });
 
-    Assert::AreEqual(static_cast<size_t>(5), harness.raisedProperties.size());
+    Assert::AreEqual(static_cast<size_t>(8), harness.raisedProperties.size());
     Assert::AreEqual(L"GenerationSolverSelectionIndex", harness.raisedProperties[0].c_str());
-    Assert::AreEqual(L"LibraryQueueDefaultsSummary", harness.raisedProperties[1].c_str());
-    Assert::AreEqual(L"GenerationSolverSteps", harness.raisedProperties[2].c_str());
-    Assert::AreEqual(L"GenerationSeed", harness.raisedProperties[3].c_str());
-    Assert::AreEqual(L"LibraryQueueDefaultsSummary", harness.raisedProperties[4].c_str());
+    Assert::AreEqual(L"GenerationSolverStepsEnabled", harness.raisedProperties[1].c_str());
+    Assert::AreEqual(L"LibraryQueueDefaultsSummary", harness.raisedProperties[2].c_str());
+    Assert::AreEqual(L"GenerationSolverSteps", harness.raisedProperties[3].c_str());
+    Assert::AreEqual(L"GenerationSamplingOrderSelectionIndex", harness.raisedProperties[4].c_str());
+    Assert::AreEqual(L"LibraryQueueDefaultsSummary", harness.raisedProperties[5].c_str());
+    Assert::AreEqual(L"GenerationSeed", harness.raisedProperties[6].c_str());
+    Assert::AreEqual(L"LibraryQueueDefaultsSummary", harness.raisedProperties[7].c_str());
     Assert::IsTrue(harness.updatedControlValue.has_value());
     Assert::AreEqual(0.0, *harness.updatedControlValue, 0.001);
 }

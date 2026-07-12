@@ -47,4 +47,5 @@ void EnsureStereoPcm16WaveFile(
     uint32_t sampleRate = 48000,
     double durationSeconds = 10.0);
 void EnsureValidModelBundle(std::filesystem::path const& bundleRoot);
+void EnsureValidWaveformModelBundle(std::filesystem::path const& bundleRoot);
 } // namespace Stereo2Spatial::Tests

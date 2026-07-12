@@ -31,6 +31,8 @@ namespace Stereo2Spatial
         String SpatialPath{ get; set; };
         String BinauralPath{ get; set; };
         String QueueActionLabel{ get; set; };
+        String QueueSettingsAutomationId{ get; };
+        String QueueSettingsAutomationName{ get; };
         String Artist{ get; };
         String AlbumTitle{ get; };
         Boolean CanPlaySource{ get; };

@@ -7,6 +7,7 @@
 #include <winrt/base.h>
 
 #include <cmath>
+#include <string>
 
 namespace Stereo2Spatial::Tests
 {
@@ -228,6 +229,126 @@ inline wil::com_ptr_nothrow<IUIAutomationElement> FindDescendantByNameAndControl
     return element;
 }
 
+inline wil::com_ptr_nothrow<IUIAutomationElement>
+FindVisibleDescendantByNameAndControlTypeForProcess(
+    IUIAutomation* automation,
+    IUIAutomationElement* root,
+    std::wstring_view name,
+    CONTROLTYPEID controlTypeId,
+    int processId)
+{
+    if (automation == nullptr || root == nullptr || processId <= 0)
+    {
+        return nullptr;
+    }
+
+    VARIANT nameVariant{};
+    ::VariantInit(&nameVariant);
+    nameVariant.vt = VT_BSTR;
+    nameVariant.bstrVal = ::SysAllocStringLen(name.data(), static_cast<UINT>(name.size()));
+    if (nameVariant.bstrVal == nullptr)
+    {
+        return nullptr;
+    }
+
+    VARIANT controlTypeVariant{};
+    ::VariantInit(&controlTypeVariant);
+    controlTypeVariant.vt = VT_I4;
+    controlTypeVariant.lVal = controlTypeId;
+
+    VARIANT processIdVariant{};
+    ::VariantInit(&processIdVariant);
+    processIdVariant.vt = VT_I4;
+    processIdVariant.lVal = processId;
+
+    wil::com_ptr_nothrow<IUIAutomationCondition> nameCondition;
+    auto const nameConditionResult = automation->CreatePropertyCondition(
+        UIA_NamePropertyId,
+        nameVariant,
+        nameCondition.put());
+    ::VariantClear(&nameVariant);
+    winrt::check_hresult(nameConditionResult);
+
+    wil::com_ptr_nothrow<IUIAutomationCondition> controlTypeCondition;
+    winrt::check_hresult(automation->CreatePropertyCondition(
+        UIA_ControlTypePropertyId,
+        controlTypeVariant,
+        controlTypeCondition.put()));
+
+    wil::com_ptr_nothrow<IUIAutomationCondition> processIdCondition;
+    winrt::check_hresult(automation->CreatePropertyCondition(
+        UIA_ProcessIdPropertyId,
+        processIdVariant,
+        processIdCondition.put()));
+
+    wil::com_ptr_nothrow<IUIAutomationCondition> namedListItemCondition;
+    winrt::check_hresult(automation->CreateAndCondition(
+        nameCondition.get(),
+        controlTypeCondition.get(),
+        namedListItemCondition.put()));
+
+    wil::com_ptr_nothrow<IUIAutomationCondition> combinedCondition;
+    winrt::check_hresult(automation->CreateAndCondition(
+        namedListItemCondition.get(),
+        processIdCondition.get(),
+        combinedCondition.put()));
+
+    wil::com_ptr_nothrow<IUIAutomationElementArray> elements;
+    auto const findResult = root->FindAll(
+        TreeScope_Subtree,
+        combinedCondition.get(),
+        elements.put());
+    if (FAILED(findResult) || !elements)
+    {
+        return nullptr;
+    }
+
+    int length = 0;
+    winrt::check_hresult(elements->get_Length(&length));
+    for (int index = 0; index < length; ++index)
+    {
+        wil::com_ptr_nothrow<IUIAutomationElement> candidate;
+        if (FAILED(elements->GetElement(index, candidate.put())) || !candidate)
+        {
+            continue;
+        }
+
+        if (IsAutomationElementVisible(candidate.get()))
+        {
+            return candidate;
+        }
+    }
+
+    return nullptr;
+}
+
+inline wil::com_ptr_nothrow<IUIAutomationElement>
+WaitForVisibleDescendantByNameAndControlTypeForProcess(
+    IUIAutomation* automation,
+    IUIAutomationElement* root,
+    std::wstring_view name,
+    CONTROLTYPEID controlTypeId,
+    int processId,
+    std::chrono::milliseconds timeout)
+{
+    return WaitForObservedValue<wil::com_ptr_nothrow<IUIAutomationElement>>(
+        nullptr,
+        timeout,
+        [automation, root, name, controlTypeId, processId]()
+        {
+            return FindVisibleDescendantByNameAndControlTypeForProcess(
+                automation,
+                root,
+                name,
+                controlTypeId,
+                processId);
+        },
+        [](wil::com_ptr_nothrow<IUIAutomationElement> const& element)
+        {
+            return static_cast<bool>(element);
+        });
+}
+
 inline wil::com_ptr_nothrow<IUIAutomationElement> WaitForDescendantByAutomationId(
     IUIAutomation* automation,
     IUIAutomationElement* root,
@@ -444,6 +565,75 @@ inline std::wstring ReadElementName(IUIAutomationElement* element)
     return name != nullptr ? std::wstring(name, ::SysStringLen(name)) : std::wstring{};
 }
 
+inline int ReadElementProcessId(IUIAutomationElement* element)
+{
+    if (element == nullptr)
+    {
+        return 0;
+    }
+
+    int processId = 0;
+    winrt::check_hresult(element->get_CurrentProcessId(&processId));
+    return processId;
+}
+
+inline std::wstring ReadSingleSelectedElementName(IUIAutomationElement* element)
+{
+    if (element == nullptr)
+    {
+        return {};
+    }
+
+    wil::com_ptr_nothrow<IUIAutomationSelectionPattern> selection;
+    if (FAILED(element->GetCurrentPatternAs(
+            UIA_SelectionPatternId,
+            IID_PPV_ARGS(selection.put()))) ||
+        !selection)
+    {
+        return {};
+    }
+
+    wil::com_ptr_nothrow<IUIAutomationElementArray> selectedElements;
+    if (FAILED(selection->GetCurrentSelection(selectedElements.put())) ||
+        !selectedElements)
+    {
+        return {};
+    }
+
+    int length = 0;
+    if (FAILED(selectedElements->get_Length(&length)) || length != 1)
+    {
+        return {};
+    }
+
+    wil::com_ptr_nothrow<IUIAutomationElement> selectedElement;
+    if (FAILED(selectedElements->GetElement(0, selectedElement.put())) ||
+        !selectedElement)
+    {
+        return {};
+    }
+
+    return ReadElementName(selectedElement.get());
+}
+
+inline std::wstring WaitForSingleSelectedElementName(
+    IUIAutomationElement* element,
+    std::wstring_view expectedName,
+    std::chrono::milliseconds timeout)
+{
+    return WaitForObservedValue<std::wstring>(
+        {},
+        timeout,
+        [element]()
+        {
+            return ReadSingleSelectedElementName(element);
+        },
+        [expectedName](std::wstring const& selectedName)
+        {
+            return selectedName == expectedName;
+        });
+}
+
 inline void ActivateElement(IUIAutomationElement* element)
 {
     wil::com_ptr_nothrow<IUIAutomationSelectionItemPattern> selectionItem;
@@ -470,6 +660,15 @@ inline void ExpandElement(IUIAutomationElement* element)
         UIA_ExpandCollapsePatternId,
         IID_PPV_ARGS(expandCollapse.put())));
     winrt::check_hresult(expandCollapse->Expand());
+}
+
+inline void CollapseElement(IUIAutomationElement* element)
+{
+    wil::com_ptr_nothrow<IUIAutomationExpandCollapsePattern> expandCollapse;
+    winrt::check_hresult(element->GetCurrentPatternAs(
+        UIA_ExpandCollapsePatternId,
+        IID_PPV_ARGS(expandCollapse.put())));
+    winrt::check_hresult(expandCollapse->Collapse());
 }
 
 inline ToggleState ReadToggleState(IUIAutomationElement* element)
@@ -509,6 +708,90 @@ inline wil::com_ptr_nothrow<IUIAutomationValuePattern> TryGetValuePattern(IUIAut
     }
 
     return valuePattern;
+}
+
+inline void SetTextElementValue(
+    IUIAutomation* automation,
+    IUIAutomationElement* element,
+    std::wstring_view value)
+{
+    auto setValue =
+        [value](IUIAutomationValuePattern* valuePattern)
+    {
+        auto text = ::SysAllocStringLen(
+            value.data(),
+            static_cast<UINT>(value.size()));
+        Assert::IsNotNull(text, L"Failed to allocate a BSTR for the automation text update.");
+        auto const freeText = wil::scope_exit([&]() noexcept
+                                              { ::SysFreeString(text); });
+        winrt::check_hresult(valuePattern->SetValue(text));
+    };
+
+    if (auto const valuePattern = TryGetValuePattern(element))
+    {
+        setValue(valuePattern.get());
+        return;
+    }
+
+    auto const editElement = FindVisibleDescendantByControlType(
+        automation,
+        element,
+        UIA_EditControlTypeId);
+    Assert::IsNotNull(editElement.get(), L"Element did not expose an editable text target.");
+
+    auto const valuePattern = TryGetValuePattern(editElement.get());
+    Assert::IsNotNull(valuePattern.get(), L"Editable text target did not expose ValuePattern.");
+    setValue(valuePattern.get());
+}
+
+inline bool IsSelectionItemSelected(IUIAutomationElement* element)
+{
+    wil::com_ptr_nothrow<IUIAutomationSelectionItemPattern> selectionItem;
+    if (element == nullptr ||
+        FAILED(element->GetCurrentPatternAs(
+            UIA_SelectionItemPatternId,
+            IID_PPV_ARGS(selectionItem.put()))) ||
+        !selectionItem)
+    {
+        return false;
+    }
+
+    BOOL selected = FALSE;
+    winrt::check_hresult(selectionItem->get_CurrentIsSelected(&selected));
+    return selected != FALSE;
+}
+
+inline wil::com_ptr_nothrow<IUIAutomationElement> FindAncestorByControlType(
+    IUIAutomation* automation,
+    IUIAutomationElement* element,
+    CONTROLTYPEID controlTypeId)
+{
+    if (automation == nullptr || element == nullptr)
+    {
+        return nullptr;
+    }
+
+    wil::com_ptr_nothrow<IUIAutomationTreeWalker> walker;
+    winrt::check_hresult(automation->get_ControlViewWalker(walker.put()));
+
+    wil::com_ptr_nothrow<IUIAutomationElement> current(element);
+    for (uint32_t depth = 0; current && depth < 64; ++depth)
+    {
+        CONTROLTYPEID currentType = 0;
+        if (SUCCEEDED(current->get_CurrentControlType(&currentType)) &&
+            currentType == controlTypeId)
+        {
+            return current;
+        }
+
+        wil::com_ptr_nothrow<IUIAutomationElement> parent;
+        if (FAILED(walker->GetParentElement(current.get(), parent.put())) || !parent)
+        {
+            break;
+        }
+        current = std::move(parent);
+    }
+    return nullptr;
 }
 
 inline wil::com_ptr_nothrow<IUIAutomationRangeValuePattern> TryGetRangeValuePattern(IUIAutomationElement* element)

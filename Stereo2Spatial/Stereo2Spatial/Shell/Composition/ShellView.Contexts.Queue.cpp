@@ -11,7 +11,10 @@ using namespace winrt;
 
 namespace winrt::Stereo2Spatial::implementation
 {
-::Stereo2Spatial::ShellLibraryQueueCommandContext ShellView::BuildLibraryQueueCommandContext()
+::Stereo2Spatial::ShellLibraryQueueCommandContext ShellView::BuildLibraryQueueCommandContext(
+    std::optional<::Stereo2Spatial::ResolvedGenerationQueueOverrides> generationOverrides,
+    std::optional<::Stereo2Spatial::ShellSelectedModelDetails> selectedModelSnapshot,
+    std::optional<std::vector<int64_t>> selectedTrackIdsSnapshot)
 {
     auto const runtime = ::Stereo2Spatial::BuildShellLibraryQueueRuntime(
         ::Stereo2Spatial::ShellLibraryQueueRuntimeServices{
@@ -81,8 +84,13 @@ namespace winrt::Stereo2Spatial::implementation
     };
 
     context.selectedModelDetails =
-        [this]()
+        [this, selectedModelSnapshot = std::move(selectedModelSnapshot)]()
+        -> std::optional<::Stereo2Spatial::ShellSelectedModelDetails>
     {
+        if (selectedModelSnapshot.has_value())
+        {
+            return selectedModelSnapshot;
+        }
         return ::Stereo2Spatial::BuildShellSelectedModelDetails(
             m_generationAssetsDomainState.selectedModel);
     };
@@ -92,8 +100,12 @@ namespace winrt::Stereo2Spatial::implementation
         return m_catalogDomainState.snapshotState.ProjectedSnapshot().libraryTracks;
     };
     context.selectedLibraryTrackIds =
-        [this]()
+        [this, selectedTrackIdsSnapshot = std::move(selectedTrackIdsSnapshot)]()
     {
+        if (selectedTrackIdsSnapshot.has_value())
+        {
+            return *selectedTrackIdsSnapshot;
+        }
         return m_catalogDomainState.selectedLibraryTrackIds;
     };
     context.autoDeleteSpatialArtifactEnabled =
@@ -107,14 +119,84 @@ namespace winrt::Stereo2Spatial::implementation
         return m_configurationDomainState.settingsCoordinator.AutoSkipBinauralArtifactEnabled();
     };
     context.generationSolverId =
-        [this]()
+        [this, generationOverrides]()
     {
+        if (generationOverrides.has_value())
+        {
+            return generationOverrides->solverId;
+        }
         return m_configurationDomainState.settingsCoordinator.GenerationSolverId();
     };
     context.generationSolverSteps =
+        [this, generationOverrides]()
+    {
+        if (generationOverrides.has_value())
+        {
+            return generationOverrides->solverSteps;
+        }
+        return m_configurationDomainState.settingsCoordinator.GenerationSolverSteps();
+    };
+    context.generationSamplingOrderId =
         [this]()
     {
-        return m_configurationDomainState.settingsCoordinator.GenerationSolverSteps();
+        return m_configurationDomainState.settingsCoordinator.GenerationSamplingOrderId();
+    };
+    context.generationMixStyleValues =
+        [this, generationOverrides]() -> std::optional<std::vector<float>>
+    {
+        if (generationOverrides.has_value())
+        {
+            return generationOverrides->mixStyle;
+        }
+
+        auto const selectedModel = m_generationAssetsDomainState.selectedModel;
+        if (!selectedModel || !selectedModel.HasCapabilities())
+        {
+            return std::nullopt;
+        }
+
+        auto const architecture =
+            selectedModel.Architecture() == winrt::Stereo2Spatial::ModelArchitecture::Waveform
+                ? s2s::model::SpatialModelArchitecture::Waveform
+                : s2s::model::SpatialModelArchitecture::LegacyVae;
+        auto const outputMode =
+            selectedModel.OutputMode() == winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural
+                ? s2s::model::SpatialOutputMode::DirectBinaural
+                : s2s::model::SpatialOutputMode::SpeakerLayout;
+        return m_configurationDomainState.settingsCoordinator.GenerationMixStyleValues(
+            architecture,
+            outputMode,
+            selectedModel.TargetChannels(),
+            selectedModel.MixStyleDim());
+    };
+    context.generationMixStyleLabel =
+        [this, generationOverrides]()
+    {
+        if (generationOverrides.has_value())
+        {
+            return generationOverrides->mixStyleLabel;
+        }
+
+        auto const selectedModel = m_generationAssetsDomainState.selectedModel;
+        if (!selectedModel || !selectedModel.SupportsMixStyleConditioning())
+        {
+            return std::wstring{};
+        }
+        auto const architecture = s2s::model::SpatialModelArchitecture::Waveform;
+        auto const outputMode =
+            selectedModel.OutputMode() == winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural
+                ? s2s::model::SpatialOutputMode::DirectBinaural
+                : s2s::model::SpatialOutputMode::SpeakerLayout;
+        if (!m_configurationDomainState.settingsCoordinator.GenerationMixStyleValues(
+                                                               architecture,
+                                                               outputMode,
+                                                               selectedModel.TargetChannels(),
+                                                               selectedModel.MixStyleDim())
+                 .has_value())
+        {
+            return std::wstring{};
+        }
+        return m_configurationDomainState.settingsCoordinator.GenerationMixStyleDisplayName();
     };
     context.generationSeed =
         [this]()

@@ -221,6 +221,9 @@ QueuedLibraryGenerationExecutionResult ExecuteQueuedLibraryGenerationJob(
         job.preferredDevice = winrt::to_hstring(preferredDevice).c_str();
         job.inferenceSolver = queuedJob.inferenceSolver;
         job.inferenceSolverSteps = queuedJob.inferenceSolverSteps;
+        job.samplingOrder = queuedJob.samplingOrder;
+        job.mixStyle = queuedJob.mixStyle;
+        job.mixStyleLabel = queuedJob.mixStyleLabel;
         job.generationSeed = queuedJob.generationSeed;
         job.queueJobId = queuedJob.queueJobId;
         job.queueAttempt = queuedJob.queueAttempt;

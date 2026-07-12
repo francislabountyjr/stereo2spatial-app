@@ -3,6 +3,7 @@
 
 #include "Shell/Interaction/ShellCoreInteractionRuntimeFactory.h"
 #include "Shell/Interaction/ShellSelectionInteractionHandlers.h"
+#include "Shell/Refresh/RefreshInteractionHandlers.h"
 
 #include <algorithm>
 #include <cwctype>
@@ -78,6 +79,15 @@ bool ShellView::QueueWorkerAutomationDisabled() const noexcept
             if (auto self = weak.get())
             {
                 self->m_configurationDomainState.settingsStore.SaveText(key, value);
+            }
+        },
+        .queueProjectionRefresh =
+            [weak]()
+        {
+            if (auto self = weak.get())
+            {
+                ::Stereo2Spatial::ExecuteQueueProjectionRefreshInteraction(
+                    self->BuildRefreshInteractionContext());
             }
         },
         .pathTokensEqual =

@@ -116,7 +116,12 @@ EnqueueLibraryTrackGeneration(
     9001,
     false,
     true,
-    false);
+    false,
+    L"",
+    L"",
+    L"window_major",
+    std::vector<float>{0.2F, 0.6F, 0.8F},
+    L"Balanced");
 
 auto const queuedJob = TakeNextQueuedLibraryGenerationJob(stateRoot.wstring());
 Assert::IsTrue(queuedJob.has_value());
@@ -135,6 +140,10 @@ auto const result = ExecuteQueuedLibraryGenerationJob(
     [](PreparedGenerationJob const& job, GenerationJobProgressCallback const& progressCallback, GenerationJobCancellationCallback const&)
     {
         Assert::AreEqual(static_cast<int64_t>(9001), job.generationSeed);
+        Assert::AreEqual(L"window_major", job.samplingOrder.c_str());
+        Assert::IsTrue(job.mixStyle.has_value());
+        Assert::IsTrue(*job.mixStyle == std::vector<float>({0.2F, 0.6F, 0.8F}));
+        Assert::AreEqual(L"Balanced", job.mixStyleLabel.c_str());
         auto const outputRoot = fs::path(job.outputRoot);
         auto const spatialPath = outputRoot / L"spatial_714.wav";
         auto const binauralPath = outputRoot / L"binaural.wav";

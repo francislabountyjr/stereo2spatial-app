@@ -14,8 +14,15 @@ constexpr auto kAutoDeleteSpatialArtifactEnabledProperty = L"AutoDeleteSpatialAr
 constexpr auto kAutoSkipBinauralArtifactEnabledProperty = L"AutoSkipBinauralArtifactEnabled";
 constexpr auto kQueueCompletionNotificationsEnabledProperty = L"QueueCompletionNotificationsEnabled";
 constexpr auto kGenerationSolverSelectionIndexProperty = L"GenerationSolverSelectionIndex";
+constexpr auto kGenerationSolverStepsEnabledProperty = L"GenerationSolverStepsEnabled";
 constexpr auto kGenerationSolverStepsProperty = L"GenerationSolverSteps";
+constexpr auto kGenerationSamplingOrderSelectionIndexProperty = L"GenerationSamplingOrderSelectionIndex";
 constexpr auto kGenerationSeedProperty = L"GenerationSeed";
+constexpr auto kGenerationMixStylePresetSelectionIndexProperty =
+    L"GenerationMixStylePresetSelectionIndex";
+constexpr auto kGenerationMixStyleControlsProperty = L"GenerationMixStyleControls";
+constexpr auto kGenerationMixStyleDescriptionProperty = L"GenerationMixStyleDescription";
+constexpr auto kIsGenerationMixStyleConditionedProperty = L"IsGenerationMixStyleConditioned";
 constexpr double kGenerationStepsUiSyncTolerance = 0.05;
 constexpr double kGenerationSeedUiSyncTolerance = 0.05;
 
@@ -234,6 +241,26 @@ void UpdateGenerationSeedControlValue(
                      value);
 }
 
+[[nodiscard]] ::Stereo2Spatial::ShellGenerationSamplingOrderSelectionMutationResult
+ApplyGenerationSamplingOrderSelectionMutation(
+    ::Stereo2Spatial::ShellSettingsInteractionContext const& context,
+    std::wstring_view const samplingOrderId)
+{
+    if (context.settingsCoordinator == nullptr)
+    {
+        return {};
+    }
+
+    return context.settingsStore != nullptr
+               ? ::Stereo2Spatial::ApplyGenerationSamplingOrderSelection(
+                     *context.settingsCoordinator,
+                     *context.settingsStore,
+                     samplingOrderId)
+               : ::Stereo2Spatial::ApplyGenerationSamplingOrderSelection(
+                     *context.settingsCoordinator,
+                     samplingOrderId);
+}
+
 [[nodiscard]] ::Stereo2Spatial::ShellGenerationSeedMutationResult ApplyGenerationSeedMutation(
     ::Stereo2Spatial::ShellSettingsInteractionContext const& context,
     double const value)
@@ -253,6 +280,49 @@ void UpdateGenerationSeedControlValue(
                      value);
 }
 
+[[nodiscard]] ::Stereo2Spatial::ShellGenerationMixStyleMutationResult
+ApplyGenerationMixStyleModeMutation(
+    ::Stereo2Spatial::ShellSettingsInteractionContext const& context,
+    std::wstring_view const modeId)
+{
+    if (context.settingsCoordinator == nullptr)
+    {
+        return {};
+    }
+
+    return context.settingsStore != nullptr
+               ? ::Stereo2Spatial::ApplyGenerationMixStyleModeSelection(
+                     *context.settingsCoordinator,
+                     *context.settingsStore,
+                     modeId)
+               : ::Stereo2Spatial::ApplyGenerationMixStyleModeSelection(
+                     *context.settingsCoordinator,
+                     modeId);
+}
+
+[[nodiscard]] ::Stereo2Spatial::ShellGenerationMixStyleMutationResult
+ApplyGenerationMixStyleControlMutation(
+    ::Stereo2Spatial::ShellSettingsInteractionContext const& context,
+    std::wstring_view const controlId,
+    double const value)
+{
+    if (context.settingsCoordinator == nullptr)
+    {
+        return {};
+    }
+
+    return context.settingsStore != nullptr
+               ? ::Stereo2Spatial::ApplyGenerationMixStyleControlValue(
+                     *context.settingsCoordinator,
+                     *context.settingsStore,
+                     controlId,
+                     value)
+               : ::Stereo2Spatial::ApplyGenerationMixStyleControlValue(
+                     *context.settingsCoordinator,
+                     controlId,
+                     value);
+}
+
 void CompleteGenerationSolverSelectionInteraction(
     ::Stereo2Spatial::ShellSettingsInteractionContext const& context,
     ::Stereo2Spatial::ShellGenerationSolverSelectionMutationResult const& mutation)
@@ -263,6 +333,20 @@ void CompleteGenerationSolverSelectionInteraction(
     }
 
     RaiseProperty(context, kGenerationSolverSelectionIndexProperty);
+    RaiseProperty(context, kGenerationSolverStepsEnabledProperty);
+    RaiseProperty(context, kLibraryQueueDefaultsSummaryProperty);
+}
+
+void CompleteGenerationSamplingOrderSelectionInteraction(
+    ::Stereo2Spatial::ShellSettingsInteractionContext const& context,
+    ::Stereo2Spatial::ShellGenerationSamplingOrderSelectionMutationResult const& mutation)
+{
+    if (!mutation.changed)
+    {
+        return;
+    }
+
+    RaiseProperty(context, kGenerationSamplingOrderSelectionIndexProperty);
     RaiseProperty(context, kLibraryQueueDefaultsSummaryProperty);
 }
 
@@ -304,6 +388,22 @@ void CompleteGenerationSeedInteraction(
     {
         RaiseProperty(context, kLibraryQueueDefaultsSummaryProperty);
     }
+}
+
+void CompleteGenerationMixStyleInteraction(
+    ::Stereo2Spatial::ShellSettingsInteractionContext const& context,
+    ::Stereo2Spatial::ShellGenerationMixStyleMutationResult const& mutation)
+{
+    if (!mutation.changed)
+    {
+        return;
+    }
+
+    RaiseProperty(context, kGenerationMixStylePresetSelectionIndexProperty);
+    RaiseProperty(context, kGenerationMixStyleControlsProperty);
+    RaiseProperty(context, kGenerationMixStyleDescriptionProperty);
+    RaiseProperty(context, kIsGenerationMixStyleConditionedProperty);
+    RaiseProperty(context, kLibraryQueueDefaultsSummaryProperty);
 }
 } // namespace
 
@@ -467,6 +567,15 @@ void ExecuteGenerationSolverStepsInteraction(
     CompleteGenerationSolverStepsInteraction(context, requestedValue, mutation);
 }
 
+void ExecuteGenerationSamplingOrderSelectionInteraction(
+    ShellSettingsInteractionContext const& context,
+    std::wstring_view const samplingOrderId)
+{
+    auto const mutation =
+        ApplyGenerationSamplingOrderSelectionMutation(context, samplingOrderId);
+    CompleteGenerationSamplingOrderSelectionInteraction(context, mutation);
+}
+
 void ExecuteGenerationSeedInteraction(
     ShellSettingsInteractionContext const& context,
     double const requestedValue)
@@ -489,5 +598,24 @@ void ExecuteGenerationSeedInteraction(
         currentControlValue,
         normalizedValue);
     CompleteGenerationSeedInteraction(context, requestedValue, mutation);
+}
+
+void ExecuteGenerationMixStyleModeSelectionInteraction(
+    ShellSettingsInteractionContext const& context,
+    std::wstring_view const modeId)
+{
+    CompleteGenerationMixStyleInteraction(
+        context,
+        ApplyGenerationMixStyleModeMutation(context, modeId));
+}
+
+void ExecuteGenerationMixStyleControlValueInteraction(
+    ShellSettingsInteractionContext const& context,
+    std::wstring_view const controlId,
+    double const value)
+{
+    CompleteGenerationMixStyleInteraction(
+        context,
+        ApplyGenerationMixStyleControlMutation(context, controlId, value));
 }
 } // namespace Stereo2Spatial

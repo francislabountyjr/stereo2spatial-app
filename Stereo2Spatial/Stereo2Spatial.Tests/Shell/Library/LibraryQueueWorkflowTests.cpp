@@ -38,42 +38,45 @@ TEST_CLASS(ShellLibraryQueueWorkflowTests){
         BEGIN_TEST_METHOD_ATTRIBUTE(BuildSingleLibraryTrackQueuePlanHonorsQueuePolicy)
             TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                 END_TEST_METHOD_ATTRIBUTE()
-                    BEGIN_TEST_METHOD_ATTRIBUTE(BuildBulkLibraryTrackQueuePlanTracksQueuedAndSkippedSelections)
+                    BEGIN_TEST_METHOD_ATTRIBUTE(BuildDirectBinauralQueuePlanIgnoresLegacyArtifactPolicy)
                         TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                             END_TEST_METHOD_ATTRIBUTE()
-                                BEGIN_TEST_METHOD_ATTRIBUTE(EnqueueLibraryGenerationPlanRefreshesTracksAndQueue)
+                                BEGIN_TEST_METHOD_ATTRIBUTE(BuildBulkLibraryTrackQueuePlanTracksQueuedAndSkippedSelections)
                                     TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                         END_TEST_METHOD_ATTRIBUTE()
-                                            BEGIN_TEST_METHOD_ATTRIBUTE(EnqueueLibraryGenerationPlanIsAtomicWhenAnyTrackCannotQueue)
+                                            BEGIN_TEST_METHOD_ATTRIBUTE(EnqueueLibraryGenerationPlanRefreshesTracksAndQueue)
                                                 TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                     END_TEST_METHOD_ATTRIBUTE()
-                                                        BEGIN_TEST_METHOD_ATTRIBUTE(BuildDeleteLibraryArtifactsPlanTargetsRequestedArtifactsOnly)
+                                                        BEGIN_TEST_METHOD_ATTRIBUTE(EnqueueLibraryGenerationPlanIsAtomicWhenAnyTrackCannotQueue)
                                                             TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                 END_TEST_METHOD_ATTRIBUTE()
-                                                                    BEGIN_TEST_METHOD_ATTRIBUTE(DeleteLibraryArtifactsRefreshesTracks)
+                                                                    BEGIN_TEST_METHOD_ATTRIBUTE(BuildDeleteLibraryArtifactsPlanTargetsRequestedArtifactsOnly)
                                                                         TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                             END_TEST_METHOD_ATTRIBUTE()
-                                                                                BEGIN_TEST_METHOD_ATTRIBUTE(ModifyLibraryQueueJobRefreshesQueueState)
+                                                                                BEGIN_TEST_METHOD_ATTRIBUTE(DeleteLibraryArtifactsRefreshesTracks)
                                                                                     TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                                         END_TEST_METHOD_ATTRIBUTE()
+                                                                                            BEGIN_TEST_METHOD_ATTRIBUTE(ModifyLibraryQueueJobRefreshesQueueState)
+                                                                                                TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                    END_TEST_METHOD_ATTRIBUTE()
 
-                                                                                            TEST_METHOD(BuildSingleLibraryTrackQueuePlanHonorsQueuePolicy){
-                                                                                                std::vector<::Stereo2Spatial::LibraryTrackSnapshot> tracks{
-                                                                                                    ::Stereo2Spatial::LibraryTrackSnapshot{
-                                                                                                        .trackId = 1,
-                                                                                                        .title = L"Queued",
-                                                                                                        .hasSpatial = false,
-                                                                                                        .hasBinaural = false,
-                                                                                                        .canQueueGeneration = true,
-                                                                                                    },
-                                                                                                    ::Stereo2Spatial::LibraryTrackSnapshot{
-                                                                                                        .trackId = 2,
-                                                                                                        .title = L"Ready",
-                                                                                                        .hasSpatial = true,
-                                                                                                        .hasBinaural = true,
-                                                                                                        .canQueueGeneration = true,
-                                                                                                    },
-                                                                                                };
+                                                                                                        TEST_METHOD(BuildSingleLibraryTrackQueuePlanHonorsQueuePolicy){
+                                                                                                            std::vector<::Stereo2Spatial::LibraryTrackSnapshot> tracks{
+                                                                                                                ::Stereo2Spatial::LibraryTrackSnapshot{
+                                                                                                                    .trackId = 1,
+                                                                                                                    .title = L"Queued",
+                                                                                                                    .hasSpatial = false,
+                                                                                                                    .hasBinaural = false,
+                                                                                                                    .canQueueGeneration = true,
+                                                                                                                },
+                                                                                                                ::Stereo2Spatial::LibraryTrackSnapshot{
+                                                                                                                    .trackId = 2,
+                                                                                                                    .title = L"Ready",
+                                                                                                                    .hasSpatial = true,
+                                                                                                                    .hasBinaural = true,
+                                                                                                                    .canQueueGeneration = true,
+                                                                                                                },
+                                                                                                            };
 
 auto const queuedPlan = ::Stereo2Spatial::BuildSingleLibraryTrackQueuePlan(
     tracks,
@@ -104,6 +107,60 @@ Assert::AreEqual(
     L"The selected library track is no longer available in the indexed library.",
     missingPlan.failureSummary.c_str());
 } // namespace Stereo2Spatial::Tests
+
+TEST_METHOD(BuildDirectBinauralQueuePlanIgnoresLegacyArtifactPolicy)
+{
+    std::vector<::Stereo2Spatial::LibraryTrackSnapshot> tracks{
+        ::Stereo2Spatial::LibraryTrackSnapshot{
+            .trackId = 1,
+            .title = L"Stale Spatial",
+            .hasSpatial = true,
+            .hasBinaural = false,
+            .canQueueGeneration = true,
+        },
+        ::Stereo2Spatial::LibraryTrackSnapshot{
+            .trackId = 2,
+            .title = L"Direct Ready",
+            .hasSpatial = false,
+            .hasBinaural = true,
+            .canQueueGeneration = true,
+        },
+    };
+
+    auto const missingDirectPlan = ::Stereo2Spatial::BuildSingleLibraryTrackQueuePlan(
+        tracks,
+        1,
+        true,
+        true,
+        s2s::model::SpatialOutputMode::DirectBinaural);
+    Assert::IsTrue(missingDirectPlan.failureSummary.empty());
+    Assert::AreEqual(1, static_cast<int>(missingDirectPlan.workItems.size()));
+    Assert::IsFalse(missingDirectPlan.workItems[0].regenerateSpatialArtifact);
+    Assert::IsTrue(missingDirectPlan.workItems[0].writeBinauralArtifact);
+    Assert::IsFalse(missingDirectPlan.workItems[0].deleteSpatialArtifactAfterBinaural);
+
+    auto const regenerateDirectPlan = ::Stereo2Spatial::BuildSingleLibraryTrackQueuePlan(
+        tracks,
+        2,
+        true,
+        true,
+        s2s::model::SpatialOutputMode::DirectBinaural);
+    Assert::IsTrue(regenerateDirectPlan.failureSummary.empty());
+    Assert::AreEqual(1, static_cast<int>(regenerateDirectPlan.workItems.size()));
+    Assert::IsTrue(regenerateDirectPlan.workItems[0].regenerateSpatialArtifact);
+    Assert::IsTrue(regenerateDirectPlan.workItems[0].writeBinauralArtifact);
+    Assert::IsFalse(regenerateDirectPlan.workItems[0].deleteSpatialArtifactAfterBinaural);
+
+    auto const readyDirectPlan = ::Stereo2Spatial::BuildBulkLibraryTrackQueuePlan(
+        tracks,
+        std::vector<int64_t>{2},
+        true,
+        true,
+        false,
+        s2s::model::SpatialOutputMode::DirectBinaural);
+    Assert::AreEqual(0, static_cast<int>(readyDirectPlan.workItems.size()));
+    Assert::AreEqual(1, readyDirectPlan.skippedCount);
+}
 
 TEST_METHOD(BuildBulkLibraryTrackQueuePlanTracksQueuedAndSkippedSelections)
 {
@@ -181,6 +238,9 @@ TEST_METHOD(EnqueueLibraryGenerationPlanRefreshesTracksAndQueue)
             .hrtfPath = L"E:\\hrtf\\included",
             .generationSolverId = L"heun",
             .generationSolverSteps = 64,
+            .generationSamplingOrderId = L"window_major",
+            .mixStyle = std::vector<float>{0.2F, 0.6F, 0.8F},
+            .mixStyleLabel = L"Balanced",
             .generationSeed = 9001,
         },
         plan);
@@ -193,6 +253,10 @@ TEST_METHOD(EnqueueLibraryGenerationPlanRefreshesTracksAndQueue)
     Assert::IsTrue(queuedJob.has_value());
     Assert::AreEqual(identity.provenanceKind.c_str(), queuedJob->modelProvenanceKind.c_str());
     Assert::AreEqual(identity.provenanceValue.c_str(), queuedJob->modelProvenanceValue.c_str());
+    Assert::AreEqual(L"window_major", queuedJob->samplingOrder.c_str());
+    Assert::IsTrue(queuedJob->mixStyle.has_value());
+    Assert::IsTrue(*queuedJob->mixStyle == std::vector<float>({0.2F, 0.6F, 0.8F}));
+    Assert::AreEqual(L"Balanced", queuedJob->mixStyleLabel.c_str());
     Assert::AreEqual(
         L"Queued the selected library track for generation.",
         ::Stereo2Spatial::BuildLibraryGenerationQueueSummary(plan, false).c_str());

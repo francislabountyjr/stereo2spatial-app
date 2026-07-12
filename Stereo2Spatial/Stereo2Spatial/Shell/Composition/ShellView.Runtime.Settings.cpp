@@ -3,7 +3,6 @@
 
 #include "Workers/BrokeredGenerationRuntime.h"
 #include "Diagnostics/DiagnosticsService.h"
-#include "Shell/Generation/ModelBundles/HuggingFaceBundleInstall.h"
 #include "Shell/Settings/SettingsWorkflow.h"
 
 #include <filesystem>
@@ -18,9 +17,7 @@ void ShellView::LoadPersistedSettings()
         m_configurationDomainState.settingsStore,
         []()
         {
-            return L"Recommended model: " +
-                   ::Stereo2Spatial::GetRecommendedHuggingFaceBundlePolicy().repoId +
-                   L". Click download to add it.";
+            return std::wstring{L"Choose an approved model to download."};
         });
     m_playbackDomainState.playbackCoordinator.RestorePersistedVolumes(
         loadedSettings.playbackVolumePercent,

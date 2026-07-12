@@ -1,11 +1,12 @@
 #pragma once
 
+#include "Backend/Model/SpatialDiTConfig.h"
+#include "Data/LibraryStateDatabase.h"
+
 #include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include "Data/LibraryStateDatabase.h"
 
 namespace Stereo2Spatial
 {
@@ -37,6 +38,16 @@ struct ModelInventorySnapshot
     std::wstring status;
     std::wstring pathText;
     std::wstring contractSummary;
+    bool hasCapabilities = false;
+    s2s::model::SpatialModelArchitecture architecture =
+        s2s::model::SpatialModelArchitecture::Waveform;
+    s2s::model::SpatialOutputMode outputMode =
+        s2s::model::SpatialOutputMode::SpeakerLayout;
+    bool requiresVae = false;
+    int targetChannels = 0;
+    int mixStyleDim = 0;
+    int sampleRate = 0;
+    std::wstring channelLayout;
 };
 
 struct ShellDataSnapshot

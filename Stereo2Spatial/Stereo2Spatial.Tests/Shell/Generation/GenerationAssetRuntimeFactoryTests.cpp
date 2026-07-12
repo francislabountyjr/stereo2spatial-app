@@ -100,9 +100,12 @@ TEST_CLASS(ShellGenerationAssetRuntimeFactoryTests){
                                 BEGIN_TEST_METHOD_ATTRIBUTE(BuildShellGenerationAssetCommandContextReportsDownloadProgressAndRaisesPropertyChange)
                                     TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                         END_TEST_METHOD_ATTRIBUTE()
+                                            BEGIN_TEST_METHOD_ATTRIBUTE(BuildShellGenerationAssetCommandContextRoutesCatalogModelDownloads)
+                                                TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                    END_TEST_METHOD_ATTRIBUTE()
 
-                                            TEST_METHOD(BuildShellGenerationAssetCommandContextBuildsLiveUiState){
-                                                GenerationAssetRuntimeHarness harness;
+                                                        TEST_METHOD(BuildShellGenerationAssetCommandContextBuildsLiveUiState){
+                                                            GenerationAssetRuntimeHarness harness;
 auto const context = ::Stereo2Spatial::BuildShellGenerationAssetCommandContext(
     harness.BuildServices());
 
@@ -159,6 +162,32 @@ TEST_METHOD(BuildShellGenerationAssetCommandContextReportsDownloadProgressAndRai
     Assert::AreEqual(
         L"HuggingFaceModelDownloadSummary",
         harness.propertyChangedNames[0].c_str());
+}
+
+TEST_METHOD(BuildShellGenerationAssetCommandContextRoutesCatalogModelDownloads)
+{
+    GenerationAssetRuntimeHarness harness;
+    auto services = harness.BuildServices();
+    std::wstring routedModelId;
+    services.executeCatalogModelDownload =
+        [&routedModelId](
+            std::filesystem::path const&,
+            std::wstring_view const modelId,
+            ::Stereo2Spatial::HuggingFaceDownloadProgressCallback const&,
+            ::Stereo2Spatial::HuggingFaceCancellationCallback const&)
+    {
+        routedModelId = modelId;
+        return ::Stereo2Spatial::ShellRecommendedModelDownloadExecutionResult{};
+    };
+
+    auto const context = ::Stereo2Spatial::BuildShellGenerationAssetCommandContext(services);
+    (void)context.executeCatalogModelDownload(
+        L"C:\\managed-models",
+        L"stereo2spatial-v2",
+        {},
+        {});
+
+    Assert::AreEqual(L"stereo2spatial-v2", routedModelId.c_str());
 }
 }
 ;

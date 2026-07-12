@@ -64,7 +64,8 @@ std::wstring ShellLibrarySelectionCoordinator::BuildSelectionSummary(
     std::vector<LibraryTrackSnapshot> const& libraryTracks,
     std::vector<int64_t> const& selectedTrackIds,
     bool autoDeleteSpatialArtifactEnabled,
-    bool autoSkipBinauralArtifactEnabled)
+    bool autoSkipBinauralArtifactEnabled,
+    s2s::model::SpatialOutputMode const outputMode)
 {
     if (selectedTrackIds.empty())
     {
@@ -89,7 +90,8 @@ std::wstring ShellLibrarySelectionCoordinator::BuildSelectionSummary(
             track.canQueueGeneration,
             autoDeleteSpatialArtifactEnabled,
             autoSkipBinauralArtifactEnabled,
-            false);
+            false,
+            outputMode);
         if (decision.shouldQueue)
         {
             ++queueableCount;
@@ -109,6 +111,13 @@ std::wstring ShellLibrarySelectionCoordinator::BuildSelectionSummary(
         return L"No tracks selected.";
     }
 
+    if (outputMode == s2s::model::SpatialOutputMode::DirectBinaural)
+    {
+        return std::to_wstring(selectedCount) + L" selected | " +
+               std::to_wstring(queueableCount) + L" need direct binaural | " +
+               std::to_wstring(deletableBinauralCount) + L" have binaural";
+    }
+
     return std::to_wstring(selectedCount) + L" selected | " +
            std::to_wstring(queueableCount) + L" need work | " +
            std::to_wstring(deletableSpatialCount) + L" have 7.1.4 | " +
@@ -119,7 +128,8 @@ bool ShellLibrarySelectionCoordinator::CanQueueSelectedTracks(
     std::vector<LibraryTrackSnapshot> const& libraryTracks,
     std::vector<int64_t> const& selectedTrackIds,
     bool autoDeleteSpatialArtifactEnabled,
-    bool autoSkipBinauralArtifactEnabled)
+    bool autoSkipBinauralArtifactEnabled,
+    s2s::model::SpatialOutputMode const outputMode)
 {
     for (auto const& track : libraryTracks)
     {
@@ -134,7 +144,8 @@ bool ShellLibrarySelectionCoordinator::CanQueueSelectedTracks(
             track.canQueueGeneration,
             autoDeleteSpatialArtifactEnabled,
             autoSkipBinauralArtifactEnabled,
-            false);
+            false,
+            outputMode);
         if (decision.shouldQueue)
         {
             return true;

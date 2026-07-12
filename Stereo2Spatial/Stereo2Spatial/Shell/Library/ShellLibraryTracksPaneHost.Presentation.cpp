@@ -25,10 +25,14 @@ hstring ShellLibraryTracksPaneHost::LibraryQueueDefaultsSummary() const
         auto const selectedModel =
             ::Stereo2Spatial::BuildShellSelectedModelDetails(
                 generationAssetsDomainState->selectedModel);
-        return hstring{configurationDomainState->settingsCoordinator.BuildLibraryQueueDefaultsSummary(
+        auto const summary = configurationDomainState->settingsCoordinator.BuildLibraryQueueDefaultsSummary(
             selectedModel ? std::wstring_view{selectedModel->title} : std::wstring_view{},
             selectedModel && ::Stereo2Spatial::IsValidatedModelBundleStatus(selectedModel->status),
-            !generationAssetsDomainState->selectedHrtfPath.empty())};
+            !generationAssetsDomainState->selectedHrtfPath.empty(),
+            selectedModel && selectedModel->directBinaural,
+            generationAssetsDomainState->selectedModel &&
+                generationAssetsDomainState->selectedModel.SupportsMixStyleConditioning());
+        return hstring{L"Settings defaults: " + summary};
     }
 
     return {};
@@ -43,13 +47,26 @@ hstring ShellLibraryTracksPaneHost::LibrarySelectionSummary() const
         {
             return {};
         }
+        auto const generationAssetsDomainState = GenerationAssetsDomainState();
+        if (generationAssetsDomainState == nullptr)
+        {
+            return {};
+        }
+
+        auto const selectedModel =
+            ::Stereo2Spatial::BuildShellSelectedModelDetails(
+                generationAssetsDomainState->selectedModel);
+        auto const outputMode = selectedModel && selectedModel->directBinaural
+                                    ? s2s::model::SpatialOutputMode::DirectBinaural
+                                    : s2s::model::SpatialOutputMode::SpeakerLayout;
 
         auto const& projectedTracks = catalogDomainState->snapshotState.ProjectedSnapshot().libraryTracks;
         return hstring{::Stereo2Spatial::ShellLibrarySelectionCoordinator::BuildSelectionSummary(
             projectedTracks,
             catalogDomainState->selectedLibraryTrackIds,
             configurationDomainState->settingsCoordinator.AutoDeleteSpatialArtifactEnabled(),
-            configurationDomainState->settingsCoordinator.AutoSkipBinauralArtifactEnabled())};
+            configurationDomainState->settingsCoordinator.AutoSkipBinauralArtifactEnabled(),
+            outputMode)};
     }
 
     return {};
@@ -96,13 +113,26 @@ bool ShellLibraryTracksPaneHost::CanQueueSelectedLibraryTracks() const
         {
             return false;
         }
+        auto const generationAssetsDomainState = GenerationAssetsDomainState();
+        if (generationAssetsDomainState == nullptr)
+        {
+            return false;
+        }
+
+        auto const selectedModel =
+            ::Stereo2Spatial::BuildShellSelectedModelDetails(
+                generationAssetsDomainState->selectedModel);
+        auto const outputMode = selectedModel && selectedModel->directBinaural
+                                    ? s2s::model::SpatialOutputMode::DirectBinaural
+                                    : s2s::model::SpatialOutputMode::SpeakerLayout;
 
         auto const& projectedTracks = catalogDomainState->snapshotState.ProjectedSnapshot().libraryTracks;
         return ::Stereo2Spatial::ShellLibrarySelectionCoordinator::CanQueueSelectedTracks(
             projectedTracks,
             catalogDomainState->selectedLibraryTrackIds,
             configurationDomainState->settingsCoordinator.AutoDeleteSpatialArtifactEnabled(),
-            configurationDomainState->settingsCoordinator.AutoSkipBinauralArtifactEnabled());
+            configurationDomainState->settingsCoordinator.AutoSkipBinauralArtifactEnabled(),
+            outputMode);
     }
 
     return false;

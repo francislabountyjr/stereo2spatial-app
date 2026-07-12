@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -19,7 +20,10 @@ struct NativeGenerationRequest
     std::filesystem::path existingSpatialArtifactPath;
     std::filesystem::path outputRoot;
     std::string devicePreference = "auto";
-    std::string solver = s2s::model::kDefaultInferenceSolver;
+    std::string solver = "auto";
+    std::string samplingOrder = "timestep_major";
+    std::optional<std::vector<float>> mixStyle;
+    std::string mixStyleLabel;
     bool regenerateSpatialArtifact = false;
     bool writeBinauralArtifact = true;
     bool deleteSpatialArtifactAfterBinaural = false;

@@ -397,10 +397,11 @@ void DeleteSpatialArtifactIfRequested(
 
 Stereo2Spatial::NativeGenerationModelResidency MakeModelResidency(
     s2s::model::EarVaeActiveModelInfo const& earInfo,
-    s2s::model::SpatialDiTActiveModelInfo const& spatialInfo)
+    s2s::model::SpatialDiTActiveModelInfo const& spatialInfo,
+    bool const requiresVae)
 {
     Stereo2Spatial::NativeGenerationModelResidency residency;
-    residency.loaded = earInfo.loaded && spatialInfo.loaded;
+    residency.loaded = spatialInfo.loaded && (!requiresVae || earInfo.loaded);
     if (!residency.loaded)
     {
         return residency;
@@ -418,9 +419,16 @@ Stereo2Spatial::NativeGenerationModelResidency MakeModelResidency(
 Stereo2Spatial::NativeGenerationModelResidency ActiveModelResidencyLocked(
     SharedGenerationRuntime const& runtime)
 {
+    auto const spatialInfo = runtime.spatialManager.ActiveModelInfo();
+    bool requiresVae = false;
+    if (spatialInfo.loaded)
+    {
+        requiresVae = runtime.spatialManager.ActiveRuntimeConfig().requiresVae;
+    }
     return MakeModelResidency(
         runtime.earManager.ActiveModelInfo(),
-        runtime.spatialManager.ActiveModelInfo());
+        spatialInfo,
+        requiresVae);
 }
 
 Stereo2Spatial::NativeGenerationModelResidency EnsureRuntimeModelsLoadedLocked(
@@ -430,21 +438,33 @@ Stereo2Spatial::NativeGenerationModelResidency EnsureRuntimeModelsLoadedLocked(
 {
     try
     {
-        auto const earLoadResult = runtime.earManager.LoadModel(
-            bundlePath,
-            devicePreference,
-            true,
-            s2s::model::ModelComputeProfile::kRuntime);
         auto const spatialLoadResult = runtime.spatialManager.LoadModel(
             bundlePath,
             devicePreference,
             true,
-            s2s::model::ModelComputeProfile::kRuntime);
+            s2s::model::ModelComputeProfile::kParity);
+        s2s::model::EarVaeActiveModelInfo earInfo;
+        if (spatialLoadResult.runtimeConfig.requiresVae)
+        {
+            earInfo = runtime.earManager.LoadModel(
+                                            bundlePath,
+                                            devicePreference,
+                                            true,
+                                            s2s::model::ModelComputeProfile::kParity)
+                          .info;
+        }
+        else
+        {
+            runtime.earManager.UnloadActiveModel();
+        }
 
         runtime.canonicalBundlePath = spatialLoadResult.info.bundleRoot;
         runtime.devicePreference = devicePreference;
 
-        return MakeModelResidency(earLoadResult.info, spatialLoadResult.info);
+        return MakeModelResidency(
+            earInfo,
+            spatialLoadResult.info,
+            spatialLoadResult.runtimeConfig.requiresVae);
     }
     catch (...)
     {
@@ -520,6 +540,7 @@ void WriteBinauralArtifact(
 void WriteOutputArtifacts(
     torch::Tensor const& decodedAudio,
     int64_t sampleRate,
+    s2s::model::SpatialOutputMode outputMode,
     fs::path const& outputRoot,
     fs::path const& hrtfAssetPath,
     bool writeBinauralArtifact,
@@ -538,6 +559,37 @@ void WriteOutputArtifacts(
         cancellationCallback,
         "Generation was cancelled before the output files were saved.");
     auto const decodedCpu = decodedAudio.to(torch::kCPU, torch::kFloat32).contiguous();
+    result.outputChannelCount = decodedCpu.size(0);
+    result.outputFrameCount = decodedCpu.size(1);
+    result.outputDurationSeconds =
+        sampleRate == 0
+            ? 0.0
+            : static_cast<double>(decodedCpu.size(1)) / static_cast<double>(sampleRate);
+
+    if (outputMode == s2s::model::SpatialOutputMode::DirectBinaural)
+    {
+        if (decodedCpu.size(0) != 2)
+        {
+            throw std::runtime_error(
+                "A direct-binaural model must produce exactly two output channels.");
+        }
+        auto const binauralOutputPath = outputRoot / "binaural.wav";
+        s2s::audio::WriteWavFilePcm16(
+            binauralOutputPath,
+            static_cast<uint32_t>(sampleRate),
+            2,
+            InterleaveCpuAudio(decodedCpu));
+        result.spatialArtifactPath.clear();
+        result.binauralArtifactPath = fs::weakly_canonical(binauralOutputPath);
+        result.binauralArtifactSkipped = false;
+        return;
+    }
+
+    if (decodedCpu.size(0) != kSpatialLayoutChannelCount)
+    {
+        throw std::runtime_error(
+            "The Windows app currently requires speaker-layout models to produce 7.1.4 (12 channels).");
+    }
     auto const spatialOutputPath = outputRoot / "spatial_714.wav";
     s2s::audio::WriteWavFilePcm16Extensible(
         spatialOutputPath,
@@ -547,13 +599,6 @@ void WriteOutputArtifacts(
         InterleaveCpuAudio(decodedCpu));
 
     result.spatialArtifactPath = fs::weakly_canonical(spatialOutputPath);
-    result.outputChannelCount = decodedCpu.size(0);
-    result.outputFrameCount = decodedCpu.size(1);
-    result.outputDurationSeconds =
-        sampleRate == 0
-            ? 0.0
-            : static_cast<double>(decodedCpu.size(1)) / static_cast<double>(sampleRate);
-
     WriteBinauralArtifact(
         decodedCpu,
         sampleRate,
@@ -623,6 +668,33 @@ void ReuseExistingSpatialArtifact(
     }
 }
 
+void ReuseExistingDirectBinauralArtifact(
+    fs::path const& binauralArtifactPath,
+    int64_t const sampleRate,
+    Stereo2Spatial::NativeGenerationCancellationCallback const& cancellationCallback,
+    Stereo2Spatial::NativeGenerationResult& result)
+{
+    ThrowIfGenerationCancelled(
+        cancellationCallback,
+        "Generation was cancelled before the existing direct-binaural file could be reused.");
+    auto const audio = LoadInputAudio(binauralArtifactPath, sampleRate);
+    if (audio.channelCount != 2)
+    {
+        throw std::runtime_error(
+            "The existing direct-binaural artifact must contain exactly two channels.");
+    }
+    result.spatialArtifactPath.clear();
+    result.binauralArtifactPath = fs::weakly_canonical(binauralArtifactPath);
+    result.binauralArtifactSkipped = false;
+    result.outputChannelCount = audio.channelCount;
+    result.outputFrameCount = static_cast<int64_t>(audio.frameCount);
+    result.outputDurationSeconds = sampleRate == 0
+                                       ? 0.0
+                                       : static_cast<double>(audio.frameCount) /
+                                             static_cast<double>(sampleRate);
+    result.noOp = true;
+}
+
 PreparedGenerationRequest PrepareGenerationRequest(
     Stereo2Spatial::NativeGenerationRequest const& request,
     Stereo2Spatial::ResolvedNativeGenerationRequestPaths const& resolvedPaths,
@@ -640,12 +712,13 @@ PreparedGenerationRequest PrepareGenerationRequest(
 
     prepared.spatialConfig =
         s2s::model::LoadSpatialBundleRuntimeConfig(prepared.inspection.canonicalBundlePath.string());
-    auto const earConfig =
-        s2s::model::LoadEarVaeRuntimeConfig(prepared.inspection.canonicalBundlePath.string());
+    Stereo2Spatial::ValidateNativeGenerationMixStyle(
+        request,
+        prepared.spatialConfig.model.mixStyleDim);
     prepared.runtimeComputePolicy =
         s2s::model::ResolveModelComputePolicy(
             request.devicePreference,
-            s2s::model::ModelComputeProfile::kRuntime);
+            s2s::model::ModelComputeProfile::kParity);
 
     prepared.inspection.canonicalDevice = prepared.runtimeComputePolicy.canonicalDevice;
     prepared.inspection.spatialComputeDType =
@@ -676,9 +749,14 @@ PreparedGenerationRequest PrepareGenerationRequest(
             : static_cast<double>(prepared.inputAudio.frameCount) /
                   static_cast<double>(prepared.inputAudio.sampleRate);
 
-    if (earConfig.vaeWeightsPath.empty() || earConfig.vaeConfigPath.empty())
+    if (prepared.spatialConfig.requiresVae)
     {
-        throw std::runtime_error("Bundle EAR-VAE runtime config is incomplete.");
+        auto const earConfig = s2s::model::LoadEarVaeRuntimeConfig(
+            prepared.inspection.canonicalBundlePath.string());
+        if (earConfig.vaeWeightsPath.empty() || earConfig.vaeConfigPath.empty())
+        {
+            throw std::runtime_error("Bundle EAR-VAE runtime config is incomplete.");
+        }
     }
 
     return prepared;
@@ -773,35 +851,63 @@ NativeGenerationResult RunNativeGeneration(
             PrepareGenerationRequest(request, resolvedPaths, progressCallback);
         NativeGenerationResult result = prepared.inspection;
 
-        auto const existingSpatialArtifactPath =
-            ResolveExistingSpatialArtifactPath(resolvedPaths, prepared.inspection);
-        if (!request.regenerateSpatialArtifact && !existingSpatialArtifactPath.empty() && fs::exists(existingSpatialArtifactPath))
+        if (prepared.spatialConfig.outputMode == s2s::model::SpatialOutputMode::DirectBinaural)
         {
-            EmitProgress(
-                progressCallback,
-                "Reusing Existing Spatial",
-                "Skipping 7.1.4 generation because a file already exists for this track.",
-                "report");
+            auto const directBinauralPath = prepared.inspection.canonicalOutputRoot / "binaural.wav";
+            if (!request.regenerateSpatialArtifact && fs::exists(directBinauralPath))
+            {
+                EmitProgress(
+                    progressCallback,
+                    "Reusing Existing Binaural",
+                    "The direct-binaural output already exists for this track.",
+                    "report");
+                ReuseExistingDirectBinauralArtifact(
+                    directBinauralPath,
+                    prepared.spatialConfig.sampleRate,
+                    cancellationCallback,
+                    result);
+                EmitProgress(
+                    progressCallback,
+                    "Runtime Succeeded",
+                    "The requested direct-binaural file already existed, so nothing else was needed.",
+                    "complete");
+                return result;
+            }
+        }
+        else
+        {
+            auto const existingSpatialArtifactPath =
+                ResolveExistingSpatialArtifactPath(resolvedPaths, prepared.inspection);
+            if (!request.regenerateSpatialArtifact &&
+                !existingSpatialArtifactPath.empty() &&
+                fs::exists(existingSpatialArtifactPath))
+            {
+                EmitProgress(
+                    progressCallback,
+                    "Reusing Existing Spatial",
+                    "Skipping 7.1.4 generation because a file already exists for this track.",
+                    "report");
 
-            ReuseExistingSpatialArtifact(
-                existingSpatialArtifactPath,
-                prepared.spatialConfig.sampleRate,
-                prepared.inspection.canonicalOutputRoot,
-                request.hrtfAssetPath,
-                request.writeBinauralArtifact,
-                request.deleteSpatialArtifactAfterBinaural,
-                cancellationCallback,
-                result);
+                ReuseExistingSpatialArtifact(
+                    existingSpatialArtifactPath,
+                    prepared.spatialConfig.sampleRate,
+                    prepared.inspection.canonicalOutputRoot,
+                    request.hrtfAssetPath,
+                    request.writeBinauralArtifact,
+                    request.deleteSpatialArtifactAfterBinaural,
+                    cancellationCallback,
+                    result);
 
-            EmitProgress(
-                progressCallback,
-                "Runtime Succeeded",
-                result.noOp
-                    ? "The requested output files already existed, so nothing else was needed."
-                    : "Reused the existing 7.1.4 file and finished the remaining binaural work.",
-                "complete");
+                EmitProgress(
+                    progressCallback,
+                    "Runtime Succeeded",
+                    result.noOp
+                        ? "The requested output files already existed, so nothing else was needed."
+                        : "Reused the existing 7.1.4 file and finished the remaining binaural work.",
+                    "complete");
 
-            return result;
+                return result;
+            }
         }
 
         EmitProgress(
@@ -839,11 +945,29 @@ NativeGenerationResult RunNativeGeneration(
             "infer");
 
         auto const inputAudio = MakeAudioBatchTensor(prepared.inputAudio);
+        auto const inferenceOptions = ResolveNativeGenerationInferenceOptions(
+            request,
+            prepared.spatialConfig.inference.solver,
+            prepared.spatialConfig.inference.solverSteps);
         s2s::model::Stereo2SpatialPipelineOptions pipelineOptions;
-        pipelineOptions.solver = request.solver;
-        pipelineOptions.solverSteps = request.solverSteps;
-        pipelineOptions.chunkFrames = s2s::model::kDefaultInferenceChunkFrames;
-        pipelineOptions.overlapFrames = s2s::model::kDefaultInferenceOverlapFrames;
+        pipelineOptions.solver = inferenceOptions.solver;
+        pipelineOptions.solverSteps = inferenceOptions.solverSteps;
+        pipelineOptions.solverRtol = prepared.spatialConfig.inference.solverRtol;
+        pipelineOptions.solverAtol = prepared.spatialConfig.inference.solverAtol;
+        pipelineOptions.samplingOrder = inferenceOptions.samplingOrder;
+        if (request.mixStyle.has_value())
+        {
+            auto const mixStyleDevice =
+                s2s::model::BuildTorchDevice(modelResidency.canonicalDevice);
+            pipelineOptions.mixStyle = torch::tensor(
+                                           *request.mixStyle,
+                                           torch::TensorOptions()
+                                               .dtype(torch::kFloat32)
+                                               .device(mixStyleDevice))
+                                           .reshape({1, prepared.spatialConfig.model.mixStyleDim});
+        }
+        pipelineOptions.chunkFrames = 0;
+        pipelineOptions.overlapFrames = -1;
         pipelineOptions.seed = request.seed;
         pipelineOptions.progressCallback =
             [&](s2s::model::Stereo2SpatialPipelineProgress const& progress)
@@ -874,6 +998,7 @@ NativeGenerationResult RunNativeGeneration(
         WriteOutputArtifacts(
             outputs.decodedAudio,
             prepared.spatialConfig.sampleRate,
+            prepared.spatialConfig.outputMode,
             prepared.inspection.canonicalOutputRoot,
             request.hrtfAssetPath,
             request.writeBinauralArtifact,

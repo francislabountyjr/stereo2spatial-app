@@ -1,8 +1,11 @@
 #include "TestSupport.h"
 
-#include "Shell/Generation/ModelBundles/HuggingFaceBundleInstall.h"
+#include "Shell/Catalog/Models/ModelInventoryItem.h"
+#include "Shell/Generation/GenerationAssetViewState.h"
 #include "Shell/Generation/GenerationAssets.h"
 #include "Shell/Generation/GenerationAssets.Internal.h"
+#include "Shell/Generation/ModelBundles/HuggingFaceBundleInstall.h"
+#include "Shell/Generation/Models/ApprovedModelCatalogItem.h"
 
 #include <CppUnitTest.h>
 
@@ -232,20 +235,25 @@ TEST_CLASS(ShellGenerationAssetsTests){
                                                                                                                                                         BEGIN_TEST_METHOD_ATTRIBUTE(ExecutionWorkflowsSurfaceOperationResultsDeterministically)
                                                                                                                                                             TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                                                                                                                 END_TEST_METHOD_ATTRIBUTE()
+                                                                                                                                                                    BEGIN_TEST_METHOD_ATTRIBUTE(CatalogModelDownloadRoutesSelectedPolicyAndRejectsUnavailableEntries)
+                                                                                                                                                                        TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                                                                                            END_TEST_METHOD_ATTRIBUTE()
 
-                                                                                                                                                                    TEST_METHOD(SelectedModelStateAndProgressSummariesStayDeterministic){
-                                                                                                                                                                        ::Stereo2Spatial::ShellSelectedModelDetails selectedModel{
-                                                                                                                                                                            .title = L"Stereo2Spatial Base",
-                                                                                                                                                                            .status = L"Validated",
-                                                                                                                                                                            .pathText = L"E:\\Models\\Stereo2Spatial Base",
-                                                                                                                                                                        };
+                                                                                                                                                                                TEST_METHOD(SelectedModelStateAndProgressSummariesStayDeterministic){
+                                                                                                                                                                                    ::Stereo2Spatial::ShellSelectedModelDetails selectedModel{
+                                                                                                                                                                                        .title = L"Stereo2Spatial Base",
+                                                                                                                                                                                        .status = L"Validated",
+                                                                                                                                                                                        .pathText = L"E:\\Models\\Stereo2Spatial Base",
+                                                                                                                                                                                        .capabilitySummary = L"V2 \u00b7 Waveform \u00b7 Direct binaural",
+                                                                                                                                                                                        .directBinaural = true,
+                                                                                                                                                                                    };
 ::Stereo2Spatial::ShellGenerationAssetsUiState state;
 state.selectedModelPath = selectedModel.pathText;
 state.loadedRuntimeModelPath = selectedModel.pathText;
 state.downloadRecommendedModelInFlight = true;
 
 Assert::AreEqual(
-    L"Stereo2Spatial Base - Loaded",
+    L"Stereo2Spatial Base - Loaded\nV2 \u00b7 Waveform \u00b7 Direct binaural",
     ::Stereo2Spatial::BuildSelectedModelSummary(state, selectedModel).c_str());
 Assert::AreEqual(
     L"No model selected.",
@@ -265,6 +273,66 @@ auto const summary = ::Stereo2Spatial::FormatHuggingFaceDownloadProgress({
 Assert::AreEqual(
     L"Fetching model weights (2/5 files)",
     summary.c_str());
+
+auto const waveformItem =
+    winrt::make<winrt::Stereo2Spatial::implementation::ModelInventoryItem>(
+        L"Waveform",
+        L"Validated bundle",
+        L"Validated",
+        L"E:\\Models\\Waveform",
+        L"Stereo2Spatial model",
+        true,
+        winrt::Stereo2Spatial::ModelArchitecture::Waveform,
+        winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural,
+        false,
+        2,
+        24000,
+        L"binaural",
+        10);
+Assert::AreEqual(L"V2 \u00b7 Waveform", waveformItem.ArchitectureLabel().c_str());
+Assert::AreEqual(L"Direct binaural", waveformItem.OutputLabel().c_str());
+Assert::AreEqual(
+    L"V2 \u00b7 Waveform \u00b7 Direct binaural \u00b7 Mix-style controls available",
+    waveformItem.CapabilitySummary().c_str());
+Assert::IsTrue(waveformItem.SupportsMixStyleConditioning());
+Assert::AreEqual(10, waveformItem.MixStyleDim());
+Assert::IsFalse(waveformItem.UsesHrtf());
+auto const projectedDetails = ::Stereo2Spatial::BuildShellSelectedModelDetails(waveformItem);
+Assert::IsTrue(projectedDetails.has_value());
+Assert::IsTrue(projectedDetails->directBinaural);
+
+auto const legacyItem =
+    winrt::make<winrt::Stereo2Spatial::implementation::ModelInventoryItem>(
+        L"Legacy",
+        L"Validated bundle",
+        L"Validated",
+        L"E:\\Models\\Legacy",
+        L"Stereo2Spatial model",
+        true,
+        winrt::Stereo2Spatial::ModelArchitecture::LegacyVae,
+        winrt::Stereo2Spatial::ModelOutputMode::SpeakerLayout,
+        true,
+        12,
+        48000,
+        L"7.1.4");
+Assert::AreEqual(L"V1 \u00b7 EAR-VAE", legacyItem.ArchitectureLabel().c_str());
+Assert::AreEqual(L"7.1.4 speaker layout", legacyItem.OutputLabel().c_str());
+Assert::AreEqual(L"Unconditioned only", legacyItem.MixStyleCapabilityLabel().c_str());
+Assert::IsFalse(legacyItem.SupportsMixStyleConditioning());
+Assert::IsTrue(legacyItem.UsesHrtf());
+
+auto const unavailableV2 =
+    winrt::make<winrt::Stereo2Spatial::implementation::ApprovedModelCatalogItem>(
+        L"stereo2spatial-v2",
+        L"Stereo2Spatial V2",
+        winrt::Stereo2Spatial::ModelArchitecture::Waveform,
+        winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural,
+        false);
+Assert::AreEqual(L"stereo2spatial-v2", unavailableV2.ModelId().c_str());
+Assert::AreEqual(
+    L"V2 \u00b7 Waveform \u00b7 Direct binaural \u00b7 Not available yet",
+    unavailableV2.CatalogSummary().c_str());
+Assert::IsFalse(unavailableV2.IsAvailable());
 } // namespace Stereo2Spatial::Tests
 
 TEST_METHOD(CanToggleModelResidencyRequiresValidatedModelUnlessAlreadyLoaded)
@@ -786,6 +854,88 @@ TEST_METHOD(ModelResidencyRevalidatesBundleBeforeLoading)
     Assert::IsTrue(
         residencyResult.errorSummary.find(L"Couldn't update model residency:") == 0,
         L"Load-time residency should surface an immediate validation failure for changed external bundles.");
+}
+
+TEST_METHOD(CatalogModelDownloadRoutesSelectedPolicyAndRejectsUnavailableEntries)
+{
+    TemporaryDirectory temp(L"shell_generation_assets_catalog_download");
+
+    auto catalogLoader =
+        []()
+    {
+        ::Stereo2Spatial::ApprovedHuggingFaceModelCatalog catalog;
+        catalog.recommendedModelId = L"stereo2spatial-v1";
+        catalog.models = {
+            ::Stereo2Spatial::ApprovedHuggingFaceModelCatalogEntry{
+                .modelId = L"stereo2spatial-v1",
+                .displayName = L"Stereo2Spatial V1",
+                .architecture = L"legacy_vae",
+                .outputKind = L"speaker_layout",
+                .available = true,
+                .bundlePolicy =
+                    {
+                        .repoId = L"stereo2spatial/v1",
+                        .requestedRevision = L"v1-revision",
+                        .resolvedRevision = L"v1-revision",
+                    },
+            },
+            ::Stereo2Spatial::ApprovedHuggingFaceModelCatalogEntry{
+                .modelId = L"stereo2spatial-v2",
+                .displayName = L"Stereo2Spatial V2",
+                .architecture = L"waveform",
+                .outputKind = L"direct_binaural",
+                .available = true,
+                .bundlePolicy =
+                    {
+                        .repoId = L"stereo2spatial/v2",
+                        .requestedRevision = L"v2-revision",
+                        .resolvedRevision = L"v2-revision",
+                    },
+            },
+        };
+        return catalog;
+    };
+
+    std::wstring selectedRepoId;
+    auto const downloaded = ::Stereo2Spatial::ExecuteCatalogModelDownload(
+        temp.Path() / L"Models",
+        L"stereo2spatial-v2",
+        {},
+        {},
+        catalogLoader,
+        [&selectedRepoId](
+            fs::path const& root,
+            ::Stereo2Spatial::ApprovedHuggingFaceBundlePolicy const& policy,
+            ::Stereo2Spatial::HuggingFaceDownloadProgressCallback const&,
+            ::Stereo2Spatial::HuggingFaceCancellationCallback const&)
+        {
+            selectedRepoId = policy.repoId;
+            return ::Stereo2Spatial::ShellRecommendedModelDownloadResult{
+                .downloadedFolderPath = (root / L"v2").native(),
+                .repoId = policy.repoId,
+                .resolvedRevision = policy.resolvedRevision,
+                .displayName = L"Stereo2Spatial V2",
+            };
+        });
+
+    Assert::IsTrue(downloaded.errorSummary.empty());
+    Assert::AreEqual(L"stereo2spatial/v2", selectedRepoId.c_str());
+
+    auto unavailableCatalogLoader = catalogLoader;
+    auto const unavailable = ::Stereo2Spatial::ExecuteCatalogModelDownload(
+        temp.Path() / L"Models",
+        L"stereo2spatial-v2",
+        {},
+        {},
+        [unavailableCatalogLoader]()
+        {
+            auto catalog = unavailableCatalogLoader();
+            catalog.models[1].available = false;
+            return catalog;
+        });
+    Assert::AreEqual(
+        L"The selected model is not available for download.",
+        unavailable.errorSummary.c_str());
 }
 
 TEST_METHOD(ExecutionWorkflowsSurfaceOperationResultsDeterministically)

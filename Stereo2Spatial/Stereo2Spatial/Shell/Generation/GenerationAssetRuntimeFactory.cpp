@@ -88,6 +88,29 @@ Stereo2Spatial::ShellRecommendedModelDownloadExecutionResult ExecuteRecommendedM
         cancellationCallback);
 }
 
+Stereo2Spatial::ShellRecommendedModelDownloadExecutionResult ExecuteCatalogModelDownloadWithFallback(
+    Stereo2Spatial::ShellGenerationAssetRuntimeServices const& services,
+    std::filesystem::path const& modelsRoot,
+    std::wstring_view const modelId,
+    Stereo2Spatial::HuggingFaceDownloadProgressCallback const& progressCallback,
+    Stereo2Spatial::HuggingFaceCancellationCallback const& cancellationCallback)
+{
+    if (services.executeCatalogModelDownload)
+    {
+        return services.executeCatalogModelDownload(
+            modelsRoot,
+            modelId,
+            progressCallback,
+            cancellationCallback);
+    }
+
+    return Stereo2Spatial::ExecuteCatalogModelDownload(
+        modelsRoot,
+        modelId,
+        progressCallback,
+        cancellationCallback);
+}
+
 Stereo2Spatial::ShellModelResidencyExecutionResult ExecuteModelResidencyTransitionWithFallback(
     Stereo2Spatial::ShellGenerationAssetRuntimeServices const& services,
     Stereo2Spatial::ShellGenerationAssetsUiState const& state,
@@ -219,6 +242,20 @@ ShellGenerationAssetCommandContext BuildShellGenerationAssetCommandContext(
             return ExecuteRecommendedModelDownloadWithFallback(
                 services,
                 modelsRoot,
+                progressCallback,
+                cancellationCallback);
+        },
+        .executeCatalogModelDownload =
+            [services](
+                std::filesystem::path const& modelsRoot,
+                std::wstring_view const modelId,
+                HuggingFaceDownloadProgressCallback const& progressCallback,
+                HuggingFaceCancellationCallback const& cancellationCallback)
+        {
+            return ExecuteCatalogModelDownloadWithFallback(
+                services,
+                modelsRoot,
+                modelId,
                 progressCallback,
                 cancellationCallback);
         },

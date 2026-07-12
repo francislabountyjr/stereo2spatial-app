@@ -1,4 +1,6 @@
 import "Shell/Catalog/Models/ModelInventoryItem.idl";
+import "Shell/Generation/Models/ApprovedModelCatalogItem.idl";
+import "Shell/Generation/Models/MixStyleControlItem.idl";
 
 namespace Stereo2Spatial
 {
@@ -11,17 +13,31 @@ namespace Stereo2Spatial
         Boolean HasModelInventory{ get; };
         Boolean IsModelInventoryEmpty{ get; };
         String SelectedModelSummary{ get; };
+        Windows.Foundation.Collections.IObservableVector<ApprovedModelCatalogItem> DownloadModelCatalog{ get; };
+        ApprovedModelCatalogItem SelectedDownloadModel{ get; set; };
+        String SelectedDownloadModelAvailabilitySummary{ get; };
         Boolean CanDownloadModelFromHuggingFace{ get; };
         Boolean CanCancelRecommendedModelDownload{ get; };
         Boolean CanToggleSelectedModelResidency{ get; };
         String ModelResidencyButtonLabel{ get; };
         String SelectedHrtfSummary{ get; };
+        Boolean IsHrtfAvailableForSelectedModel{ get; };
+        Boolean IsDirectBinauralModelSelected{ get; };
+        String DirectBinauralHrtfSummary{ get; };
         String HuggingFaceModelDownloadSummary{ get; };
         Boolean IsRecommendedModelDownloadInFlight{ get; };
         Boolean PreferGpuEnabled{ get; set; };
         Int32 GenerationSolverSelectionIndex{ get; set; };
+        Boolean GenerationSolverStepsEnabled{ get; };
         Double GenerationSolverSteps{ get; set; };
+        Int32 GenerationSamplingOrderSelectionIndex{ get; set; };
         Double GenerationSeed{ get; set; };
+        Boolean IsGenerationMixStyleAvailable{ get; };
+        Boolean IsGenerationMixStyleConditioned{ get; };
+        Int32 GenerationMixStylePresetSelectionIndex{ get; set; };
+        Windows.Foundation.Collections.IObservableVector<MixStyleControlItem> GenerationMixStyleControls{ get; };
+        String GenerationMixStyleAvailabilitySummary{ get; };
+        String GenerationMixStyleDescription{ get; };
         String LibraryQueueDefaultsSummary{ get; };
     }
 }

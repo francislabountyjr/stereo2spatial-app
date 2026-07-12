@@ -47,6 +47,7 @@ struct GenerationSettingsCommandHarness
     std::wstring selectedModelPath;
     std::wstring actionSummary;
     std::wstring refreshSummary;
+    std::wstring downloadCatalogModelId;
     std::vector<std::wstring> raisedPropertyNames;
     std::vector<std::pair<std::wstring, std::wstring>> savedStrings;
     int requestFullInventoryCount = 0;
@@ -142,6 +143,11 @@ struct GenerationSettingsCommandHarness
             {
                 ++cancelRecommendedModelDownloadCount;
             });
+        adapter.AttachDownloadCatalogModelHandler(
+            [this](std::wstring modelId)
+            {
+                downloadCatalogModelId = std::move(modelId);
+            });
     }
 };
 } // namespace
@@ -159,9 +165,12 @@ TEST_CLASS(ShellSettingsCommandsTests){
                                 BEGIN_TEST_METHOD_ATTRIBUTE(CancelRecommendedModelDownloadUsesExplicitHandler)
                                     TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                         END_TEST_METHOD_ATTRIBUTE()
+                                            BEGIN_TEST_METHOD_ATTRIBUTE(DownloadCatalogModelForwardsSelectedModelId)
+                                                TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                    END_TEST_METHOD_ATTRIBUTE()
 
-                                            TEST_METHOD(GenerationModelSelectionRequiresSettingsSectionAndMutatesSelectionState){
-                                                GenerationSettingsCommandHarness harness;
+                                                        TEST_METHOD(GenerationModelSelectionRequiresSettingsSectionAndMutatesSelectionState){
+                                                            GenerationSettingsCommandHarness harness;
 auto const recommended = MakeModelInventoryItem(
     L"Atlas bundle",
     LR"(E:\Models\Atlas)");
@@ -208,6 +217,17 @@ TEST_METHOD(CancelRecommendedModelDownloadUsesExplicitHandler)
     harness.adapter.CancelRecommendedModelDownload();
 
     Assert::AreEqual(1, harness.cancelRecommendedModelDownloadCount);
+}
+
+TEST_METHOD(DownloadCatalogModelForwardsSelectedModelId)
+{
+    GenerationSettingsCommandHarness harness;
+
+    harness.adapter.DownloadCatalogModel(L"stereo2spatial-v2");
+
+    Assert::AreEqual(
+        L"stereo2spatial-v2",
+        harness.downloadCatalogModelId.c_str());
 }
 }
 ;

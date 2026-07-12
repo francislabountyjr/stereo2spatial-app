@@ -82,8 +82,43 @@ hstring ShellGenerationSettingsCardHost::SelectedModelSummary() const
     return {};
 }
 
+IObservableVector<winrt::Stereo2Spatial::ApprovedModelCatalogItem> ShellGenerationSettingsCardHost::DownloadModelCatalog() const
+{
+    return m_downloadModelCatalog;
+}
+
+winrt::Stereo2Spatial::ApprovedModelCatalogItem ShellGenerationSettingsCardHost::SelectedDownloadModel() const
+{
+    return m_selectedDownloadModel;
+}
+
+hstring ShellGenerationSettingsCardHost::SelectedDownloadModelAvailabilitySummary() const
+{
+    if (!m_downloadModelCatalogError.empty())
+    {
+        return m_downloadModelCatalogError;
+    }
+    if (!m_selectedDownloadModel)
+    {
+        return L"No approved download model is selected.";
+    }
+
+    std::wstring summary{m_selectedDownloadModel.DisplayName()};
+    summary += m_selectedDownloadModel.IsAvailable()
+                   ? L" is available from the approved model catalog."
+                   : L" is not available for download yet.";
+    return hstring{summary};
+}
+
 bool ShellGenerationSettingsCardHost::CanDownloadModelFromHuggingFace() const
 {
+    if (!m_downloadModelCatalogError.empty() ||
+        !m_selectedDownloadModel ||
+        !m_selectedDownloadModel.IsAvailable())
+    {
+        return false;
+    }
+
     if (auto const catalogDomainState = CatalogDomainState())
     {
         auto const generationAssetsDomainState = GenerationAssetsDomainState();
@@ -176,12 +211,67 @@ hstring ShellGenerationSettingsCardHost::SelectedHrtfSummary() const
     return {};
 }
 
+bool ShellGenerationSettingsCardHost::IsHrtfAvailableForSelectedModel() const
+{
+    return !IsDirectBinauralModelSelected();
+}
+
+bool ShellGenerationSettingsCardHost::IsDirectBinauralModelSelected() const
+{
+    auto const generationAssetsDomainState = GenerationAssetsDomainState();
+    if (generationAssetsDomainState == nullptr || !generationAssetsDomainState->selectedModel)
+    {
+        return false;
+    }
+
+    auto const selectedModel = generationAssetsDomainState->selectedModel;
+    return selectedModel.HasCapabilities() &&
+           selectedModel.OutputMode() == winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural;
+}
+
+hstring ShellGenerationSettingsCardHost::DirectBinauralHrtfSummary() const
+{
+    auto const generationAssetsDomainState = GenerationAssetsDomainState();
+    if (generationAssetsDomainState == nullptr || !generationAssetsDomainState->selectedModel)
+    {
+        return {};
+    }
+
+    auto const selectedModel = generationAssetsDomainState->selectedModel;
+    if (!selectedModel.HasCapabilities() ||
+        selectedModel.OutputMode() != winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural)
+    {
+        return {};
+    }
+    if (selectedModel.Architecture() == winrt::Stereo2Spatial::ModelArchitecture::Waveform)
+    {
+        return L"V2 writes binaural audio directly, so an HRTF is not used.";
+    }
+    return L"This model writes binaural audio directly, so an HRTF is not used.";
+}
+
 hstring ShellGenerationSettingsCardHost::HuggingFaceModelDownloadSummary() const
 {
     if (auto const generationAssetsDomainState = GenerationAssetsDomainState())
     {
-        return hstring{
-            generationAssetsDomainState->operationState.recommendedModelDownloadSummary};
+        auto const& operationState = generationAssetsDomainState->operationState;
+        if (operationState.downloadRecommendedModelInFlight)
+        {
+            return hstring{operationState.recommendedModelDownloadSummary};
+        }
+        if (m_selectedDownloadModel)
+        {
+            if (!m_selectedDownloadModel.IsAvailable())
+            {
+                return {};
+            }
+            if (!operationState.downloadModelId.empty() &&
+                operationState.downloadModelId != std::wstring{m_selectedDownloadModel.ModelId()})
+            {
+                return {};
+            }
+        }
+        return hstring{operationState.recommendedModelDownloadSummary};
     }
 
     return {};

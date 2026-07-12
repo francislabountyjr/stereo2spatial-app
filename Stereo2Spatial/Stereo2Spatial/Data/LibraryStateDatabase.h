@@ -85,6 +85,9 @@ struct QueuedLibraryGenerationJob
     std::wstring outputRoot;
     std::wstring inferenceSolver;
     int64_t inferenceSolverSteps = 64;
+    std::wstring samplingOrder{L"timestep_major"};
+    std::optional<std::vector<float>> mixStyle;
+    std::wstring mixStyleLabel;
     int64_t generationSeed = s2s::model::kDefaultInferenceSeed;
     bool regenerateSpatialArtifact = false;
     bool writeBinauralArtifact = true;
@@ -132,6 +135,9 @@ struct LibraryGenerationQueueBatchRequest
     std::wstring hrtfPath;
     std::wstring inferenceSolver;
     int64_t inferenceSolverSteps = 64;
+    std::wstring samplingOrder{L"timestep_major"};
+    std::optional<std::vector<float>> mixStyle;
+    std::wstring mixStyleLabel;
     int64_t generationSeed = s2s::model::kDefaultInferenceSeed;
     std::vector<LibraryGenerationQueueItemRequest> items;
 };
@@ -194,7 +200,10 @@ void EnqueueLibraryTrackGeneration(
     bool writeBinauralArtifact,
     bool deleteSpatialArtifactAfterBinaural,
     std::wstring_view modelProvenanceKind = {},
-    std::wstring_view modelProvenanceValue = {});
+    std::wstring_view modelProvenanceValue = {},
+    std::wstring_view samplingOrder = L"timestep_major",
+    std::optional<std::vector<float>> mixStyle = std::nullopt,
+    std::wstring_view mixStyleLabel = {});
 void EnqueueLibraryTrackGenerationBatch(
     std::wstring_view stateRootPath,
     LibraryGenerationQueueBatchRequest const& request);

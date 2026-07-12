@@ -77,6 +77,11 @@ void RunAsyncAction(TFactory&& factory)
     {
         return static_cast<int64_t>(64);
     };
+    context.generationSamplingOrderId =
+        []()
+    {
+        return std::wstring(L"window_major");
+    };
     context.generationSeed =
         []()
     {
@@ -181,21 +186,24 @@ TEST_CLASS(ShellLibraryQueueCommandsTests){
         BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteQueueLibraryTrackGenerationCommandEnqueuesAndPumpsWorker)
             TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                 END_TEST_METHOD_ATTRIBUTE()
-                    BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteQueueSelectedLibraryTrackGenerationCommandRefreshesBulkState)
+                    BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteQueueLibraryTrackGenerationCommandUsesDirectBundleCapabilities)
                         TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                             END_TEST_METHOD_ATTRIBUTE()
-                                BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteDeleteSelectedLibraryArtifactsCommandRefreshesTracks)
+                                BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteQueueSelectedLibraryTrackGenerationCommandRefreshesBulkState)
                                     TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                         END_TEST_METHOD_ATTRIBUTE()
-                                            BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteModifyLibraryQueueJobCommandRefreshesQueueAndPumpsWhenRequested)
+                                            BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteDeleteSelectedLibraryArtifactsCommandRefreshesTracks)
                                                 TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                     END_TEST_METHOD_ATTRIBUTE()
-                                                        BEGIN_TEST_METHOD_ATTRIBUTE(ExecutePumpLibraryGenerationQueueCommandProcessesWorkerResults)
+                                                        BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteModifyLibraryQueueJobCommandRefreshesQueueAndPumpsWhenRequested)
                                                             TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                 END_TEST_METHOD_ATTRIBUTE()
+                                                                    BEGIN_TEST_METHOD_ATTRIBUTE(ExecutePumpLibraryGenerationQueueCommandProcessesWorkerResults)
+                                                                        TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                            END_TEST_METHOD_ATTRIBUTE()
 
-                                                                    TEST_METHOD(ExecuteQueueLibraryTrackGenerationCommandEnqueuesAndPumpsWorker){
-                                                                        TemporaryDirectory temp(L"queue_commands_single");
+                                                                                TEST_METHOD(ExecuteQueueLibraryTrackGenerationCommandEnqueuesAndPumpsWorker){
+                                                                                    TemporaryDirectory temp(L"queue_commands_single");
 auto const modelRoot = temp.Path() / L"bundle";
 EnsureValidModelBundle(modelRoot);
 
@@ -209,6 +217,7 @@ std::wstring requestHrtfTitle;
 std::wstring requestHrtfPath;
 std::wstring requestSolverId;
 int64_t requestSolverSteps = 0;
+std::wstring requestSamplingOrderId;
 int64_t requestSeed = 0;
 int upsertCount = 0;
 int applyTrackCount = 0;
@@ -282,6 +291,7 @@ context.enqueueLibraryGenerationPlan =
     requestHrtfPath = request.hrtfPath;
     requestSolverId = request.generationSolverId;
     requestSolverSteps = request.generationSolverSteps;
+    requestSamplingOrderId = request.generationSamplingOrderId;
     requestSeed = request.generationSeed;
     return ::Stereo2Spatial::ShellLibraryGenerationQueueExecutionResult{
         .refreshedTracks =
@@ -317,6 +327,7 @@ Assert::AreEqual(L"Included HRTF", requestHrtfTitle.c_str());
 Assert::AreEqual(L"C:\\hrtfs\\Included HRTF", requestHrtfPath.c_str());
 Assert::AreEqual(L"heun", requestSolverId.c_str());
 Assert::AreEqual(static_cast<int64_t>(64), requestSolverSteps);
+Assert::AreEqual(L"window_major", requestSamplingOrderId.c_str());
 Assert::AreEqual(static_cast<int64_t>(9001), requestSeed);
 Assert::AreEqual(1, upsertCount);
 Assert::AreEqual(1, applyTrackCount);
@@ -326,6 +337,111 @@ Assert::AreEqual(
     L"Queued the selected library track for generation.",
     actionSummary.c_str());
 } // namespace Stereo2Spatial::Tests
+
+TEST_METHOD(ExecuteQueueLibraryTrackGenerationCommandUsesDirectBundleCapabilities)
+{
+    TemporaryDirectory temp(L"queue_commands_direct_binaural");
+    auto const modelRoot = temp.Path() / L"bundle";
+    EnsureValidWaveformModelBundle(modelRoot);
+
+    auto context = BuildDefaultContext();
+    context.selectedHrtfPath = L"C:\\hrtfs\\Must Not Be Used";
+    context.autoDeleteSpatialArtifactEnabled = []()
+    {
+        return true;
+    };
+    context.autoSkipBinauralArtifactEnabled = []()
+    {
+        return true;
+    };
+    context.generationMixStyleValues = []()
+    {
+        return std::optional<std::vector<float>>{
+            std::vector<float>(10, 0.5F)};
+    };
+    context.generationMixStyleLabel = []()
+    {
+        return std::wstring(L"Balanced");
+    };
+    context.selectedModelDetails = [modelRoot]()
+    {
+        return std::optional<::Stereo2Spatial::ShellSelectedModelDetails>{
+            ::Stereo2Spatial::ShellSelectedModelDetails{
+                .title = L"Name Does Not Define Capabilities",
+                .status = L"Validated",
+                .pathText = modelRoot.wstring(),
+            }};
+    };
+    context.projectedLibraryTracks = []()
+    {
+        return std::vector<::Stereo2Spatial::LibraryTrackSnapshot>{
+            ::Stereo2Spatial::LibraryTrackSnapshot{
+                .trackId = 17,
+                .title = L"Direct Track",
+                .hasSpatial = true,
+                .hasBinaural = false,
+                .canQueueGeneration = true,
+            }};
+    };
+
+    s2s::model::SpatialOutputMode outputMode =
+        s2s::model::SpatialOutputMode::SpeakerLayout;
+    std::wstring hrtfTitle;
+    std::wstring hrtfPath;
+    std::wstring actionSummary;
+    std::optional<std::vector<float>> mixStyle;
+    std::wstring mixStyleLabel;
+    bool enqueueCalled = false;
+    ::Stereo2Spatial::ShellLibraryGenerationQueueWorkItem workItem;
+    context.updateActionSummary =
+        [&](hstring const& value)
+    {
+        actionSummary = value.c_str();
+    };
+    context.enqueueLibraryGenerationPlan =
+        [&](std::wstring_view, auto const& request, auto const& plan)
+    {
+        enqueueCalled = true;
+        outputMode = request.outputMode;
+        hrtfTitle = request.hrtfTitle;
+        hrtfPath = request.hrtfPath;
+        mixStyle = request.mixStyle;
+        mixStyleLabel = request.mixStyleLabel;
+        workItem = plan.workItems.front();
+        return ::Stereo2Spatial::ShellLibraryGenerationQueueExecutionResult{};
+    };
+
+    RunAsyncAction(
+        [&]()
+        {
+            return ::Stereo2Spatial::ExecuteQueueLibraryTrackGenerationCommandAsync(context, 17);
+        });
+
+    Assert::IsTrue(
+        enqueueCalled,
+        (L"Direct-binaural queue command did not enqueue: " + actionSummary).c_str());
+    Assert::IsTrue(
+        outputMode == s2s::model::SpatialOutputMode::DirectBinaural,
+        L"The queue request did not retain direct-binaural output mode.");
+    Assert::IsTrue(
+        hrtfTitle.empty(),
+        (L"Direct-binaural queue request retained HRTF title: " + hrtfTitle).c_str());
+    Assert::IsTrue(
+        hrtfPath.empty(),
+        (L"Direct-binaural queue request retained HRTF path: " + hrtfPath).c_str());
+    Assert::IsTrue(mixStyle.has_value());
+    Assert::AreEqual(static_cast<size_t>(10), mixStyle->size());
+    Assert::AreEqual(L"Balanced", mixStyleLabel.c_str());
+    Assert::IsFalse(
+        workItem.regenerateSpatialArtifact,
+        L"Direct-binaural work unexpectedly requested spatial regeneration.");
+    Assert::IsTrue(
+        workItem.writeBinauralArtifact,
+        L"Direct-binaural work did not request its binaural output.");
+    Assert::IsFalse(
+        workItem.deleteSpatialArtifactAfterBinaural,
+        L"Direct-binaural work unexpectedly retained the legacy spatial-delete policy.");
+}
 
 TEST_METHOD(ExecuteQueueSelectedLibraryTrackGenerationCommandRefreshesBulkState)
 {

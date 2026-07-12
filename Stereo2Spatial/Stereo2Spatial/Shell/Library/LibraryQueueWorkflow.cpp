@@ -18,7 +18,8 @@ ShellLibraryGenerationQueuePlan BuildSingleLibraryTrackQueuePlan(
     std::vector<LibraryTrackSnapshot> const& libraryTracks,
     int64_t const trackId,
     bool const autoDeleteSpatialArtifactEnabled,
-    bool const autoSkipBinauralArtifactEnabled)
+    bool const autoSkipBinauralArtifactEnabled,
+    s2s::model::SpatialOutputMode const outputMode)
 {
     ShellLibraryGenerationQueuePlan plan;
     auto const selectedTrack = std::find_if(
@@ -40,7 +41,8 @@ ShellLibraryGenerationQueuePlan BuildSingleLibraryTrackQueuePlan(
         selectedTrack->canQueueGeneration,
         autoDeleteSpatialArtifactEnabled,
         autoSkipBinauralArtifactEnabled,
-        true);
+        true,
+        outputMode);
     if (!decision.shouldQueue)
     {
         plan.failureSummary = L"The selected track already satisfies the current output policy.";
@@ -62,7 +64,8 @@ ShellLibraryGenerationQueuePlan BuildBulkLibraryTrackQueuePlan(
     std::vector<int64_t> const& selectedTrackIds,
     bool const autoDeleteSpatialArtifactEnabled,
     bool const autoSkipBinauralArtifactEnabled,
-    bool const allowRegenerationWhenReady)
+    bool const allowRegenerationWhenReady,
+    s2s::model::SpatialOutputMode const outputMode)
 {
     ShellLibraryGenerationQueuePlan plan;
     if (selectedTrackIds.empty())
@@ -84,7 +87,8 @@ ShellLibraryGenerationQueuePlan BuildBulkLibraryTrackQueuePlan(
             track.canQueueGeneration,
             autoDeleteSpatialArtifactEnabled,
             autoSkipBinauralArtifactEnabled,
-            allowRegenerationWhenReady);
+            allowRegenerationWhenReady,
+            outputMode);
         if (!decision.shouldQueue)
         {
             ++plan.skippedCount;
@@ -125,6 +129,9 @@ ShellLibraryGenerationQueueExecutionResult EnqueueLibraryGenerationPlan(
     batchRequest.hrtfPath = request.hrtfPath;
     batchRequest.inferenceSolver = request.generationSolverId;
     batchRequest.inferenceSolverSteps = request.generationSolverSteps;
+    batchRequest.samplingOrder = request.generationSamplingOrderId;
+    batchRequest.mixStyle = request.mixStyle;
+    batchRequest.mixStyleLabel = request.mixStyleLabel;
     batchRequest.generationSeed = request.generationSeed;
     batchRequest.items.reserve(plan.workItems.size());
     for (auto const& workItem : plan.workItems)

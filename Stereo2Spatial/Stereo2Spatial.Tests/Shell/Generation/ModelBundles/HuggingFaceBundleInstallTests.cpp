@@ -250,9 +250,21 @@ TEST_CLASS(HuggingFaceBundleInstallTests){
                                                                                                                                 BEGIN_TEST_METHOD_ATTRIBUTE(ResolveModelBundleIdentityForQueueingUsesStableManagedInstallIdentity)
                                                                                                                                     TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                                                                                         END_TEST_METHOD_ATTRIBUTE()
+                                                                                                                                            BEGIN_TEST_METHOD_ATTRIBUTE(HuggingFaceRepositoryIdNormalizesIdsAndRepositoryUrls)
+                                                                                                                                                TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                                                                    END_TEST_METHOD_ATTRIBUTE()
+                                                                                                                                                        BEGIN_TEST_METHOD_ATTRIBUTE(ApprovedHuggingFaceModelCatalogExposesV1AndUnavailableV2)
+                                                                                                                                                            TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                                                                                END_TEST_METHOD_ATTRIBUTE()
+                                                                                                                                                                    BEGIN_TEST_METHOD_ATTRIBUTE(ApprovedHuggingFaceModelCatalogSupportsDataOnlyV2Enablement)
+                                                                                                                                                                        TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                                                                                            END_TEST_METHOD_ATTRIBUTE()
+                                                                                                                                                                                BEGIN_TEST_METHOD_ATTRIBUTE(HuggingFaceRequiredFileIdentitySupportsWaveformAndLegacyBundles)
+                                                                                                                                                                                    TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                                                                                                                        END_TEST_METHOD_ATTRIBUTE()
 
-                                                                                                                                            TEST_METHOD(PrepareDownloadedHuggingFaceBundleForInstallWritesManifestForValidBundle){
-                                                                                                                                                TemporaryDirectory temp(L"huggingface_bundle_install");
+                                                                                                                                                                                            TEST_METHOD(PrepareDownloadedHuggingFaceBundleForInstallWritesManifestForValidBundle){
+                                                                                                                                                                                                TemporaryDirectory temp(L"huggingface_bundle_install");
 auto const bundleRoot = temp.Path() / L"Bundle";
 EnsureValidModelBundle(bundleRoot);
 
@@ -284,6 +296,170 @@ TEST_METHOD(HuggingFaceRepositoryDisplayNameUsesRepoLeaf)
     Assert::AreEqual(
         L"stereo2spatial-v1",
         Stereo2Spatial::HuggingFaceRepositoryDisplayName(L"stereo2spatial-v1").c_str());
+}
+
+TEST_METHOD(HuggingFaceRepositoryIdNormalizesIdsAndRepositoryUrls)
+{
+    Assert::AreEqual(
+        L"francislabounty/stereo2spatial-v1",
+        Stereo2Spatial::NormalizeHuggingFaceRepositoryId(
+            L" francislabounty/stereo2spatial-v1 ")
+            .c_str());
+    Assert::AreEqual(
+        L"francislabounty/stereo2spatial-v2",
+        Stereo2Spatial::NormalizeHuggingFaceRepositoryId(
+            L"https://huggingface.co/francislabounty/stereo2spatial-v2/")
+            .c_str());
+    Assert::AreEqual(
+        L"francislabounty/stereo2spatial-v2",
+        Stereo2Spatial::NormalizeHuggingFaceRepositoryId(
+            L"HTTPS://WWW.HUGGINGFACE.CO/francislabounty/stereo2spatial-v2")
+            .c_str());
+
+    Assert::ExpectException<std::runtime_error>([]()
+                                                { (void)Stereo2Spatial::NormalizeHuggingFaceRepositoryId(
+                                                      L"https://example.com/owner/model"); });
+    Assert::ExpectException<std::runtime_error>([]()
+                                                { (void)Stereo2Spatial::NormalizeHuggingFaceRepositoryId(
+                                                      L"https://huggingface.co/owner/model/tree/main"); });
+    Assert::ExpectException<std::runtime_error>([]()
+                                                { (void)Stereo2Spatial::NormalizeHuggingFaceRepositoryId(L"model-only"); });
+}
+
+TEST_METHOD(ApprovedHuggingFaceModelCatalogExposesV1AndUnavailableV2)
+{
+    auto const& catalog = Stereo2Spatial::GetApprovedHuggingFaceModelCatalog();
+    Assert::AreEqual(L"stereo2spatial-v1", catalog.recommendedModelId.c_str());
+    Assert::AreEqual(2, static_cast<int>(catalog.models.size()));
+
+    auto const* v1 = Stereo2Spatial::FindApprovedHuggingFaceModelCatalogEntry(
+        catalog,
+        L"STEREO2SPATIAL-V1");
+    Assert::IsNotNull(v1);
+    Assert::IsTrue(v1->available);
+    Assert::AreEqual(L"Stereo2Spatial V1", v1->displayName.c_str());
+    Assert::AreEqual(L"legacy_vae", v1->architecture.c_str());
+    Assert::AreEqual(L"speaker_layout", v1->outputKind.c_str());
+    Assert::AreEqual(L"francislabounty/stereo2spatial-v1", v1->bundlePolicy.repoId.c_str());
+    Assert::AreEqual(6, static_cast<int>(v1->bundlePolicy.files.size()));
+
+    auto const* v2 = Stereo2Spatial::FindApprovedHuggingFaceModelCatalogEntry(
+        catalog,
+        L"stereo2spatial-v2");
+    Assert::IsNotNull(v2);
+    Assert::IsFalse(v2->available);
+    Assert::AreEqual(L"Stereo2Spatial V2", v2->displayName.c_str());
+    Assert::AreEqual(L"waveform", v2->architecture.c_str());
+    Assert::AreEqual(L"direct_binaural", v2->outputKind.c_str());
+    Assert::IsTrue(v2->bundlePolicy.repoId.empty());
+    Assert::IsTrue(v2->bundlePolicy.files.empty());
+
+    auto const& selectedV1 = Stereo2Spatial::SelectAvailableHuggingFaceModelCatalogEntry(
+        catalog,
+        L"stereo2spatial-v1");
+    Assert::IsTrue(v1 == &selectedV1);
+    Assert::ExpectException<std::runtime_error>([&]()
+                                                { (void)Stereo2Spatial::SelectAvailableHuggingFaceModelCatalogEntry(
+                                                      catalog,
+                                                      L"stereo2spatial-v2"); });
+    Assert::ExpectException<std::runtime_error>([&]()
+                                                { (void)Stereo2Spatial::SelectAvailableHuggingFaceModelCatalogEntry(
+                                                      catalog,
+                                                      L"missing-model"); });
+
+    auto const& compatibilityPolicy = Stereo2Spatial::GetRecommendedHuggingFaceBundlePolicy();
+    Assert::AreEqual(v1->bundlePolicy.repoId.c_str(), compatibilityPolicy.repoId.c_str());
+    Assert::AreEqual(v1->bundlePolicy.resolvedRevision.c_str(), compatibilityPolicy.resolvedRevision.c_str());
+}
+
+TEST_METHOD(ApprovedHuggingFaceModelCatalogSupportsDataOnlyV2Enablement)
+{
+    TemporaryDirectory temp(L"huggingface_model_catalog");
+    auto const catalogPath = temp.Path() / L"catalog.json";
+    EnsureFile(
+        catalogPath,
+        R"json({
+  "policy_kind": "approved_huggingface_model_catalog",
+  "schema_version": 1,
+  "recommended_model_id": "stereo2spatial-v2",
+  "models": [
+    {
+      "id": "stereo2spatial-v2",
+      "display_name": "Stereo2Spatial V2",
+      "architecture": "waveform",
+      "output_kind": "direct_binaural",
+      "available": true,
+      "repo_id": "https://huggingface.co/francislabounty/stereo2spatial-v2",
+      "requested_revision": "0123456789abcdef0123456789abcdef01234567",
+      "resolved_revision": "0123456789abcdef0123456789abcdef01234567",
+      "files": [
+        {
+          "relative_path": "model.safetensors",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size_bytes": 1
+        }
+      ]
+    }
+  ]
+})json");
+
+    auto const catalog = Stereo2Spatial::LoadApprovedHuggingFaceModelCatalog(catalogPath);
+    auto const& v2 = Stereo2Spatial::SelectAvailableHuggingFaceModelCatalogEntry(
+        catalog,
+        L"stereo2spatial-v2");
+    Assert::AreEqual(L"waveform", v2.architecture.c_str());
+    Assert::AreEqual(L"direct_binaural", v2.outputKind.c_str());
+    Assert::AreEqual(L"francislabounty/stereo2spatial-v2", v2.bundlePolicy.repoId.c_str());
+    Assert::AreEqual(1, static_cast<int>(v2.bundlePolicy.files.size()));
+}
+
+TEST_METHOD(HuggingFaceRequiredFileIdentitySupportsWaveformAndLegacyBundles)
+{
+    TemporaryDirectory temp(L"huggingface_required_identity");
+    auto const bundleRoot = temp.Path() / L"Bundle";
+    auto const manifestPath = Stereo2Spatial::HuggingFaceBundleInstallManifestPath(bundleRoot);
+    EnsureFile(
+        manifestPath,
+        R"json({
+  "files": [
+    {"relative_path": "config.json", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"relative_path": "model.safetensors", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+  ]
+})json");
+
+    auto waveformIdentity = Stereo2Spatial::TryLoadHuggingFaceBundleRequiredFileIdentity(bundleRoot);
+    Assert::IsTrue(waveformIdentity.has_value());
+    Assert::IsTrue(waveformIdentity->find(L"config.json=") != std::wstring::npos);
+    Assert::IsTrue(waveformIdentity->find(L"model.safetensors=") != std::wstring::npos);
+    Assert::IsTrue(waveformIdentity->find(L"ear_vae") == std::wstring::npos);
+
+    EnsureFile(
+        manifestPath,
+        R"json({
+  "files": [
+    {"relative_path": "config.json", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"relative_path": "model.safetensors", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+    {"relative_path": "vae/ear_vae_v2.json", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},
+    {"relative_path": "vae/ear_vae_v2_48k.pyt", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+  ]
+})json");
+
+    auto legacyIdentity = Stereo2Spatial::TryLoadHuggingFaceBundleRequiredFileIdentity(bundleRoot);
+    Assert::IsTrue(legacyIdentity.has_value());
+    Assert::IsTrue(legacyIdentity->find(L"vae/ear_vae_v2.json=") != std::wstring::npos);
+    Assert::IsTrue(legacyIdentity->find(L"vae/ear_vae_v2_48k.pyt=") != std::wstring::npos);
+
+    EnsureFile(
+        manifestPath,
+        R"json({
+  "files": [
+    {"relative_path": "config.json", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"relative_path": "model.safetensors", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+    {"relative_path": "vae/ear_vae_v2.json", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
+  ]
+})json");
+    Assert::IsFalse(
+        Stereo2Spatial::TryLoadHuggingFaceBundleRequiredFileIdentity(bundleRoot).has_value());
 }
 
 TEST_METHOD(PrepareDownloadedHuggingFaceBundleForInstallEnforcesApprovedDigestPolicy)

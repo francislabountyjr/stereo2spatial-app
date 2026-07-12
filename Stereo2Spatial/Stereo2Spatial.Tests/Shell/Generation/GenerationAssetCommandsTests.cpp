@@ -105,6 +105,15 @@ void RunAsyncAction(TFactory&& factory)
     {
         return ::Stereo2Spatial::ShellRecommendedModelDownloadExecutionResult{};
     };
+    context.executeCatalogModelDownload =
+        [](
+            std::filesystem::path const&,
+            std::wstring_view,
+            ::Stereo2Spatial::HuggingFaceDownloadProgressCallback const&,
+            ::Stereo2Spatial::HuggingFaceCancellationCallback const&)
+    {
+        return ::Stereo2Spatial::ShellRecommendedModelDownloadExecutionResult{};
+    };
     context.executeModelResidencyTransition =
         [](auto const&, auto const&, bool)
     {
@@ -127,18 +136,21 @@ TEST_CLASS(ShellGenerationAssetCommandsTests){
                                 BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteDownloadRecommendedModelCommandReportsProgressAndPersistsSelection)
                                     TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                         END_TEST_METHOD_ATTRIBUTE()
-                                            BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteDownloadRecommendedModelCommandMarksBusyBeforeBackgroundWorkStarts)
+                                            BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteDownloadCatalogModelCommandRoutesSelectedModelId)
                                                 TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                     END_TEST_METHOD_ATTRIBUTE()
-                                                        BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteDownloadRecommendedModelCommandSupportsTemporaryContextAcrossSuspension)
+                                                        BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteDownloadRecommendedModelCommandMarksBusyBeforeBackgroundWorkStarts)
                                                             TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                 END_TEST_METHOD_ATTRIBUTE()
-                                                                    BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteImportHrtfCommandPersistsSelectionAndRefreshesLibrary)
+                                                                    BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteDownloadRecommendedModelCommandSupportsTemporaryContextAcrossSuspension)
                                                                         TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                             END_TEST_METHOD_ATTRIBUTE()
+                                                                                BEGIN_TEST_METHOD_ATTRIBUTE(ExecuteImportHrtfCommandPersistsSelectionAndRefreshesLibrary)
+                                                                                    TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
+                                                                                        END_TEST_METHOD_ATTRIBUTE()
 
-                                                                                TEST_METHOD(ExecuteToggleModelResidencyCommandRejectsUnavailableModel){
-                                                                                    auto context = BuildDefaultContext();
+                                                                                            TEST_METHOD(ExecuteToggleModelResidencyCommandRejectsUnavailableModel){
+                                                                                                auto context = BuildDefaultContext();
 std::wstring actionSummary;
 bool executeCalled = false;
 context.updateActionSummary =
@@ -221,6 +233,9 @@ TEST_METHOD(ExecuteDownloadRecommendedModelCommandReportsProgressAndPersistsSele
 {
     auto context = BuildDefaultContext();
     ::Stereo2Spatial::ShellGenerationAssetOperationState state;
+    Assert::AreEqual(
+        L"Choose an approved model to download.",
+        state.recommendedModelDownloadSummary.c_str());
     std::wstring persistedModelPath;
     std::wstring progressSummary;
     std::wstring refreshSummary;
@@ -289,6 +304,47 @@ TEST_METHOD(ExecuteDownloadRecommendedModelCommandReportsProgressAndPersistsSele
     Assert::AreEqual(L"Model downloaded and validated.", state.recommendedModelDownloadSummary.c_str());
     Assert::AreEqual(1, ensureModelInventoryLoadedCount);
     Assert::AreEqual(2, generationRaiseCount);
+    Assert::IsFalse(state.downloadRecommendedModelInFlight);
+}
+
+TEST_METHOD(ExecuteDownloadCatalogModelCommandRoutesSelectedModelId)
+{
+    auto context = BuildDefaultContext();
+    ::Stereo2Spatial::ShellGenerationAssetOperationState state;
+    std::wstring routedModelId;
+    std::wstring persistedModelPath;
+    context.persistSelectedModelPath =
+        [&persistedModelPath](std::wstring selectedModelPath)
+    {
+        persistedModelPath = std::move(selectedModelPath);
+    };
+    context.executeCatalogModelDownload =
+        [&state, &routedModelId](
+            std::filesystem::path const&,
+            std::wstring_view const modelId,
+            ::Stereo2Spatial::HuggingFaceDownloadProgressCallback const&,
+            ::Stereo2Spatial::HuggingFaceCancellationCallback const&)
+    {
+        Assert::IsTrue(state.downloadRecommendedModelInFlight);
+        routedModelId = modelId;
+        return ::Stereo2Spatial::ShellRecommendedModelDownloadExecutionResult{
+            .downloadedFolderPath = L"C:\\managed-models\\v2",
+            .displayName = L"Stereo2Spatial V2",
+        };
+    };
+
+    RunAsyncAction(
+        [&]()
+        {
+            return ::Stereo2Spatial::ExecuteDownloadCatalogModelCommandAsync(
+                context,
+                ::Stereo2Spatial::BindShellGenerationAssetOperationState(state),
+                L"stereo2spatial-v2");
+        });
+
+    Assert::AreEqual(L"stereo2spatial-v2", routedModelId.c_str());
+    Assert::AreEqual(L"stereo2spatial-v2", state.downloadModelId.c_str());
+    Assert::AreEqual(L"C:\\managed-models\\v2", persistedModelPath.c_str());
     Assert::IsFalse(state.downloadRecommendedModelInFlight);
 }
 

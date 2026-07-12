@@ -252,6 +252,18 @@ TEST_METHOD(LoadShellDataSnapshotDefersFullInventoryEnumerationButKeepsSelectedE
     Assert::AreEqual(
         NormalizePath(externalModelRoot).c_str(),
         NormalizePath(fs::path(snapshot.modelInventory.front().pathText)).c_str());
+    Assert::IsTrue(snapshot.modelInventory.front().hasCapabilities);
+    Assert::IsTrue(
+        snapshot.modelInventory.front().architecture ==
+        s2s::model::SpatialModelArchitecture::LegacyVae);
+    Assert::IsTrue(
+        snapshot.modelInventory.front().outputMode ==
+        s2s::model::SpatialOutputMode::SpeakerLayout);
+    Assert::IsTrue(snapshot.modelInventory.front().requiresVae);
+    Assert::AreEqual(12, snapshot.modelInventory.front().targetChannels);
+    Assert::AreEqual(0, snapshot.modelInventory.front().mixStyleDim);
+    Assert::AreEqual(48000, snapshot.modelInventory.front().sampleRate);
+    Assert::AreEqual(L"7.1.4", snapshot.modelInventory.front().channelLayout.c_str());
 }
 
 TEST_METHOD(LoadShellDataSnapshotUsesFriendlyTitleForManagedHuggingFaceBundles)

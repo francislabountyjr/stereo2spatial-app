@@ -27,6 +27,8 @@
     <Midl Include="Shell\Settings\ShellDiagnosticsSettingsCardHost.idl"><Filter>Shell\Settings</Filter></Midl>
     <Midl Include="Shell\Settings\ShellDiagnosticsSettingsCardView.idl"><Filter>Shell\Settings</Filter></Midl>
     <Midl Include="Shell\Generation\ShellGenerationSettingsCardHost.idl"><Filter>Shell\Generation</Filter></Midl>
+    <Midl Include="Shell\Generation\Models\ApprovedModelCatalogItem.idl"><Filter>Shell\Generation</Filter></Midl>
+    <Midl Include="Shell\Generation\Models\MixStyleControlItem.idl"><Filter>Shell\Generation</Filter></Midl>
     <Midl Include="Shell\Generation\ShellGenerationSettingsCardView.idl"><Filter>Shell\Generation</Filter></Midl>
     <Midl Include="Shell\Activity\ShellHistorySectionHost.idl"><Filter>Shell\Activity</Filter></Midl>
     <Midl Include="Shell\Activity\ShellHistorySectionView.idl"><Filter>Shell\Activity</Filter></Midl>
@@ -181,6 +183,21 @@
       <Filter>Shell\Generation</Filter>
     </ClCompile>
     <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\Models\ApprovedModelCatalogItem.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\Models\MixStyleControlItem.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\MixStyleCatalog.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationOverrideProfiles.cpp">
+      <Filter>Shell\Generation</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Generation\GenerationOverrideDialog.cpp">
       <Filter>Shell\Generation</Filter>
     </ClCompile>
     <ClCompile Include="Shell\Generation\ShellGenerationSettingsCardHost.Assets.cpp">
@@ -422,6 +439,9 @@
       <Filter>Shell\Composition</Filter>
     </ClCompile>
     <ClCompile Include="Shell\Composition\ShellView.Contexts.Queue.cpp">
+      <Filter>Shell\Composition</Filter>
+    </ClCompile>
+    <ClCompile Include="Shell\Composition\ShellView.GenerationOverrides.cpp">
       <Filter>Shell\Composition</Filter>
     </ClCompile>
     <ClCompile Include="Shell\Composition\ShellView.Contexts.Refresh.Runtime.cpp">
@@ -720,6 +740,11 @@
     </ClInclude>
     <ClInclude Include="Shell\Infrastructure\ShellRetainedAsyncActionUtilities.h"><Filter>Shell\Infrastructure</Filter></ClInclude>
     <ClInclude Include="Shell\Generation\ShellGenerationSettingsCardHost.h"><Filter>Shell\Generation</Filter></ClInclude>
+    <ClInclude Include="Shell\Generation\Models\ApprovedModelCatalogItem.h"><Filter>Shell\Generation</Filter></ClInclude>
+    <ClInclude Include="Shell\Generation\Models\MixStyleControlItem.h"><Filter>Shell\Generation</Filter></ClInclude>
+    <ClInclude Include="Shell\Generation\MixStyleCatalog.h"><Filter>Shell\Generation</Filter></ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationOverrideProfiles.h"><Filter>Shell\Generation</Filter></ClInclude>
+    <ClInclude Include="Shell\Generation\GenerationOverrideDialog.h"><Filter>Shell\Generation</Filter></ClInclude>
     <ClInclude Include="Shell\Generation\ShellGenerationSettingsCardView.xaml.h"><Filter>Shell\Generation</Filter></ClInclude>
     <ClInclude Include="Shell\Generation\GenerationWorkflow.h">
       <Filter>Shell\Generation</Filter>
@@ -970,6 +995,9 @@
     <ClInclude Include="Data\LibraryStateDatabase.h">
       <Filter>Data</Filter>
     </ClInclude>
+    <ClInclude Include="Data\MixStyleValueSerialization.h">
+      <Filter>Data</Filter>
+    </ClInclude>
     <ClInclude Include="Data\LibraryStateDatabase.Internal.h">
       <Filter>Data</Filter>
     </ClInclude>
@@ -993,6 +1021,20 @@
     </ClInclude>
     <ClInclude Include="Data\ShellStateDatabase.Internal.h">
       <Filter>Data</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Backend\Model\WaveformSpatialDiTModel.cpp">
+      <Filter>Backend\Model</Filter>
+    </ClCompile>
+    <ClCompile Include="Backend\Model\WaveformSpatialDiTWeights.cpp">
+      <Filter>Backend\Model</Filter>
+    </ClCompile>
+    <ClInclude Include="Backend\Model\WaveformSpatialDiTModel.h">
+      <Filter>Backend\Model</Filter>
+    </ClInclude>
+    <ClInclude Include="Backend\Model\WaveformSpatialDiTWeights.h">
+      <Filter>Backend\Model</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -1072,6 +1114,12 @@
     </Filter>
     <Filter Include="Runtime">
       <UniqueIdentifier>{8ef10f46-6bc0-4eea-afd5-e298cd1883cf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Backend">
+      <UniqueIdentifier>{4e314e95-e157-462d-9a18-49b570864aa2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Backend\Model">
+      <UniqueIdentifier>{9d18e20f-9f34-4ae1-a3ec-ab36ae225084}</UniqueIdentifier>
     </Filter>
   <Filter Include="Shell\Infrastructure"><UniqueIdentifier>{5D38DC2D-1102-432E-BC65-EE76D895067D}</UniqueIdentifier></Filter><Filter Include="Shell\Navigation"><UniqueIdentifier>{E500DB43-4791-4538-8B0F-EFF370AF6503}</UniqueIdentifier></Filter></ItemGroup>
   <ItemGroup>

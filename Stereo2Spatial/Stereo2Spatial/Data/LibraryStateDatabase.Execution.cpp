@@ -1,6 +1,7 @@
 #include "LibraryStateDatabase.h"
 
 #include "LibraryStateDatabase.Internal.h"
+#include "MixStyleValueSerialization.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -202,7 +203,7 @@ std::optional<QueuedLibraryGenerationJob> TakeNextQueuedLibraryGenerationJob(std
             auto query = Prepare(
                 db.get(),
                 "SELECT q.id, t.id, t.title, t.source_path, q.model_title, q.model_path, q.model_provenance_kind, q.model_provenance_value, q.hrtf_title, q.hrtf_path, q.output_root, "
-                "q.attempt_number, q.history_job_id, q.inference_solver, q.inference_solver_steps, q.generation_seed, q.regenerate_spatial_artifact, q.write_binaural_artifact, "
+                "q.attempt_number, q.history_job_id, q.inference_solver, q.inference_solver_steps, q.sampling_order, q.mix_style_values, q.mix_style_label, q.generation_seed, q.regenerate_spatial_artifact, q.write_binaural_artifact, "
                 "q.delete_spatial_artifact_after_binaural "
                 "FROM library_generation_queue q "
                 "JOIN library_tracks t ON t.id = q.track_id "
@@ -231,10 +232,13 @@ std::optional<QueuedLibraryGenerationJob> TakeNextQueuedLibraryGenerationJob(std
             job.historyJobId = std::max<int64_t>(0, sqlite3_column_int64(query.get(), 12));
             job.inferenceSolver = ColumnText(query.get(), 13);
             job.inferenceSolverSteps = sqlite3_column_int64(query.get(), 14);
-            job.generationSeed = sqlite3_column_int64(query.get(), 15);
-            job.regenerateSpatialArtifact = sqlite3_column_int(query.get(), 16) != 0;
-            job.writeBinauralArtifact = sqlite3_column_int(query.get(), 17) != 0;
-            job.deleteSpatialArtifactAfterBinaural = sqlite3_column_int(query.get(), 18) != 0;
+            job.samplingOrder = ColumnText(query.get(), 15);
+            job.mixStyle = MixStyleValueSerialization::Deserialize(ColumnText(query.get(), 16));
+            job.mixStyleLabel = ColumnText(query.get(), 17);
+            job.generationSeed = sqlite3_column_int64(query.get(), 18);
+            job.regenerateSpatialArtifact = sqlite3_column_int(query.get(), 19) != 0;
+            job.writeBinauralArtifact = sqlite3_column_int(query.get(), 20) != 0;
+            job.deleteSpatialArtifactAfterBinaural = sqlite3_column_int(query.get(), 21) != 0;
 
             auto const nowMs = CurrentTimeMs();
             auto updateQueue = Prepare(

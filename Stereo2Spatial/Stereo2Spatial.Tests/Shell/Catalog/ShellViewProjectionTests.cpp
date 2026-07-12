@@ -38,6 +38,24 @@ auto const projectedTracks = BuildProjectedLibraryTracks(tracks, options);
 Assert::AreEqual(1, static_cast<int>(projectedTracks.size()));
 Assert::AreEqual(L"Binaural Ready", projectedTracks.front().status.c_str());
 Assert::AreEqual(L"Ready", projectedTracks.front().badgeText.c_str());
+
+ShellViewProjectionOptions directBinauralOptions;
+directBinauralOptions.outputMode = s2s::model::SpatialOutputMode::DirectBinaural;
+std::vector<LibraryTrackSnapshot> directBinauralTracks;
+directBinauralTracks.push_back(LibraryTrackSnapshot{
+    .trackId = 8,
+    .title = L"Direct",
+    .queueActionLabel = L"Queue generation",
+    .canQueueGeneration = true,
+});
+
+auto const projectedDirectBinauralTracks = BuildProjectedLibraryTracks(
+    directBinauralTracks,
+    directBinauralOptions);
+Assert::AreEqual(1, static_cast<int>(projectedDirectBinauralTracks.size()));
+Assert::AreEqual(
+    L"Queue binaural",
+    projectedDirectBinauralTracks.front().queueActionLabel.c_str());
 } // namespace Stereo2Spatial::Tests
 
 TEST_METHOD(BuildProjectedQueueAndHistoryHonorSharedSearchRules)
@@ -123,6 +141,12 @@ TEST_METHOD(BuildShellViewProjectionComposesSharedCollectionBuilders)
         .status = L"Ready",
         .pathText = L"C:\\models\\recommended",
         .contractSummary = L"Pinned revision",
+        .hasCapabilities = true,
+        .architecture = s2s::model::SpatialModelArchitecture::Waveform,
+        .outputMode = s2s::model::SpatialOutputMode::DirectBinaural,
+        .targetChannels = 2,
+        .sampleRate = 24000,
+        .channelLayout = L"binaural",
     });
 
     ShellViewProjectionOptions options;
@@ -134,6 +158,11 @@ TEST_METHOD(BuildShellViewProjectionComposesSharedCollectionBuilders)
     Assert::AreEqual(1, static_cast<int>(projected.libraryQueue.size()));
     Assert::AreEqual(1, static_cast<int>(projected.historyJobs.size()));
     Assert::AreEqual(0, static_cast<int>(projected.modelInventory.size()));
+
+    options.searchQuery = L"direct binaural";
+    auto const capabilityProjection = BuildShellViewProjection(snapshot, options);
+    Assert::AreEqual(1, static_cast<int>(capabilityProjection.modelInventory.size()));
+    Assert::IsTrue(capabilityProjection.modelInventory.front().hasCapabilities);
 }
 }
 ;

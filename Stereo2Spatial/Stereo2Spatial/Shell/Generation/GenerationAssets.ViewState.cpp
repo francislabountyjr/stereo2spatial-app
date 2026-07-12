@@ -22,12 +22,21 @@ std::wstring BuildSelectedModelSummary(
         return L"No model selected.";
     }
 
+    auto summary = selectedModel->title;
     if (IsSelectedModelLoaded(state, *selectedModel))
     {
-        return selectedModel->title + L" - Loaded";
+        summary += L" - Loaded";
     }
-
-    return selectedModel->title + L" - " + selectedModel->status;
+    else
+    {
+        summary += L" - ";
+        summary += selectedModel->status;
+    }
+    if (!selectedModel->capabilitySummary.empty())
+    {
+        summary += L"\n" + selectedModel->capabilitySummary;
+    }
+    return summary;
 }
 
 bool IsStageOperationInFlight(ShellGenerationAssetsUiState const& state) noexcept

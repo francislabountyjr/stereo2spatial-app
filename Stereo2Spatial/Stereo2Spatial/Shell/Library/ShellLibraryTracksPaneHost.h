@@ -74,6 +74,9 @@ struct ShellLibraryTracksPaneHost : ShellLibraryTracksPaneHostT<ShellLibraryTrac
     void OnQueueLibraryTrackClick(
         winrt::Windows::Foundation::IInspectable const& sender,
         Microsoft::UI::Xaml::RoutedEventArgs const& args);
+    void OnQueueLibraryTrackSettingsClick(
+        winrt::Windows::Foundation::IInspectable const& sender,
+        Microsoft::UI::Xaml::RoutedEventArgs const& args);
     void OnSelectAllLibraryTracksClick(
         winrt::Windows::Foundation::IInspectable const& sender,
         Microsoft::UI::Xaml::RoutedEventArgs const& args);
@@ -81,6 +84,9 @@ struct ShellLibraryTracksPaneHost : ShellLibraryTracksPaneHostT<ShellLibraryTrac
         winrt::Windows::Foundation::IInspectable const& sender,
         Microsoft::UI::Xaml::RoutedEventArgs const& args);
     void OnQueueSelectedLibraryTracksClick(
+        winrt::Windows::Foundation::IInspectable const& sender,
+        Microsoft::UI::Xaml::RoutedEventArgs const& args);
+    void OnQueueSelectedLibraryTracksSettingsClick(
         winrt::Windows::Foundation::IInspectable const& sender,
         Microsoft::UI::Xaml::RoutedEventArgs const& args);
     void OnDeleteSelectedSpatialArtifactsClick(
