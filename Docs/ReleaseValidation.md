@@ -127,6 +127,8 @@ Do not call a build release-ready without:
 - green `RunReleaseGate.ps1`
 - green strict C++ static-analysis lanes when the release changes runtime behavior, warning policy, build-safety infrastructure, or suppression baselines
 - green packaged Store real-generation validation on a qualified machine when the release touches generation/runtime behavior or when doing final submission signoff
+- CUDA generation evidence for both a V2 waveform/direct-binaural bundle and a
+  V1 EAR-VAE/speaker-layout bundle when shared model or sampler code changes
 - packaged startup checkpoints within the documented budget when the release changes launch, startup recovery, shell initialization, or early projection behavior
 - successful Store package creation with an explicit version
 - successful WACK validation for the submission build

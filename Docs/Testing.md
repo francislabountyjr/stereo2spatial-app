@@ -106,6 +106,8 @@ Use this lane for:
 - persistence and state logic
 - worker protocol behavior
 - model-bundle validation
+- per-action generation profile persistence, capability projection, frozen
+  inference queue snapshots, and retry behavior
 - deterministic non-UI shell behavior
 
 ## Packaged UI Automation
@@ -133,6 +135,9 @@ Use this lane for:
 - section navigation and settings persistence
 - packaged shell launch behavior
 - library, queue, activity, and playback UI workflows
+- the primary Queue/Regenerate path and the single-track and bulk generation
+  settings gear paths
+- staged generation presets and model-gated mix-style controls
 - end-to-end packaged shell behavior that depends on package identity or app lifecycle
 
 ## Manual Store Screenshot Capture
@@ -204,6 +209,31 @@ Run it directly:
 powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RunManualGPUGenerationValidation.ps1 -ModelBundlePath 'E:\path\to\model'
 ```
 
+To stage a specific input file instead of the generated test signal:
+
+```powershell
+$env:STEREO2SPATIAL_REAL_INPUT_AUDIO = 'E:\path\to\input.wav'
+powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RunManualGPUGenerationValidation.ps1 -ModelBundlePath 'E:\path\to\model'
+Remove-Item Env:STEREO2SPATIAL_REAL_INPUT_AUDIO
+```
+
+The override accepts any input format supported by the generation decoder and
+must point to an existing file.
+
+To verify conditioned generation on a compatible V2 bundle, select an app-owned
+preset in the same packaged CUDA lane:
+
+```powershell
+$env:STEREO2SPATIAL_REAL_MIX_STYLE_PRESET = 'balanced'
+powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RunManualGPUGenerationValidation.ps1 -ModelBundlePath 'E:\path\to\model'
+Remove-Item Env:STEREO2SPATIAL_REAL_MIX_STYLE_PRESET
+```
+
+The packaged test selects the preset through the Settings UI, verifies that the
+queued vector has the model's expected dimension, and requires the completed
+history status to report CUDA. Without the environment variable, the same lane
+asserts the explicit unconditioned default.
+
 Or through the release gate:
 
 ```powershell
@@ -215,6 +245,11 @@ Use this lane for:
 - final release signoff for generation-sensitive changes
 - real GPU validation on a qualified machine
 - worker or model-residency changes that must be proven in the packaged app
+
+Real model-forward qualification must use CUDA. Deterministic config, database,
+protocol, and windowing tests can run without a GPU, but do not substitute a CPU
+model forward for the qualified generation lane. For architecture changes, run
+the lane once with a V2 waveform bundle and once with a V1 EAR-VAE bundle.
 
 ## Choosing The Right Lane
 

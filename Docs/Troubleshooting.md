@@ -167,11 +167,18 @@ Check the bundle directory for the required files:
 ```text
 config.json
 model.safetensors
+```
+
+V1 `legacy_vae` bundles also require:
+
+```text
 vae/ear_vae_v2.json
 vae/ear_vae_v2_48k.pyt
 ```
 
-If any of those files are missing, the bundle will be classified as incomplete. If they exist but the runtime contract is invalid, the bundle will be classified as invalid.
+V2 `waveform` bundles must not depend on those VAE files. If required files are
+missing, the bundle is incomplete; contradictory architecture/output metadata or
+an invalid runtime contract makes it invalid.
 
 See [ModelsAndAssets.md](./ModelsAndAssets.md) for the full model contract.
 
@@ -211,6 +218,9 @@ Check that the folder contains:
 - `hrtf_bank.safetensors`
 
 The metadata must describe a supported Stereo2Spatial HRTF asset. Invalid or incomplete HRTF folders are rejected during import.
+
+Direct-binaural V2 models do not use an HRTF. The HRTF selection applies only to
+speaker-layout output such as the V1 7.1.4 model.
 
 ## Store Packaging And Certification Problems
 

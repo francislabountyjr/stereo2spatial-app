@@ -21,13 +21,16 @@ Stereo2Spatial is a WinUI 3 desktop application for Windows that converts stereo
 - Packaged Windows desktop app built with WinUI 3 and C++/WinRT
 - Local-first generation and playback pipeline with no cloud dependency for normal use
 - Brokered generation and playback workers to isolate heavy execution from the UI process
+- V2 waveform/direct-binaural and V1 EAR-VAE/7.1.4 model-bundle support
+- Optional app-owned mix-style presets and controls for compatible V2 models, with unconditioned generation as the default
+- Training-aligned timestep-major inference by default, with window-major comparison mode
 - Library indexing, queue/history management, model inventory, and diagnostics export
 - Microsoft Store as the only production release channel (will always be free to download and use)
 
 ## Project Status
 
 - Active Windows desktop application repository
-- Primary supported targets are the current `main` branch and the latest Microsoft Store release
+- The latest Microsoft Store release is the supported production distribution
 - Windows only
 - x64 packaged deployment for the current release line
 
@@ -128,7 +131,31 @@ For targeted local test slices, see [Docs/Testing.md](./Docs/Testing.md).
 
 ### Models And Assets
 
-The repository does not ship the production model bundle itself. For model-bundle requirements, recommended managed-model policy, HRTF asset layout, and generated-output locations, see [Docs/ModelsAndAssets.md](./Docs/ModelsAndAssets.md).
+The repository does not ship production model weights. The app validates local
+and approved Hugging Face bundles. Its model catalog identifies V2 waveform
+models and V1 EAR-VAE models before download or selection. Two-channel V2 output
+is written directly as binaural audio; V1 speaker-layout output can use an HRTF
+for binaural rendering. For bundle contracts, catalog policy, HRTF behavior, and
+output locations, see [Docs/ModelsAndAssets.md](./Docs/ModelsAndAssets.md).
+
+### Queueing Generation
+
+The main `Queue` or `Regenerate` action uses the current generation defaults from
+Settings. The adjacent gear button opens staged settings for that action, whether
+queueing one track or all selected tracks. It can override the sampler, step
+count, and optional mix-style conditioning without changing the global defaults.
+
+The gear dialog starts from the current Settings values until a custom generation
+is confirmed. Later opens restore the last confirmed custom values. Named
+generation presets can also be saved, reused, and deleted; they are stored in the
+app's local settings and are not part of a model bundle.
+
+Seed, sampling order, device preference, and artifact policy remain global
+Settings. Mix-style choices and controls appear only when the selected model
+reports a conditioning layout the app supports. When a job is queued, its
+sampler, steps, mix conditioning, seed, sampling order, and artifact decisions
+are frozen. `Retry` reuses that snapshot even if Settings or a saved preset has
+since changed. Device preference remains a global execution-time choice.
 
 ## Testing
 

@@ -68,6 +68,29 @@ The generation worker owns execution-time generation concerns:
 
 This isolates the highest-risk GPU and inference work from the shell.
 
+### Model and inference boundary
+
+The worker loads the architecture declared by the selected bundle:
+
+- `waveform` runs the V2 waveform-patch SpatialDiT without an EAR-VAE.
+- `legacy_vae` runs the checkpoint-compatible V1 SpatialDiT and its bundled
+  EAR-VAE.
+
+Both models expose a clean-endpoint prediction to the shared sampler. The V1
+adapter converts its historical velocity head at the model boundary, so windowing,
+memory, noise, and solvers are not duplicated by architecture.
+
+Timestep-major is the default long-audio schedule. Each solver field evaluation
+sweeps every fixed-size window from left to right at one shared timestep, carries
+memory only within that sweep, overlap-adds one song-level field, and then advances
+the solver. Window-major remains an explicit comparison mode. Short inputs and the
+last tail window are zero-padded to the training window size, and one seeded
+song-level noise tensor supplies every overlapping window.
+
+Output routing is part of the bundle contract. Direct-binaural two-channel models
+write `binaural.wav` without HRTF processing. Speaker-layout models write the
+layout artifact and may run the separate HRTF renderer.
+
 ## Playback Worker Responsibilities
 
 The playback worker owns playback runtime concerns:
