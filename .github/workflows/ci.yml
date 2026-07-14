@@ -18,7 +18,7 @@ jobs:
           vs-version: '[18.0,19.0)'
 
       - name: Cache runtime and package dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .deps/windows
