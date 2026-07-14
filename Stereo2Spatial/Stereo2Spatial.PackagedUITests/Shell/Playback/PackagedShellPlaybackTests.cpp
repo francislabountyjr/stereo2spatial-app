@@ -166,6 +166,37 @@ auto const comparisonLeftSlider = WaitForDescendantByAutomationId(
     L"ComparisonLeftVolumeSlider",
     std::chrono::seconds(20));
 Assert::IsNotNull(comparisonLeftSlider.get(), L"Comparison trim controls never appeared during compare playback.");
+auto const comparisonRightSlider = WaitForDescendantByAutomationId(
+    automation.get(),
+    rootElement.get(),
+    L"ComparisonRightVolumeSlider",
+    std::chrono::seconds(5));
+auto const playbackVolumeSlider = WaitForDescendantByAutomationId(
+    automation.get(),
+    rootElement.get(),
+    L"PlaybackVolumeSlider",
+    std::chrono::seconds(5));
+Assert::IsNotNull(comparisonRightSlider.get(), L"Right comparison trim control did not appear.");
+Assert::IsNotNull(playbackVolumeSlider.get(), L"Playback volume control did not appear.");
+
+SetNumericElementValue(automation.get(), comparisonLeftSlider.get(), 25.0);
+SetNumericElementValue(automation.get(), comparisonRightSlider.get(), 75.0);
+SetNumericElementValue(automation.get(), playbackVolumeSlider.get(), 42.0);
+Assert::AreEqual(
+    25.0,
+    ReadNumericElementValue(automation.get(), comparisonLeftSlider.get()),
+    0.001,
+    L"Left comparison trim snapped back after it was changed.");
+Assert::AreEqual(
+    75.0,
+    ReadNumericElementValue(automation.get(), comparisonRightSlider.get()),
+    0.001,
+    L"Right comparison trim snapped back after it was changed.");
+Assert::AreEqual(
+    42.0,
+    ReadNumericElementValue(automation.get(), playbackVolumeSlider.get()),
+    0.001,
+    L"Playback volume snapped back after it was changed.");
 
 auto const stopButton = WaitForEnabledDescendantByAutomationId(
     automation.get(),

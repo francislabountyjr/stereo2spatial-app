@@ -269,9 +269,14 @@ TEST_METHOD(PlaybackInteractionsMutatePlaybackStateThroughSessionCommands)
     Assert::AreEqual(11.5, harness.coordinator.State().SeekPositionSeconds(), 0.001);
     Assert::AreEqual(1, harness.restartSeekTimerCount);
 
+    auto const propertyRefreshCountBeforeVolumeChanges =
+        harness.raisePlaybackPropertyChangesCount;
     ::Stereo2Spatial::ExecutePlaybackVolumeInteraction(context, 42.0);
     ::Stereo2Spatial::ExecuteComparisonLeftVolumeInteraction(context, 25.0);
     ::Stereo2Spatial::ExecuteComparisonRightVolumeInteraction(context, 75.0);
+    Assert::AreEqual(
+        propertyRefreshCountBeforeVolumeChanges + 3,
+        harness.raisePlaybackPropertyChangesCount);
     Assert::AreEqual(0.42, harness.appliedPlaybackVolume, 0.001);
     Assert::AreEqual(0.25, harness.appliedComparisonLeftVolume, 0.001);
     Assert::AreEqual(0.75, harness.appliedComparisonRightVolume, 0.001);

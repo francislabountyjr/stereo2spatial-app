@@ -20,16 +20,6 @@ using Stereo2Spatial::ShellPlaybackRuntime;
 using Stereo2Spatial::ShellPlaybackSessionCommandContext;
 using Stereo2Spatial::ShellPlaybackTrack;
 
-void RaisePropertyChanged(
-    ShellPlaybackSessionCommandContext const& context,
-    std::wstring_view const propertyName)
-{
-    if (context.raisePropertyChanged)
-    {
-        context.raisePropertyChanged(propertyName);
-    }
-}
-
 void RaisePlaybackPropertyChanges(
     ShellPlaybackSessionCommandContext const& context)
 {
@@ -402,8 +392,7 @@ void ExecuteSetPlaybackVolumePercentCommand(
         context.persistPlaybackVolumePercent(coordinator->State().volumePercent);
     }
 
-    RaisePropertyChanged(context, L"PlaybackVolumePercent");
-    RaisePropertyChanged(context, L"PlaybackVolumeSummary");
+    RaisePlaybackPropertyChanges(context);
 }
 
 void ExecuteSetComparisonLeftVolumePercentCommand(
@@ -429,8 +418,7 @@ void ExecuteSetComparisonLeftVolumePercentCommand(
             coordinator->State().comparisonLeftVolumePercent);
     }
 
-    RaisePropertyChanged(context, L"ComparisonLeftVolumePercent");
-    RaisePropertyChanged(context, L"ComparisonLeftVolumeSummary");
+    RaisePlaybackPropertyChanges(context);
 }
 
 void ExecuteSetComparisonRightVolumePercentCommand(
@@ -456,8 +444,7 @@ void ExecuteSetComparisonRightVolumePercentCommand(
             coordinator->State().comparisonRightVolumePercent);
     }
 
-    RaisePropertyChanged(context, L"ComparisonRightVolumePercent");
-    RaisePropertyChanged(context, L"ComparisonRightVolumeSummary");
+    RaisePlaybackPropertyChanges(context);
 }
 
 void ExecuteStartSelectedTrackPlaybackCommand(

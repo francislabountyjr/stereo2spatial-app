@@ -158,6 +158,7 @@
                     <TextBlock Foreground="{ThemeResource AppThemeTextMutedBrush}" Opacity="0.72" Text="Volume" VerticalAlignment="Center" />
                     <Slider
                         x:Name="PlaybackVolumeSlider"
+                        automation:AutomationProperties.AutomationId="PlaybackVolumeSlider"
                         Width="170"
                         Minimum="0"
                         Maximum="100"
