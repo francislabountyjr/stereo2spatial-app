@@ -301,12 +301,12 @@ if (-not [string]::IsNullOrWhiteSpace($RealGenerationModelBundlePath) -and $Real
 $repoRoot = Resolve-RepoRoot
 $msbuild = Resolve-MSBuildPath -PreferredPath $MsBuildPath
 $vstest = Resolve-VsTestPath -PreferredPath $VsTestPath
-$appMetadata = Get-AppPackageMetadata -RepoRoot $repoRoot -ManifestRelativePath "Stereo2Spatial\Stereo2Spatial\Package.Store.appxmanifest"
+$appMetadata = Get-AppPackageMetadata -RepoRoot $repoRoot -ManifestRelativePath "Stereo2Spatial\Stereo2Spatial\Package.CI.appxmanifest"
 $releaseBuildLayout = Get-AppBuildLayout `
     -RepoRoot $repoRoot `
     -Platform $Platform `
     -Configuration $AppConfiguration `
-    -PackageIdentityChannel "Store"
+    -PackageIdentityChannel "CI"
 
 $solutionPath = Join-Path $repoRoot "Stereo2Spatial\\Stereo2Spatial.sln"
 $appProjectPath = Join-Path $repoRoot "Stereo2Spatial\\Stereo2Spatial\\Stereo2Spatial.vcxproj"
@@ -319,6 +319,7 @@ $releaseInstallLocation = Split-Path -Path $releaseManifestPath -Parent
 $automationInstallLocation = Split-Path -Path $uiAutomationManifestPath -Parent
 $deterministicTestsAssemblyPath = Join-Path $repoRoot "Stereo2Spatial\\x64\\$DeterministicTestsConfiguration\\Tests\\Stereo2Spatial.Tests.dll"
 $packagedUiTestsAssemblyPath = Join-Path $repoRoot "Stereo2Spatial\\x64\\$PackagedUiTestsConfiguration\\PackagedUITests\\Stereo2Spatial.PackagedUITests.dll"
+$storeArtifactTestsPath = Join-Path $repoRoot "Scripts\\Windows\\TestStoreSubmissionArtifacts.ps1"
 $dependencyAuditPath = Join-Path $repoRoot "Scripts\\Windows\\AuditPackagedDependencies.ps1"
 $startupCheckpointPath = Join-Path $repoRoot "Scripts\\Windows\\SummarizeStartupCheckpoints.ps1"
 $startupCheckpointOutputPath = Join-Path $repoRoot ".artifacts\\release\\startup_checkpoints_automation.json"
@@ -353,7 +354,7 @@ Write-Host "VSTest: $vstest"
 Write-Host "App config/platform: $AppConfiguration | $Platform"
 Write-Host "Deterministic tests config/platform: $DeterministicTestsConfiguration | $Platform"
 Write-Host "Packaged UI tests config/platform: $PackagedUiTestsConfiguration | $Platform"
-Write-Host "Store build root: $($releaseBuildLayout.BuildRoot)"
+Write-Host "CI build root: $($releaseBuildLayout.BuildRoot)"
 try {
     Invoke-Step -Title "Check C++ formatting" -Action {
         $cppFormatArguments = @(
@@ -372,6 +373,14 @@ try {
         }
 
         $summary.Add("C++ formatting check passed.")
+    }
+
+    Invoke-Step -Title "Test Store submission artifact validation" -Action {
+        & powershell -ExecutionPolicy Bypass -File $storeArtifactTestsPath
+        if ($LASTEXITCODE -ne 0) {
+            throw "Store submission artifact validation tests failed."
+        }
+        $summary.Add("Store submission artifact validation tests passed.")
     }
 
     Invoke-Step -Title "Restore solution dependencies" -Action {
@@ -393,9 +402,28 @@ try {
         Invoke-MSBuildWithRetry `
             -ProjectPath $appProjectPath `
             -MsBuildPath $msbuild `
-            -Arguments @("/t:Rebuild", "/p:Configuration=$AppConfiguration", "/p:Platform=$Platform", "/p:PackageIdentityChannel=Store") `
+            -Arguments @(
+            "/t:Rebuild",
+            "/p:Configuration=$AppConfiguration",
+            "/p:Platform=$Platform",
+            "/p:PackageIdentityChannel=CI",
+            "/p:CL_MPCount=1",
+            "/p:UseMultiToolTask=false",
+            "/p:MultiProcessorCompilation=false",
+            "/m:1") `
             -RetryCleanupPaths $appBuildRetryCleanupPaths `
             -FailureMessage "Packaged app build failed."
+
+        $generatedAppMetadata = Get-AppPackageMetadata `
+            -RepoRoot $repoRoot `
+            -ManifestRelativePath $releaseManifestPath
+        Confirm-AppPackageMetadata `
+            -Metadata $generatedAppMetadata `
+            -ExpectedIdentityName $appMetadata.IdentityName `
+            -ExpectedPublisher $appMetadata.Publisher `
+            -ExpectedVersion $appMetadata.Version `
+            -ExpectedProcessorArchitecture $Platform
+
         $summary.Add("Packaged app build passed.")
     }
 
@@ -407,7 +435,7 @@ try {
             "/t:Rebuild",
             "/p:Configuration=$DeterministicTestsConfiguration",
             "/p:Platform=$Platform",
-            "/p:PackageIdentityChannel=Store",
+            "/p:PackageIdentityChannel=CI",
             "/p:BuildProjectReferences=false",
             "/p:CL_MPCount=1",
             "/p:UseMultiToolTask=false",
@@ -439,23 +467,23 @@ try {
     }
 
     if (-not $SkipRegister) {
-        Invoke-Step -Title "Ensure packaged app is not already running before Store smoke test" -Action {
+        Invoke-Step -Title "Ensure packaged app is not already running before release smoke test" -Action {
             Stop-AppProcessFamily `
                 -ExecutableName $appMetadata.ExecutableName `
                 -ExpectedInstallLocation $releaseInstallLocation `
-                -Reason "Store smoke test"
+                -Reason "release smoke test"
         }
 
-        Invoke-Step -Title "Register packaged app for Store smoke test" -Action {
+        Invoke-Step -Title "Register packaged CI app for release smoke test" -Action {
             $script:releaseRegistrationOwned = Register-RepoLooseFilePackage `
                 -ManifestPath $releaseManifestPath `
                 -Summary $summary `
-                -SuccessSummary "Packaged app registration for Store smoke test passed." `
-                -RefreshSummary "Packaged app registration for Store smoke test refreshed the existing loose-file Store package registration."
+                -SuccessSummary "Packaged CI app registration for release smoke test passed." `
+                -RefreshSummary "Packaged CI app registration for release smoke test refreshed the existing loose-file CI package registration."
         }
     }
 
-    Invoke-Step -Title "Run packaged Store smoke test" -Action {
+    Invoke-Step -Title "Run packaged release smoke test" -Action {
         if (-not (Test-Path -LiteralPath $packagedUiTestsAssemblyPath)) {
             throw "Packaged UI test assembly not found at '$packagedUiTestsAssemblyPath'."
         }
@@ -468,16 +496,16 @@ try {
             -Platform $Platform `
             -PackageFamilyName $packageFamilyName `
             -ArtifactDirectory $artifactDirectory `
-            -LogPrefix "store_smoke_attempt1"
+            -LogPrefix "release_smoke_attempt1"
         $smokeRetried = $false
 
         if ($smokeTestResult.ExitCode -ne 0) {
-            Write-Warning "Packaged Store smoke test attempt 1 failed. Retrying once after resetting the packaged app state."
+            Write-Warning "Packaged release smoke test attempt 1 failed. Retrying once after resetting the packaged app state."
 
             Stop-AppProcessFamily `
                 -ExecutableName $appMetadata.ExecutableName `
                 -ExpectedInstallLocation $releaseInstallLocation `
-                -Reason "Store smoke test retry"
+                -Reason "release smoke test retry"
 
             if (-not $SkipRegister) {
                 $retryRegistrationSummary = [System.Collections.Generic.List[string]]::new()
@@ -496,30 +524,30 @@ try {
                 -Platform $Platform `
                 -PackageFamilyName $packageFamilyName `
                 -ArtifactDirectory $artifactDirectory `
-                -LogPrefix "store_smoke_attempt2"
+                -LogPrefix "release_smoke_attempt2"
         }
 
         if ($smokeTestResult.ExitCode -ne 0) {
-            throw "Packaged Store smoke test failed. See '$($smokeTestResult.TrxPath)' and '$($smokeTestResult.DiagPath)'."
+            throw "Packaged release smoke test failed. See '$($smokeTestResult.TrxPath)' and '$($smokeTestResult.DiagPath)'."
         }
 
         if ($smokeRetried) {
-            $summary.Add("Packaged Store smoke test passed after one retry.")
+            $summary.Add("Packaged release smoke test passed after one retry.")
         }
         else {
-            $summary.Add("Packaged Store smoke test passed.")
+            $summary.Add("Packaged release smoke test passed.")
         }
     }
 
     if (-not [string]::IsNullOrWhiteSpace($RealGenerationModelBundlePath)) {
-        Invoke-Step -Title "Ensure packaged app is not already running before Store real-generation validation" -Action {
+        Invoke-Step -Title "Ensure packaged app is not already running before real-generation validation" -Action {
             Stop-AppProcessFamily `
                 -ExecutableName $appMetadata.ExecutableName `
                 -ExpectedInstallLocation $releaseInstallLocation `
-                -Reason "Store real-generation validation"
+                -Reason "real-generation validation"
         }
 
-        Invoke-Step -Title "Run packaged Store real-generation validation" -Action {
+        Invoke-Step -Title "Run packaged real-generation validation" -Action {
             if (-not (Test-Path -LiteralPath $packagedUiTestsAssemblyPath)) {
                 throw "Packaged UI test assembly not found at '$packagedUiTestsAssemblyPath'."
             }
@@ -544,7 +572,7 @@ try {
                     /Platform:$Platform `
                     /Tests:LibraryRealGenerationCompletesThroughPackagedShell
                 if ($LASTEXITCODE -ne 0) {
-                    throw "Packaged Store real-generation validation failed."
+                    throw "Packaged real-generation validation failed."
                 }
             }
             finally {
@@ -570,7 +598,7 @@ try {
                 }
             }
 
-            $summary.Add("Packaged Store real-generation validation passed.")
+            $summary.Add("Packaged real-generation validation passed.")
         }
     }
 
@@ -678,7 +706,9 @@ try {
         Invoke-Step -Title "Audit packaged dependencies" -Action {
             $auditArguments = @(
                 "-ExecutionPolicy", "Bypass",
-                "-File", $dependencyAuditPath
+                "-File", $dependencyAuditPath,
+                "-PackageName", $appMetadata.IdentityName,
+                "-ExecutableName", $appMetadata.ExecutableName
             )
 
             if (-not [string]::IsNullOrWhiteSpace($DumpbinPath)) {
@@ -696,12 +726,12 @@ try {
 finally {
     if (-not $SkipRegister) {
         if ($script:releaseRegistrationOwned) {
-            Invoke-Step -Title "Cleanup Store package registration" -Action {
+            Invoke-Step -Title "Cleanup CI package registration" -Action {
                 Cleanup-RepoLooseFilePackage `
                     -ExpectedInstallLocation (Split-Path -Path $releaseManifestPath -Parent) `
                     -Summary $summary `
-                    -SuccessSummary "Packaged app cleanup removed the Store package registration." `
-                    -SkipSummary "Packaged app cleanup skipped (Store package registration not active)."
+                    -SuccessSummary "Packaged app cleanup removed the CI package registration." `
+                    -SkipSummary "Packaged app cleanup skipped (CI package registration not active)."
             }
         }
 

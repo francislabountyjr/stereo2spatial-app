@@ -6,7 +6,12 @@ function Get-AppPackageMetadata {
         [string]$ManifestRelativePath = "Stereo2Spatial\Stereo2Spatial\Package.appxmanifest"
     )
 
-    $manifestPath = Join-Path $RepoRoot $ManifestRelativePath
+    $manifestPath = if ([System.IO.Path]::IsPathRooted($ManifestRelativePath)) {
+        [System.IO.Path]::GetFullPath($ManifestRelativePath)
+    }
+    else {
+        Join-Path $RepoRoot $ManifestRelativePath
+    }
     if (-not (Test-Path -LiteralPath $manifestPath)) {
         throw "Package manifest not found at '$manifestPath'."
     }
@@ -38,9 +43,47 @@ function Get-AppPackageMetadata {
         IdentityName = [string]$identityNode.Name
         Publisher = [string]$identityNode.Publisher
         Version = [string]$identityNode.Version
+        ProcessorArchitecture = [string]$identityNode.ProcessorArchitecture
         DisplayName = if ($propertiesNode) { [string]$propertiesNode.DisplayName } else { "" }
         PublisherDisplayName = if ($propertiesNode) { [string]$propertiesNode.PublisherDisplayName } else { "" }
         ExecutableName = $executableName
+    }
+}
+
+function Confirm-AppPackageMetadata {
+    param(
+        [Parameter(Mandatory = $true)]
+        [psobject]$Metadata,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ExpectedIdentityName,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ExpectedPublisher,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ExpectedVersion,
+
+        [string]$ExpectedProcessorArchitecture = ""
+    )
+
+    $expectations = @(
+        [pscustomobject]@{ Label = "identity name"; Expected = $ExpectedIdentityName; Actual = [string]$Metadata.IdentityName }
+        [pscustomobject]@{ Label = "publisher"; Expected = $ExpectedPublisher; Actual = [string]$Metadata.Publisher }
+        [pscustomobject]@{ Label = "version"; Expected = $ExpectedVersion; Actual = [string]$Metadata.Version }
+    )
+    if (-not [string]::IsNullOrWhiteSpace($ExpectedProcessorArchitecture)) {
+        $expectations += [pscustomobject]@{
+            Label = "processor architecture"
+            Expected = $ExpectedProcessorArchitecture
+            Actual = [string]$Metadata.ProcessorArchitecture
+        }
+    }
+
+    foreach ($expectation in $expectations) {
+        if ($expectation.Expected -cne $expectation.Actual) {
+            throw "Generated package manifest has invalid $($expectation.Label) '$($expectation.Actual)'; expected '$($expectation.Expected)'."
+        }
     }
 }
 
@@ -52,8 +95,8 @@ function Resolve-AppBuildOutputConfigurationName {
         [string]$PackageIdentityChannel = "Dev"
     )
 
-    if ($Configuration -eq "Release" -and $PackageIdentityChannel -eq "Store") {
-        return "ReleaseStore"
+    if ($Configuration -eq "Release" -and $PackageIdentityChannel -in @("CI", "Store")) {
+        return "Release$PackageIdentityChannel"
     }
 
     return $Configuration

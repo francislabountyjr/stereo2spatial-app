@@ -1,14 +1,18 @@
 param(
     [string]$PackagePath = "",
+    [string]$EvidencePath = "",
     [string]$Version = "",
     [string]$AppCertPath = "",
     [string]$ReportOutputPath = "",
     [string]$MsBuildPath = "",
+    [switch]$BuildStorePackage,
     [switch]$SkipStorePackageBuild,
     [switch]$SkipReleaseGate
 )
 
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot "StoreSubmissionArtifacts.ps1")
 
 function Resolve-RepoRoot {
     if (-not $PSScriptRoot) {
@@ -64,6 +68,7 @@ function Invoke-Step {
 $repoRoot = Resolve-RepoRoot
 $appCert = Resolve-AppCertPath -PreferredPath $AppCertPath
 $buildStoreSubmissionPath = Join-Path $repoRoot "Scripts\Windows\BuildStoreSubmission.ps1"
+$storePolicy = Get-StoreSubmissionPolicy
 $summary = [System.Collections.Generic.List[string]]::new()
 
 if (-not (Test-IsAdministrator)) {
@@ -73,13 +78,26 @@ Reopen PowerShell as Administrator, then rerun this script.
 "@
 }
 
-$resolvedPackagePath = $PackagePath
-if ([string]::IsNullOrWhiteSpace($resolvedPackagePath)) {
+if ($BuildStorePackage -and $SkipStorePackageBuild) {
+    throw "Do not combine -BuildStorePackage and -SkipStorePackageBuild."
+}
+if ($SkipReleaseGate -and -not $BuildStorePackage) {
+    throw "-SkipReleaseGate applies only when -BuildStorePackage is specified."
+}
+
+$resolvedPackagePath = ""
+$resolvedEvidencePath = $EvidencePath
+$expectedPackageHash = ""
+if ([string]::IsNullOrWhiteSpace($PackagePath)) {
     if ([string]::IsNullOrWhiteSpace($Version)) {
-        throw "Specify -PackagePath or -Version."
+        throw "Specify -PackagePath, or specify -Version so the validated release evidence can be used."
     }
 
-    if (-not $SkipStorePackageBuild) {
+    if ($BuildStorePackage) {
+        if (-not [string]::IsNullOrWhiteSpace($resolvedEvidencePath)) {
+            throw "Do not pass -EvidencePath when building. The newly built version's canonical release evidence is used automatically."
+        }
+
         $buildArguments = @(
             "-ExecutionPolicy", "Bypass",
             "-File", $buildStoreSubmissionPath,
@@ -104,24 +122,58 @@ if ([string]::IsNullOrWhiteSpace($resolvedPackagePath)) {
         }
     }
 
-    $searchRoot = Join-Path $repoRoot ".artifacts\store_submission\$Version"
-    $package = Get-ChildItem -Path $searchRoot -Filter *.msix -Recurse -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTimeUtc -Descending |
-        Select-Object -First 1
-    if (-not $package) {
-        throw "No .msix package was found under '$searchRoot'."
+    if ([string]::IsNullOrWhiteSpace($resolvedEvidencePath)) {
+        $resolvedEvidencePath = Join-Path `
+            $repoRoot `
+            ".artifacts\store_submission\$Version\release_evidence.json"
     }
 
-    $resolvedPackagePath = $package.FullName
+    $evidence = Confirm-StoreSubmissionEvidence `
+        -EvidencePath $resolvedEvidencePath `
+        -Policy $storePolicy
+    if ([string]$evidence.version -cne $Version) {
+        throw "Release evidence version '$($evidence.version)' does not match requested version '$Version'."
+    }
+
+    $resolvedPackagePath = [string]$evidence.validated_msix_path
+    $expectedPackageHash = [string]$evidence.validated_msix_sha256
+    $summary.Add("Validated the Store upload and its release evidence before WACK.")
 }
 else {
-    $resolvedPackagePath = (Resolve-Path -LiteralPath $resolvedPackagePath).Path
+    if ([string]::IsNullOrWhiteSpace($resolvedEvidencePath)) {
+        throw "Explicit -PackagePath requires -EvidencePath so WACK cannot validate bytes from a different Store upload."
+    }
+
+    $resolvedPackagePath = (Resolve-Path -LiteralPath $PackagePath).Path
+    $evidence = Confirm-StoreSubmissionEvidence `
+        -EvidencePath $resolvedEvidencePath `
+        -Policy $storePolicy
+    if (-not [string]::IsNullOrWhiteSpace($Version) -and
+        [string]$evidence.version -cne $Version) {
+        throw "Release evidence version '$($evidence.version)' does not match requested version '$Version'."
+    }
+
+    $identity = Get-StorePackageIdentity -PackagePath $resolvedPackagePath
+    $expectedVersion = [string]$evidence.version
+    Confirm-StorePackageIdentity `
+        -Identity $identity `
+        -Policy $storePolicy `
+        -ExpectedVersion $expectedVersion `
+        -ArtifactLabel "WACK package"
+
+    $packageHash = Get-StoreArtifactSha256 -Path $resolvedPackagePath
+    $expectedPackageHash = [string]$evidence.validated_msix_sha256
+    if ($packageHash -cne $expectedPackageHash) {
+        throw "Explicit WACK package SHA-256 '$packageHash' does not match the package extracted from the Store upload '$expectedPackageHash'."
+    }
+    $summary.Add("Validated the explicit WACK package against Store upload release evidence.")
 }
 
 if ([System.IO.Path]::GetExtension($resolvedPackagePath) -ne ".msix") {
     throw "WACK validation requires a .msix package path. Received '$resolvedPackagePath'."
 }
 
+$certificationPackageSourcePath = $resolvedPackagePath
 $resolvedReportOutputPath = if ($ReportOutputPath) {
     if ([System.IO.Path]::IsPathRooted($ReportOutputPath)) {
         $ReportOutputPath
@@ -131,34 +183,73 @@ $resolvedReportOutputPath = if ($ReportOutputPath) {
     }
 }
 else {
-    Join-Path (Split-Path -Path $resolvedPackagePath -Parent) "wack-report.xml"
+    Join-Path (Split-Path -Path $certificationPackageSourcePath -Parent) "wack-report.xml"
 }
 
 $resolvedReportOutputPath = [System.IO.Path]::GetFullPath($resolvedReportOutputPath)
+if ([System.IO.Path]::GetExtension($resolvedReportOutputPath) -ne ".xml") {
+    throw "WACK report output must use the .xml extension. Received '$resolvedReportOutputPath'."
+}
+
+$protectedArtifactPaths = @(
+    $certificationPackageSourcePath,
+    [string]$resolvedEvidencePath,
+    [string]$evidence.msixupload_path,
+    [string]$evidence.validated_msix_path,
+    [string]$evidence.msix_path,
+    [string]$evidence.symbol_package_path
+) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+foreach ($protectedArtifactPath in $protectedArtifactPaths) {
+    $resolvedProtectedPath = [System.IO.Path]::GetFullPath($protectedArtifactPath)
+    if ($resolvedReportOutputPath.Equals(
+            $resolvedProtectedPath,
+            [StringComparison]::OrdinalIgnoreCase)) {
+        throw "WACK report output '$resolvedReportOutputPath' must not overwrite a validated Store artifact or its release evidence."
+    }
+}
+
 $reportDirectory = Split-Path -Path $resolvedReportOutputPath -Parent
 if (-not (Test-Path -LiteralPath $reportDirectory)) {
     New-Item -ItemType Directory -Path $reportDirectory -Force | Out-Null
 }
 
-Invoke-Step -Title "Reset WACK session" -Action {
-    & $appCert reset
-    if ($LASTEXITCODE -ne 0) {
-        throw "WACK reset failed."
+$wackWorkPackagePath = Join-Path `
+(Split-Path -Path $certificationPackageSourcePath -Parent) `
+(".wack-input-{0}.msix" -f [Guid]::NewGuid().ToString("N"))
+try {
+    Copy-Item `
+        -LiteralPath $certificationPackageSourcePath `
+        -Destination $wackWorkPackagePath
+    $wackWorkPackageHash = Get-StoreArtifactSha256 -Path $wackWorkPackagePath
+    if ($wackWorkPackageHash -cne $expectedPackageHash) {
+        throw "WACK work package SHA-256 '$wackWorkPackageHash' does not match validated Store upload package '$expectedPackageHash'."
     }
 
-    $summary.Add("WACK session reset passed.")
-}
+    Invoke-Step -Title "Reset WACK session" -Action {
+        & $appCert reset
+        if ($LASTEXITCODE -ne 0) {
+            throw "WACK reset failed."
+        }
 
-Invoke-Step -Title "Run Windows App Certification Kit" -Action {
-    & $appCert test -appxpackagepath $resolvedPackagePath -reportoutputpath $resolvedReportOutputPath
-    if ($LASTEXITCODE -ne 0) {
-        throw "Windows App Certification Kit validation failed."
+        $summary.Add("WACK session reset passed.")
     }
 
-    $summary.Add("Windows App Certification Kit validation passed.")
+    Invoke-Step -Title "Run Windows App Certification Kit" -Action {
+        & $appCert test -appxpackagepath $wackWorkPackagePath -reportoutputpath $resolvedReportOutputPath
+        if ($LASTEXITCODE -ne 0) {
+            throw "Windows App Certification Kit validation failed."
+        }
+
+        $summary.Add("Windows App Certification Kit validation passed.")
+    }
+}
+finally {
+    if (Test-Path -LiteralPath $wackWorkPackagePath) {
+        Remove-Item -LiteralPath $wackWorkPackagePath -Force
+    }
 }
 
-$summary.Add("Validated package: $resolvedPackagePath")
+$summary.Add("Validated package from Store upload: $certificationPackageSourcePath")
 $summary.Add("Certification report: $resolvedReportOutputPath")
 
 Write-Host ""

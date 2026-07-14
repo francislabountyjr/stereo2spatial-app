@@ -1131,6 +1131,7 @@
   <ItemGroup>
     <None Include="packages.config" />
     <None Include="Package.Automation.appxmanifest" />
+    <None Include="Package.CI.appxmanifest" />
     <None Include="Package.Store.appxmanifest" />
   </ItemGroup>
 </Project>

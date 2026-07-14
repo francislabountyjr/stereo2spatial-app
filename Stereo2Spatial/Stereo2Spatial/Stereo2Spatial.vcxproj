@@ -57,6 +57,7 @@
   <PropertyGroup>
     <PackageIdentityChannel Condition="'$(PackageIdentityChannel)' == '' and '$(Configuration)' == 'Automation'">Automation</PackageIdentityChannel>
     <PackageIdentityChannel Condition="'$(PackageIdentityChannel)' == ''">Dev</PackageIdentityChannel>
+    <PackageManifestPath Condition="'$(PackageManifestPath)' == '' and '$(PackageIdentityChannel)' == 'CI'">Package.CI.appxmanifest</PackageManifestPath>
     <PackageManifestPath Condition="'$(PackageManifestPath)' == '' and '$(PackageIdentityChannel)' == 'Store'">Package.Store.appxmanifest</PackageManifestPath>
     <PackageManifestPath Condition="'$(PackageManifestPath)' == '' and '$(PackageIdentityChannel)' == 'Automation'">Package.Automation.appxmanifest</PackageManifestPath>
     <PackageManifestPath Condition="'$(PackageManifestPath)' == ''">Package.appxmanifest</PackageManifestPath>
@@ -113,6 +114,7 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)' != '' and '$(Platform)' != ''">
+    <BuildOutputConfigurationName Condition="'$(BuildOutputConfigurationName)' == '' and '$(Configuration)' == 'Release' and '$(PackageIdentityChannel)' == 'CI'">ReleaseCI</BuildOutputConfigurationName>
     <BuildOutputConfigurationName Condition="'$(BuildOutputConfigurationName)' == '' and '$(Configuration)' == 'Release' and '$(PackageIdentityChannel)' == 'Store'">ReleaseStore</BuildOutputConfigurationName>
     <BuildOutputConfigurationName Condition="'$(BuildOutputConfigurationName)' == ''">$(Configuration)</BuildOutputConfigurationName>
   </PropertyGroup>
@@ -139,7 +141,7 @@
     <Error Condition="!Exists('$(VendoredLibTorchRoot)\lib\torch.lib')" Text="Vendored LibTorch is incomplete at $(VendoredLibTorchRoot). Run Scripts\\Windows\\FetchRuntimeDeps.ps1 first." />
   </Target>
   <Target Name="ValidatePackagingContract" BeforeTargets="PrepareForBuild">
-    <Error Condition="'$(WindowsPackageType)'!='None' and !Exists('$(MSBuildProjectDirectory)\\$(PackageManifestPath)')" Text="Package manifest '$(PackageManifestPath)' was not found. Set PackageIdentityChannel to Dev, Automation, or Store, or override PackageManifestPath explicitly." />
+    <Error Condition="'$(WindowsPackageType)'!='None' and !Exists('$(MSBuildProjectDirectory)\\$(PackageManifestPath)')" Text="Package manifest '$(PackageManifestPath)' was not found. Set PackageIdentityChannel to Dev, Automation, CI, or Store, or override PackageManifestPath explicitly." />
     <Error Condition="'$(AppxPackageSigningEnabled)' == 'true' and '$(PackageCertificateKeyFile)' == '' and '$(PackageCertificateThumbprint)' == ''" Text="Package signing is enabled, but no PackageCertificateKeyFile or PackageCertificateThumbprint was provided." />
   </Target>
   <Target Name="ValidateInternalAutomationContract" BeforeTargets="PrepareForBuild">
@@ -1216,6 +1218,7 @@
   <ItemGroup>
     <None Include="packages.config" />
     <None Include="Package.Automation.appxmanifest" />
+    <None Include="Package.CI.appxmanifest" />
     <None Include="Package.Store.appxmanifest" />
     <None Include="Package.StoreAssociation.xml" Condition="Exists('Package.StoreAssociation.xml')" />
   </ItemGroup>

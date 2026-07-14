@@ -2,12 +2,11 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <!--
-      Default repo builds use the Dev package identity and the Automation configuration
-      uses the Automation package identity. Only switch to Store identity when you are
-      intentionally producing a Partner Center submission package.
+      Default repo builds use the Dev package identity, release validation uses the CI
+      identity, and the Automation configuration uses the Automation identity.
+      Produce Partner Center artifacts only through Scripts\Windows\BuildStoreSubmission.ps1
+      so the nested package identity and hashes are validated.
     -->
-
-    <!-- <PackageIdentityChannel>Store</PackageIdentityChannel> -->
 
     <!-- <AppxPackageSigningEnabled>true</AppxPackageSigningEnabled> -->
     <!-- <PackageCertificateThumbprint>PUT_LOCAL_DEV_CERT_THUMBPRINT_HERE</PackageCertificateThumbprint> -->

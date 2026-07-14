@@ -193,7 +193,7 @@ $releaseBuildLayout = Get-AppBuildLayout `
     -RepoRoot $repoRoot `
     -Platform $Platform `
     -Configuration $AppConfiguration `
-    -PackageIdentityChannel "Store"
+    -PackageIdentityChannel "CI"
 $releaseManifestPath = $releaseBuildLayout.ManifestPath
 $packagedUiTestsAssemblyPath = Join-Path $repoRoot "Stereo2Spatial\$Platform\$PackagedUiTestsConfiguration\PackagedUITests\Stereo2Spatial.PackagedUITests.dll"
 $summary = [System.Collections.Generic.List[string]]::new()
@@ -206,7 +206,7 @@ if (-not (Test-Path -LiteralPath $ModelBundlePath -PathType Container)) {
 $resolvedModelBundlePath = (Resolve-Path -LiteralPath $ModelBundlePath).Path
 
 if (-not $SkipReleaseGate) {
-    Invoke-Step -Title "Run release gate with packaged Store real-generation validation" -Action {
+    Invoke-Step -Title "Run release gate with packaged real-generation validation" -Action {
         $arguments = @(
             "-ExecutionPolicy", "Bypass",
             "-File", $releaseGatePath,
@@ -228,10 +228,10 @@ if (-not $SkipReleaseGate) {
 
         & powershell @arguments
         if ($LASTEXITCODE -ne 0) {
-            throw "Release gate with packaged Store real-generation validation failed."
+            throw "Release gate with packaged real-generation validation failed."
         }
 
-        $summary.Add("Release gate with packaged Store real-generation validation passed.")
+        $summary.Add("Release gate with packaged real-generation validation passed.")
     }
 }
 else {
@@ -239,14 +239,14 @@ else {
         throw "Packaged UI test assembly not found at '$packagedUiTestsAssemblyPath'. Run the release gate first."
     }
 
-    Invoke-Step -Title "Register packaged Store app" -Action {
+    Invoke-Step -Title "Register packaged CI app" -Action {
         $script:releaseRegistrationOwned = Register-RepoLooseFilePackage `
             -ManifestPath $releaseManifestPath
         if ($script:releaseRegistrationOwned) {
-            $summary.Add("Packaged Store app registration passed.")
+            $summary.Add("Packaged CI app registration passed.")
         }
         else {
-            $summary.Add("Packaged Store app registration skipped (current loose-file Store package already registered).")
+            $summary.Add("Packaged CI app registration skipped (current loose-file CI package already registered).")
         }
     }
 
@@ -260,16 +260,16 @@ else {
         $env:STEREO2SPATIAL_REAL_MODEL_BUNDLE = $resolvedModelBundlePath
         $env:STEREO2SPATIAL_REAL_GENERATION_TIMEOUT_SECONDS = $GenerationTimeoutSeconds.ToString()
 
-        Invoke-Step -Title "Run packaged Store real-generation validation" -Action {
+        Invoke-Step -Title "Run packaged real-generation validation" -Action {
             & $vstest `
                 $packagedUiTestsAssemblyPath `
                 /Platform:$Platform `
                 /Tests:LibraryRealGenerationCompletesThroughPackagedShell
             if ($LASTEXITCODE -ne 0) {
-                throw "Packaged Store real-generation validation failed."
+                throw "Packaged real-generation validation failed."
             }
 
-            $summary.Add("Packaged Store real-generation validation passed.")
+            $summary.Add("Packaged real-generation validation passed.")
         }
     }
     finally {
@@ -295,10 +295,10 @@ else {
         }
 
         if ($script:releaseRegistrationOwned) {
-            Invoke-Step -Title "Cleanup Store package registration" -Action {
+            Invoke-Step -Title "Cleanup CI package registration" -Action {
                 Cleanup-RepoLooseFilePackage `
                     -ManifestPath $releaseManifestPath
-                $summary.Add("Packaged Store app cleanup removed the Store package registration.")
+                $summary.Add("Packaged CI app cleanup removed the CI package registration.")
             }
         }
     }
