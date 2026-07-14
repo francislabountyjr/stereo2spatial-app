@@ -45,6 +45,12 @@ Use [Docs/LocalDevelopment.md](./Docs/LocalDevelopment.md) for the full local lo
 
 Run the narrowest validation that actually covers your change.
 
+Pull requests automatically run text, formatting, PowerShell, dependency, and
+secret checks that do not build the app. The full Windows validation and C++
+CodeQL workflows are available as manual runs from GitHub Actions. Contributors
+remain responsible for running the appropriate local build and test lanes and
+reporting those results in the pull request.
+
 - Documentation-only changes:
   - run the repo text-hygiene check or equivalent minimal validation used by the project
 - Code changes with normal product impact:

@@ -1,6 +1,7 @@
 # Troubleshooting
 
-This guide covers the common public setup, build, package, model, and certification problems.
+This guide covers common setup, build, packaging, model, and certification
+problems.
 
 ## Build Tools Not Found
 
@@ -253,8 +254,23 @@ Fix:
 The certification entry point is:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RunStoreCertificationValidation.ps1 -Version 1.0.0.0
+powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RunStoreCertificationValidation.ps1 -Version <Major.Minor.Build.Revision>
 ```
+
+### Partner Center reports an invalid package identity
+
+Do not rename the upload or submit a package copied from a build output folder.
+Partner Center validates the package embedded inside the `.msixupload`, which can
+differ from a separately emitted test package if stale build intermediates were
+reused.
+
+Delete the rejected upload and rerun the canonical submission build. The build
+uses a clean isolated output and fails unless the nested package name,
+publisher, version, and architecture match the immutable Store policy. It also
+writes hashes and the exact WACK package to `release_evidence.json`.
+
+Run WACK through `RunStoreCertificationValidation.ps1 -Version ...`; do not point
+WACK at an arbitrary or newest `.msix` file.
 
 ## When To Escalate
 

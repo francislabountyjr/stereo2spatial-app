@@ -14,38 +14,60 @@
   <a href="https://stereo2spatial.francislabounty.com/">App Homepage</a> | <a href="https://francislabounty.com/blog/stereo2spatial">Case Study</a>
 </p>
 
-Stereo2Spatial is a WinUI 3 desktop application for Windows that converts stereo audio into spatial and binaural outputs using local inference, model management, and playback workflows.
+Stereo2Spatial is a Windows app that turns stereo music into spatial or binaural
+audio. Generation and playback run locally on your PC.
 
-## Highlights
+## Download
 
-- Packaged Windows desktop app built with WinUI 3 and C++/WinRT
-- Local-first generation and playback pipeline with no cloud dependency for normal use
-- Brokered generation and playback workers to isolate heavy execution from the UI process
-- V2 waveform/direct-binaural and V1 EAR-VAE/7.1.4 model-bundle support
-- Optional app-owned mix-style presets and controls for compatible V2 models, with unconditioned generation as the default
-- Training-aligned timestep-major inference by default, with window-major comparison mode
-- Library indexing, queue/history management, model inventory, and diagnostics export
-- Microsoft Store as the only production release channel (will always be free to download and use)
+Install Stereo2Spatial from the Microsoft Store using the badge above. The app is
+free to download and supports x64 PCs running Windows 10 version 1809 or later,
+or Windows 11.
 
-## Project Status
+Model weights are downloaded separately from inside the app when you choose a
+model.
 
-- Active Windows desktop application repository
-- The latest Microsoft Store release is the supported production distribution
-- Windows only
-- x64 packaged deployment for the current release line
+## Features
 
-## Architecture
+- Generate direct binaural audio for headphones with the recommended V2 model.
+- Generate 7.1.4 speaker-layout audio with compatible V1 models and optionally
+  create a headphone version.
+- Choose sound-style presets or make custom adjustments when the selected model
+  supports them.
+- Queue individual tracks or larger selections and review completed jobs in the
+  generation history.
+- Compare the source and generated versions with built-in playback controls.
+- Manage recommended downloads and compatible local model bundles from the app.
+- Keep audio processing, generated files, settings, and diagnostics on your PC.
 
-Stereo2Spatial ships as a packaged shell plus worker modes:
+## Models
 
-- The shell owns UI, settings, state projection, persistence, queue/history, and startup recovery.
-- The generation worker owns model residency, decode, inference, and generation execution.
-- The playback worker owns playback execution and transport callbacks.
-- Inputs, model bundles, generated artifacts, and diagnostics remain local to the device.
+V2 is the recommended model family. Its two-channel output is ready for binaural
+listening without a separate rendering step. V1 remains supported for existing
+7.1.4 models and workflows.
 
-See [Docs/Architecture.md](./Docs/Architecture.md) for the current runtime topology and production invariants.
+Generation uses the model's recommended settings by default. The gear button next
+to a queue or regenerate action lets you adjust the sampler, number of steps, and
+available sound-style controls for that action. You can save named presets for
+settings you reuse often.
 
-## Repository Layout
+See [Models And Assets](./Docs/ModelsAndAssets.md) for supported bundle formats,
+model downloads, headphone-rendering assets, and generated-file locations.
+
+## Development
+
+The sections below are for contributors building or validating the app from
+source. You do not need these tools to install Stereo2Spatial from the Store.
+
+### Architecture
+
+Stereo2Spatial is a packaged WinUI 3 and C++/WinRT desktop application. Generation
+and playback run in separate local worker processes so demanding media and GPU
+work does not block the main interface.
+
+See [Architecture](./Docs/Architecture.md) for process boundaries, runtime
+responsibilities, and contributor guidelines.
+
+### Repository Layout
 
 - [`Stereo2Spatial/`](./Stereo2Spatial)
   Windows solution, packaged app project, packaged UI tests, and deterministic C++ tests
@@ -58,22 +80,22 @@ See [Docs/Architecture.md](./Docs/Architecture.md) for the current runtime topol
 - [`ThirdParty/`](./ThirdParty)
   third-party notices and vendored runtime manifests
 
-## Getting Started
+### Building From Source
 
-### Prerequisites
+#### Prerequisites
 
 - Windows 10 1809+ or Windows 11
 - Visual Studio 2026 or newer with desktop C++ and WinUI workloads
 - PowerShell
 - NVIDIA GPU and current driver (only when qualifying the real packaged generation path)
 
-### Bootstrap Dependencies
+#### Bootstrap Dependencies
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\FetchRuntimeDeps.ps1
 ```
 
-### Build
+#### Build
 
 Use a Visual Studio Developer PowerShell or equivalent environment with `msbuild` on `PATH`.
 
@@ -81,7 +103,7 @@ Use a Visual Studio Developer PowerShell or equivalent environment with `msbuild
 msbuild .\Stereo2Spatial\Stereo2Spatial.sln /restore /p:RestorePackagesConfig=true /p:Configuration=Release /p:Platform=x64
 ```
 
-### Run Locally
+#### Run Locally
 
 Stereo2Spatial is a packaged WinUI 3 app. After building, register and launch the loose-file dev package instead of running the raw executable directly:
 
@@ -93,7 +115,7 @@ powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RegisterDevPackage.ps
 
 For the full packaged local-dev loop, startup checkpoint inspection, and state-reset workflow, see [Docs/LocalDevelopment.md](./Docs/LocalDevelopment.md).
 
-### Validate
+#### Validate
 
 Repo-wide CI gate:
 
@@ -129,43 +151,20 @@ See [Docs/ReleaseValidation.md](./Docs/ReleaseValidation.md) for the validation 
 
 For targeted local test slices, see [Docs/Testing.md](./Docs/Testing.md).
 
-### Models And Assets
-
-The repository does not ship production model weights. The app validates local
-and approved Hugging Face bundles. Its model catalog identifies V2 waveform
-models and V1 EAR-VAE models before download or selection. Two-channel V2 output
-is written directly as binaural audio; V1 speaker-layout output can use an HRTF
-for binaural rendering. For bundle contracts, catalog policy, HRTF behavior, and
-output locations, see [Docs/ModelsAndAssets.md](./Docs/ModelsAndAssets.md).
-
-### Queueing Generation
-
-The main `Queue` or `Regenerate` action uses the current generation defaults from
-Settings. The adjacent gear button opens staged settings for that action, whether
-queueing one track or all selected tracks. It can override the sampler, step
-count, and optional mix-style conditioning without changing the global defaults.
-
-The gear dialog starts from the current Settings values until a custom generation
-is confirmed. Later opens restore the last confirmed custom values. Named
-generation presets can also be saved, reused, and deleted; they are stored in the
-app's local settings and are not part of a model bundle.
-
-Seed, sampling order, device preference, and artifact policy remain global
-Settings. Mix-style choices and controls appear only when the selected model
-reports a conditioning layout the app supports. When a job is queued, its
-sampler, steps, mix conditioning, seed, sampling order, and artifact decisions
-are frozen. `Retry` reuses that snapshot even if Settings or a saved preset has
-since changed. Device preference remains a global execution-time choice.
-
-## Testing
+### Testing
 
 - Deterministic C++ tests live in `Stereo2Spatial/Stereo2Spatial.Tests`.
 - Packaged UI automation lives in `Stereo2Spatial/Stereo2Spatial.PackagedUITests`.
 - Shared C++ test support lives in `Stereo2Spatial/Stereo2Spatial.TestSupport`.
 - `CheckTextHygiene.ps1` covers documentation and tracked-text validation.
 - `CheckNativeFormat.ps1` covers the C++ formatting contract.
+- The automatic `Static Checks` workflow runs text hygiene, C++ formatting,
+  PowerShell analysis, and Store-submission safeguard tests without building the
+  app.
 - `RunNativeStaticAnalysis.ps1` provides the strict first-party C++ static-analysis lane for the app, deterministic tests, and packaged UI tests.
-- `RunCIGate.ps1` covers deterministic C++ tests, packaged UI automation, and packaged dependency auditing.
+- The manual `Full Windows Validation` workflow runs `RunCIGate.ps1`, which
+  covers deterministic C++ tests, packaged UI automation, and packaged
+  dependency auditing.
 - `RunReleaseGate.ps1` covers the packaged release-validation lane.
 
 ## Documentation
@@ -195,4 +194,4 @@ Common setup, package-registration, testing, model, and Store-certification issu
 
 ## License
 
-Stereo2Spatial is licensed under the MIT License. See [LICENSE](./LICENSE).
+Stereo2Spatial is licensed under the Apache License 2.0. See [LICENSE](./LICENSE).

@@ -1,6 +1,8 @@
 # Models And Assets
 
-This guide explains how Stereo2Spatial handles model bundles, HRTF assets, and generated outputs in local development and release validation.
+This guide explains how to choose and manage models and HRTF assets, where the
+app writes generated audio, and how contributors can validate compatible model
+bundles.
 
 ## Overview
 
@@ -13,8 +15,9 @@ Stereo2Spatial separates three asset classes:
 - generated artifacts: spatial and binaural files written beside tracked
   library content
 
-The repository does not ship production model weights. Contributors can download
-an available approved model through the app or choose a compatible local bundle.
+The app does not include model weights in its installation. You can download an
+approved model from the Generation settings or choose a compatible bundle that
+is already on your PC.
 
 ## Model Sources
 
@@ -25,10 +28,10 @@ Stereo2Spatial supports two model-source patterns:
 - external local model bundle: the app can use a validated bundle folder that
   already exists elsewhere on disk
 
-The Generation settings card shows each catalog model's version, architecture,
-output type, and availability before download. It also provides:
+The Generation settings card shows each catalog model's version, output type,
+and availability before download. It also provides:
 
-- the approved model catalog selector and `Download selected model`
+- the model selector and `Download model`
 - `Choose local model`
 - `Choose HRTF folder` for speaker-layout models
 
@@ -64,8 +67,8 @@ parity with the core inference path.
 
 ## Mix-Style Conditioning
 
-Mix-style conditioning is optional and defaults to `Unconditioned`, which means
-the app passes no mix-style vector to the model. Compatible V2 models expose
+Mix-style conditioning is optional and defaults to `No style`, which means the
+app does not apply a sound style. Compatible V2 models expose
 presets and normalized `0..1` controls in Generation settings. Moving any control
 switches the selection to `Custom`.
 
@@ -169,15 +172,19 @@ name, architecture, output kind, availability, and the complete approved downloa
 policy for each model. The single-model policy remains packaged for compatibility
 with existing tooling and APIs.
 
-The catalog currently contains:
+The bundled catalog contains:
 
-- Stereo2Spatial V1: available, `legacy_vae`, speaker-layout output
-- Stereo2Spatial V2: unavailable placeholder, `waveform`, direct-binaural output
+- Stereo2Spatial V2: recommended, `waveform`, direct-binaural output
+- Stereo2Spatial V1: available for compatibility, `legacy_vae`, speaker-layout output
 
-The V1 entry pins:
+The entries pin:
 
-- repository: `francislabounty/stereo2spatial-v1`
-- immutable revision: `fe6683ab883474fabd38e83cbbdd6f72fbf5c903`
+- Stereo2Spatial V1
+  - repository: `francislabounty/stereo2spatial-v1`
+  - immutable revision: `fe6683ab883474fabd38e83cbbdd6f72fbf5c903`
+- Stereo2Spatial V2
+  - repository: `francislabounty/stereo2spatial-v2-binaural`
+  - immutable revision: `3abccfcac141c1effd3e260e43cd8814ae864efc`
 
 Each available entry records:
 
@@ -192,11 +199,10 @@ The `repo_id` field accepts either `owner/repository` or a full
 used by the download client. Non-Hugging-Face URLs and repository subpaths are
 rejected.
 
-To publish V2 later, populate its catalog entry with the Hugging Face repository,
-the same immutable requested/resolved commit, and every approved file's size and
-SHA-256 digest, then set `available` to `true`. No application code change is
-required. Available entries cannot use branch names, omit digests, use zero sizes,
-or partially specify a policy.
+Publishing or revising a catalog entry requires the Hugging Face repository, the
+same immutable requested/resolved commit, and every approved file's size and
+SHA-256 digest. Available entries cannot use branch names, omit digests, use zero
+sizes, or partially specify a policy.
 
 For managed model downloads, Stereo2Spatial verifies the downloaded bundle against
 the selected catalog entry before finalizing the install. Unexpected files, file-size

@@ -1,6 +1,7 @@
 # Stereo2Spatial Architecture
 
-This document describes the current production runtime topology for the app.
+This contributor guide explains the app's runtime design, process boundaries,
+and ownership rules.
 
 ## Goals
 
@@ -20,14 +21,20 @@ Stereo2Spatial ships as a packaged WinUI 3 desktop app with three local executio
 3. Playback worker mode
    - runs heavy playback work behind a brokered shell client
 
-The worker modes are launched from the packaged binary and remain local-only. The app does not depend on a remote backend, service, or helper installed outside the package. (Except for model downloads, which come from huggingface.)
+The worker modes are launched from the packaged binary and remain local-only.
+Normal operation does not depend on a remote backend, service, or helper installed
+outside the package. Network access is used only to download models from Hugging
+Face when requested.
 
-## Shell MVVC Boundaries
+## Shell View And Controller Boundaries
 
 - Models and projection/read-access types own durable shell state, catalog/configuration snapshots, and simple bindable data. They should remain free of direct XAML control access, navigation decisions, and worker launching logic.
 - Views are the XAML surfaces plus minimal code-behind needed for layout, focus, composition, and control wiring. They should not own business rules, persistence, file-system mutation, queue/history mutation, or generation/playback orchestration.
 - The controller layer in this repo is expressed through `*Host`, `*Presenter`, `*Commands`, `*Workflow`, and interaction/runtime factory types rather than a single `*Controller` suffix. Those types translate user intent into shell mutations, compose command contexts, coordinate async work, and publish updated projection state back to the views.
-- Heavy generation and playback execution still belong in workers, not in shell MVVC code. Shell controllers may broker generation and playback requests, but they must not embed inference loops, playback loops, or other failure-prone execution directly in the UI process.
+- Heavy generation and playback execution still belong in workers, not in shell
+  UI orchestration code. Shell controllers may broker generation and playback
+  requests, but they must not embed inference loops, playback loops, or other
+  failure-prone execution directly in the UI process.
 
 ## Boundary Contracts
 

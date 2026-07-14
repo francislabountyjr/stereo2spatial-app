@@ -14,12 +14,13 @@ Normal local development uses the dev package identity, not the Store submission
 
 - the repo's normal dev manifest is `Stereo2Spatial.Dev`
 - the repo's UI automation manifest is `Stereo2Spatial.Automation`
+- the repo's release-validation manifest is `Stereo2Spatial.CI`
 - the Store submission manifest is `FrancisLaBounty.Stereo2Spatial`
 
 Practical rule:
 
 - `RegisterDevPackage.ps1` is the safe workstation path when you also keep a separate Store-identity install or registration on the machine
-- do not use Store-identity validation lanes as part of the normal edit-build-run loop on the same workstation if you need that separate Store-identity install or registration to remain untouched
+- `RunCIGate.ps1` and `RunReleaseGate.ps1` use the isolated CI identity and do not replace the Store package
 
 Why this is safe for day-to-day dev:
 
@@ -27,11 +28,11 @@ Why this is safe for day-to-day dev:
 - it does not target arbitrary installed packages elsewhere on the machine
 - it preserves repo package `LocalState`, `Settings`, and downloaded managed models when possible during re-registration
 
-Why Store validation is different:
+Why release validation stays isolated:
 
-- `RunCIGate.ps1`, `RunReleaseGate.ps1`, and `RunManualGPUGenerationValidation.ps1` build and register the Store identity for packaged Store validation
-- those lanes clean up the repo loose-file registration afterward, but they operate on the Store submission package identity
-- use those Store-identity lanes on CI, a disposable VM, or a dedicated release-validation machine if you also keep a separate Store-identity install or registration on the machine and want strict non-interference
+- `RunCIGate.ps1`, `RunReleaseGate.ps1`, and `RunManualGPUGenerationValidation.ps1` build and register `Stereo2Spatial.CI`
+- those lanes clean up only the repo's loose-file CI registration afterward
+- `BuildStoreSubmission.ps1` is the only release script that builds the production Store identity
 
 ## Prerequisites
 

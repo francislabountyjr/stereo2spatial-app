@@ -1,6 +1,6 @@
 # Release Validation
 
-This document describes the validation ladder and release-signoff flow for the repo.
+This maintainer guide describes the validation and release-signoff process.
 
 ## Machine Safety
 
@@ -8,18 +8,19 @@ Not every validation lane has the same package-isolation properties.
 
 - normal development registration uses the dev identity `Stereo2Spatial.Dev`
 - UI automation registration uses `Stereo2Spatial.Automation`
-- release-significant packaged validation uses the Store identity `FrancisLaBounty.Stereo2Spatial`
+- release-significant packaged validation uses the isolated identity `Stereo2Spatial.CI`
+- only the final submission build uses the Store identity `FrancisLaBounty.Stereo2Spatial`
 
-Production rule:
+Package-isolation rule:
 
-- if a machine must preserve a separate Store-identity installation or registration of Stereo2Spatial without any chance of interference, run only the dev package locally on that machine
-- run Store-identity validation lanes on CI, a disposable VM, or a dedicated submission or release-validation machine
+- local and automated validation must not register or replace the Store identity
+- the Store identity is reserved for creating the final submission artifact
 
 Reason:
 
-- `RunCIGate.ps1`, `RunReleaseGate.ps1`, and `RunManualGPUGenerationValidation.ps1` register the Store manifest for packaged validation
+- `RunCIGate.ps1`, `RunReleaseGate.ps1`, and `RunManualGPUGenerationValidation.ps1` register the CI manifest for packaged validation
 - those scripts scope cleanup to the repo loose-file install location
-- those lanes are not the same thing as the isolated dev package path, because they exercise the Store submission package identity
+- the CI manifest has the same release behavior without sharing the production package identity or build output
 
 ## Validation Ladder
 
@@ -64,7 +65,7 @@ This is the repo-wide validation baseline. It bootstraps vendored runtime deps, 
 It is expected to succeed from a clean checkout or after stale intermediates are discarded; the gate rebuilds every C++ project instead of relying on incremental test-project state.
 The deterministic test project and packaged UI test project are built in their supported serialized configuration by default (`BuildProjectReferences=false`, `CL_MPCount=1`, `UseMultiToolTask=false`, `MultiProcessorCompilation=false`, `/m:1`). For the packaged app project, the supported automatic recovery behavior is one serialized-compiler retry after cleaning known transient intermediates (`pch.pch`, `vc145.pdb`, `vc145.idb`).
 
-### 4. Store-identity release gate
+### 4. Packaged release gate
 
 Run:
 
@@ -72,7 +73,7 @@ Run:
 powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RunReleaseGate.ps1
 ```
 
-This lane is appropriate for isolated release validation machines. It is not the default day-to-day workstation loop when you want a separate Store-identity install or registration to remain strictly untouched.
+This lane uses the isolated CI package identity, so it does not replace an installed Store release.
 
 Run this for release-significant changes, especially:
 
@@ -82,7 +83,7 @@ Run this for release-significant changes, especially:
 - launch or worker-mode changes
 - Store-release mechanics
 
-### 5. Packaged Store real-generation hardware lane
+### 5. Packaged real-generation hardware lane
 
 Run:
 
@@ -108,14 +109,24 @@ powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RunManualGPUGeneratio
 Build the submission package:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\BuildStoreSubmission.ps1 -Version 1.0.0.0
+powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\BuildStoreSubmission.ps1 -Version <Major.Minor.Build.Revision>
 ```
 
 Run WACK:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RunStoreCertificationValidation.ps1 -Version 1.0.0.0
+powershell -ExecutionPolicy Bypass -File .\Scripts\Windows\RunStoreCertificationValidation.ps1 -Version <Major.Minor.Build.Revision>
 ```
+
+The submission build uses an isolated clean output, verifies the identity inside
+the `.msixupload` against the checked-in Store policy, and extracts that exact
+nested package under `Validated\`. The certification script reads
+`release_evidence.json`, verifies the recorded hashes, and runs WACK against the
+extracted package. Certification uses the existing validated artifact by default;
+pass `-BuildStorePackage` only when a new submission build is intentionally required.
+Do not substitute a package from a `_Test` directory or select
+an artifact by modification time; that may certify different bytes than Partner
+Center receives.
 
 These steps belong on the submission machine because they depend on Store association and local certification tooling.
 
@@ -126,7 +137,7 @@ Do not call a build release-ready without:
 - green `RunCIGate.ps1`
 - green `RunReleaseGate.ps1`
 - green strict C++ static-analysis lanes when the release changes runtime behavior, warning policy, build-safety infrastructure, or suppression baselines
-- green packaged Store real-generation validation on a qualified machine when the release touches generation/runtime behavior or when doing final submission signoff
+- green packaged real-generation validation on a qualified machine when the release touches generation/runtime behavior or when doing final submission signoff
 - CUDA generation evidence for both a V2 waveform/direct-binaural bundle and a
   V1 EAR-VAE/speaker-layout bundle when shared model or sampler code changes
 - packaged startup checkpoints within the documented budget when the release changes launch, startup recovery, shell initialization, or early projection behavior
@@ -141,9 +152,10 @@ Keep the release evidence easy to audit:
 - gate pass output or logs
 - static-analysis logs under `.artifacts/native_static_analysis/` when C++ static analysis was part of the release-signoff scope
 - the exact version submitted
-- packaged Store real-generation validation result and model bundle revision used
+- packaged real-generation validation result and model bundle revision used
 - retained `.appxsym` symbol package for the exact submitted version
-- `release_evidence.json` emitted by `BuildStoreSubmission.ps1`
+- `release_evidence.json` emitted by `BuildStoreSubmission.ps1`, including the
+  validated nested-package identity and artifact hashes
 - WACK report path
 - any store-specific submission notes that belong in the local ignored prep file
 

@@ -1,6 +1,7 @@
 # Testing
 
-This guide covers the local testing workflow for Stereo2Spatial.
+This contributor guide covers local tests and validation tools for
+Stereo2Spatial.
 
 ## Test Lanes
 
@@ -24,6 +25,25 @@ Choose the narrowest lane that actually covers the change you made.
 - Windows SDK `10.0.17763.0` or newer installed through the active Visual Studio instance
 
 The supported local contract for repo-wide validation is a Visual Studio 2026 / VS18 Developer PowerShell or newer equivalent with `msbuild`, `vstest.console.exe`, `clang-format.exe`, the required Windows SDK, and PowerShell module resolution working without interactive setup during the gate itself.
+
+## GitHub Actions
+
+Pull requests receive automatic checks that do not compile or package the app:
+
+- `Static Checks` validates tracked text, C++ formatting, PowerShell scripts,
+  and the Store-submission safeguards.
+- `Dependency Review` examines dependency changes in the pull request.
+- `Secret Scan` checks pushes and pull requests for committed credentials.
+
+Workflows that compile the Windows app are started manually from the Actions
+page:
+
+- `Full Windows Validation` runs the complete `RunCIGate.ps1` build and test
+  lane.
+- `CodeQL C++ Analysis` builds the app under CodeQL instrumentation.
+
+Automatic checks provide quick pull-request feedback. They do not replace the
+local validation expected for the type of change being submitted.
 
 ## Documentation-Only Changes
 
