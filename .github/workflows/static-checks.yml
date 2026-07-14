@@ -1,0 +1,68 @@
+name: Static Checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install PowerShell analyzer
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $requiredVersion = [version]'1.25.0'
+          $installedVersion = Get-Module -ListAvailable -Name PSScriptAnalyzer |
+            Sort-Object Version -Descending |
+            Select-Object -First 1 -ExpandProperty Version
+
+          if ($null -eq $installedVersion -or $installedVersion -lt $requiredVersion) {
+            Install-Module `
+              -Name PSScriptAnalyzer `
+              -RequiredVersion $requiredVersion `
+              -Repository PSGallery `
+              -Scope CurrentUser `
+              -Force `
+              -AllowClobber
+          }
+
+      - name: Check tracked text
+        shell: powershell
+        run: ./Scripts/Windows/CheckTextHygiene.ps1
+
+      - name: Check C++ formatting
+        shell: powershell
+        run: ./Scripts/Windows/CheckNativeFormat.ps1
+
+      - name: Analyze PowerShell scripts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module PSScriptAnalyzer -MinimumVersion 1.25.0 -ErrorAction Stop
+          $results = @(
+            Invoke-ScriptAnalyzer `
+              -Path ./Scripts/Windows `
+              -Settings ./Scripts/Windows/PSScriptAnalyzerSettings.psd1 `
+              -Recurse
+          )
+
+          if ($results.Count -gt 0) {
+            $results | Format-Table -AutoSize
+            throw 'PowerShell linting failed.'
+          }
+
+      - name: Test Store submission safeguards
+        shell: powershell
+        run: ./Scripts/Windows/TestStoreSubmissionArtifacts.ps1
