@@ -100,13 +100,13 @@ hstring ShellGenerationSettingsCardHost::SelectedDownloadModelAvailabilitySummar
     }
     if (!m_selectedDownloadModel)
     {
-        return L"No approved download model is selected.";
+        return L"No model is selected to download.";
     }
 
     std::wstring summary{m_selectedDownloadModel.DisplayName()};
     summary += m_selectedDownloadModel.IsAvailable()
-                   ? L" is available from the approved model catalog."
-                   : L" is not available for download yet.";
+                   ? L" is ready to download."
+                   : L" is not available to download yet.";
     return hstring{summary};
 }
 
@@ -245,9 +245,9 @@ hstring ShellGenerationSettingsCardHost::DirectBinauralHrtfSummary() const
     }
     if (selectedModel.Architecture() == winrt::Stereo2Spatial::ModelArchitecture::Waveform)
     {
-        return L"V2 writes binaural audio directly, so an HRTF is not used.";
+        return L"V2 creates headphone-ready audio directly.";
     }
-    return L"This model writes binaural audio directly, so an HRTF is not used.";
+    return L"This model creates headphone-ready audio directly.";
 }
 
 hstring ShellGenerationSettingsCardHost::HuggingFaceModelDownloadSummary() const

@@ -1,39 +1,34 @@
 {
   "policy_kind": "approved_huggingface_bundle",
   "schema_version": 1,
-  "repo_id": "francislabounty/stereo2spatial-v1",
-  "requested_revision": "fe6683ab883474fabd38e83cbbdd6f72fbf5c903",
-  "resolved_revision": "fe6683ab883474fabd38e83cbbdd6f72fbf5c903",
+  "repo_id": "francislabounty/stereo2spatial-v2-binaural",
+  "requested_revision": "3abccfcac141c1effd3e260e43cd8814ae864efc",
+  "resolved_revision": "3abccfcac141c1effd3e260e43cd8814ae864efc",
   "files": [
     {
       "relative_path": ".gitattributes",
-      "sha256": "3b6300daf8b8718a49de01999b869da4f38d6bbc7cc7202c1ef2a65a79398d7b",
-      "size_bytes": 1578
+      "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+      "size_bytes": 1519
+    },
+    {
+      "relative_path": "LICENSE",
+      "sha256": "6840be776f09c31125bef61d9b6263f7627a2514f7d76aabdd61d98de0b2ccdf",
+      "size_bytes": 11346
     },
     {
       "relative_path": "README.md",
-      "sha256": "5f8096a385603eef12ace3c82656d4c0b77bf0b5cf31b27f7bfcaec78ccc87bb",
-      "size_bytes": 3236
+      "sha256": "3d094d58ca5d89018d1d69cc0b075b32c2110c2d76515d75b3e941f3982b244a",
+      "size_bytes": 5289
     },
     {
       "relative_path": "config.json",
-      "sha256": "47acf06d7e8be6d7f771693cd861c8fca21fa33b01b31a3c3332fb1566a7ea32",
-      "size_bytes": 592
+      "sha256": "0425d2b7cc406d96594f798e3bef6b6ff9a452072ce9da852491d33b40c47b72",
+      "size_bytes": 1892
     },
     {
       "relative_path": "model.safetensors",
-      "sha256": "2bed64c792059092186c07fc82c3753e22e7f17624cb013a7a80d2b15c9b6ad2",
-      "size_bytes": 1451011544
-    },
-    {
-      "relative_path": "vae/ear_vae_v2.json",
-      "sha256": "7797e3d5e7560487690987a0a52e3b2c715ba44dad6caca61ff8d920b93b8ba8",
-      "size_bytes": 666
-    },
-    {
-      "relative_path": "vae/ear_vae_v2_48k.pyt",
-      "sha256": "cc53f3f043aaae01307ffe1439b3a1c9d9e019652e6c13e089cd18d6037c2d3f",
-      "size_bytes": 673753246
+      "sha256": "e99c0720aeb0bad33d94fc0ab86412c8d488a7dfcfd9159a0b94bf1272583dcc",
+      "size_bytes": 1138461512
     }
   ]
 }

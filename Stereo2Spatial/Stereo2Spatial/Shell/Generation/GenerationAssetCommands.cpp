@@ -179,9 +179,7 @@ IAsyncAction ExecuteDownloadCatalogModelCommandAsync(
         if (operationAccess.setRecommendedModelDownloadSummary)
         {
             operationAccess.setRecommendedModelDownloadSummary(
-                catalogSelection
-                    ? L"Inspecting the selected model repository..."
-                    : L"Inspecting the recommended model repository...");
+                L"Preparing the download...");
         }
         context.raiseGenerationPropertyChanges();
         context.updateActionSummary(
@@ -244,10 +242,8 @@ IAsyncAction ExecuteDownloadCatalogModelCommandAsync(
         {
             operationAccess.setRecommendedModelDownloadSummary(
                 result.reusedExistingInstall
-                    ? (catalogSelection
-                           ? L"Selected model already present and validated."
-                           : L"Recommended model already present and validated.")
-                    : L"Model downloaded and validated.");
+                    ? L"This model is already installed."
+                    : L"The model is ready to use.");
         }
         context.raiseGenerationPropertyChanges();
         context.queueRefresh(
@@ -334,7 +330,7 @@ IAsyncAction ExecuteToggleModelResidencyCommandAsync(
         auto const selectedModel = context.selectedModelDetails();
         if (!CanToggleSelectedModelResidency(generationAssetsUiState, selectedModel))
         {
-            context.updateActionSummary(L"Select a validated model bundle before loading it.");
+            context.updateActionSummary(L"Select a ready model before loading it.");
             co_return;
         }
 

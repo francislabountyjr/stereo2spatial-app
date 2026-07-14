@@ -211,7 +211,7 @@ std::wstring ShellSettingsCoordinator::GenerationMixStyleDisplayName() const
 {
     if (m_generationMixStyleModeId == L"unconditioned")
     {
-        return L"Unconditioned";
+        return L"No style";
     }
     if (m_generationMixStyleModeId == L"custom")
     {
@@ -221,24 +221,24 @@ std::wstring ShellSettingsCoordinator::GenerationMixStyleDisplayName() const
     {
         return std::wstring{preset->displayName};
     }
-    return L"Unconditioned";
+    return L"No style";
 }
 
 std::wstring ShellSettingsCoordinator::GenerationMixStyleDescription() const
 {
     if (m_generationMixStyleModeId == L"unconditioned")
     {
-        return L"No mix-style vector is passed to the model.";
+        return L"Generates without a sound style.";
     }
     if (m_generationMixStyleModeId == L"custom")
     {
-        return L"Custom normalized values are passed to every generation window.";
+        return L"Uses your custom sound style.";
     }
     if (auto const* preset = FindMixStylePreset(m_generationMixStyleModeId))
     {
         return std::wstring{preset->description};
     }
-    return L"No mix-style vector is passed to the model.";
+    return L"Generates without a sound style.";
 }
 
 std::optional<std::vector<float>> ShellSettingsCoordinator::GenerationMixStyleValues(
@@ -455,55 +455,32 @@ std::wstring ShellSettingsCoordinator::BuildLibraryQueueDefaultsSummary(
         return L"No model selected.";
     }
 
-    std::wstring summary = L"Model: ";
+    std::wstring summary = L"Using ";
     summary += selectedModelTitle;
-    summary += L" | ";
-    summary += GenerationSolverDisplayName(m_generationSolverId);
-    if (m_generationSolverId == L"auto")
-    {
-        summary += L" (bundle sampler and steps) | ";
-    }
-    else
-    {
-        summary += L" | ";
-        summary += std::to_wstring(m_generationSolverSteps);
-        summary += L" steps | ";
-    }
-    summary += GenerationSamplingOrderDisplayName(m_generationSamplingOrderId);
-    summary += L" | ";
-    summary += L"Seed ";
-    summary += std::to_wstring(m_generationSeed);
-    summary += L" | ";
-    summary += GenerationDevicePreferenceSummary(m_preferGpuEnabled);
-
-    if (mixStyleSupported)
-    {
-        summary += L" | Mix style: ";
-        summary += GenerationMixStyleDisplayName();
-    }
-
+    summary += L" for ";
     if (directBinauralOutput)
     {
-        summary += L" | direct binaural output";
-        return summary;
+        summary += L"headphone audio";
     }
-
-    if (m_autoSkipBinauralArtifactEnabled)
+    else if (m_autoSkipBinauralArtifactEnabled || !hasSelectedHrtf)
     {
-        summary += L" | 7.1.4 only";
+        summary += L"7.1.4 surround audio";
     }
     else if (m_autoDeleteSpatialArtifactEnabled)
     {
-        summary += L" | remove 7.1.4 after binaural";
+        summary += L"headphone audio";
     }
     else
     {
-        summary += L" | keep 7.1.4";
+        summary += L"7.1.4 surround and headphone audio";
     }
+    summary += L".";
 
-    if (!hasSelectedHrtf)
+    if (mixStyleSupported)
     {
-        summary += L" | binaural off";
+        summary += L" Sound style: ";
+        summary += GenerationMixStyleDisplayName();
+        summary += L".";
     }
 
     return summary;
@@ -603,8 +580,8 @@ std::wstring_view ShellSettingsCoordinator::GenerationSamplingOrderIdForSelectio
 std::wstring ShellSettingsCoordinator::GenerationSamplingOrderDisplayName(std::wstring_view value)
 {
     return NormalizeGenerationSamplingOrderId(value) == L"window_major"
-               ? L"window-major"
-               : L"timestep-major";
+               ? L"section by section"
+               : L"whole song";
 }
 
 int64_t ShellSettingsCoordinator::ClampGenerationSolverSteps(double value) noexcept

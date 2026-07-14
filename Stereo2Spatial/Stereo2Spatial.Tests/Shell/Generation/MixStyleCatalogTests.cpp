@@ -52,6 +52,30 @@ Assert::AreEqual(L"rear_depth", speakerControls[4]->id.data());
 Assert::AreEqual(L"height_amount", speakerControls[5]->id.data());
 Assert::AreEqual(L"lfe_amount", speakerControls[6]->id.data());
 
+auto const& controls = CanonicalMixStyleControls();
+constexpr std::array<std::wstring_view, kCanonicalMixStyleControlCount>
+    expectedControlDescriptions{
+        L"Moves more of the sound toward the center.",
+        L"Keeps vocals and lead sounds centered.",
+        L"Controls how wide the sound feels in front.",
+        L"Controls how much the sound wraps around you.",
+        L"Controls how much sound you hear behind you.",
+        L"Controls how much sound appears above you.",
+        L"Controls the deepest bass in supported speaker setups.",
+        L"Controls how spacious or room-like the sound feels.",
+        L"Controls how precise each sound's position feels.",
+        L"Controls the difference between narrow and wide moments.",
+        L"Controls how much choruses and bigger sections open up.",
+        L"Controls how widely lead sounds spread.",
+        L"Controls how much sounds move around you over time.",
+    };
+for (size_t index = 0; index < controls.size(); ++index)
+{
+    Assert::AreEqual(
+        expectedControlDescriptions[index].data(),
+        controls[index].description.data());
+}
+
 Assert::IsTrue(
     ResolveMixStyleSchema(
         s2s::model::SpatialModelArchitecture::LegacyVae,
@@ -68,6 +92,23 @@ Assert::IsTrue(
 
 TEST_METHOD(PresetsProjectInTrainingOrderWithNeutralMissingLayoutValues)
 {
+    constexpr std::array<std::wstring_view, 7> expectedPresetDescriptions{
+        L"A natural, even sound that works well for most tracks.",
+        L"Keeps vocals and lead sounds clearly in front.",
+        L"Makes the sound feel wider while keeping the center clear.",
+        L"Creates a spacious, roomier sound with softer placement.",
+        L"Creates a bigger, more dramatic sound.",
+        L"Adds more movement and opens up bigger sections.",
+        L"Keeps the sound close, focused, and less roomy.",
+    };
+    auto const& presets = MixStylePresets();
+    for (size_t index = 0; index < presets.size(); ++index)
+    {
+        Assert::AreEqual(
+            expectedPresetDescriptions[index].data(),
+            presets[index].description.data());
+    }
+
     auto const* intimate = FindMixStylePreset(L"intimate");
     Assert::IsNotNull(intimate);
 

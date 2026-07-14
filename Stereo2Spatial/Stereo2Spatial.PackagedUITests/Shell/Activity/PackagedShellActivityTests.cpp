@@ -200,11 +200,11 @@ Assert::IsNotNull(historyPathElement.get(), L"Activity item did not render the a
 auto const historyInferenceElement = WaitForDescendantByName(
     automation.get(),
     historyList.get(),
-    L"Sampler: UniPC | Steps: 27 | Timestep-major | Seed: 4242 | Mix style: Unconditioned",
+    L"Sampler: UniPC | Steps: 27 | Whole song | Variation seed: 4242 | Sound style: No style",
     std::chrono::seconds(10));
 Assert::IsNotNull(
     historyInferenceElement.get(),
-    L"Activity item did not render sampler, step count, sampling order, seed, and mix style.");
+    L"Activity item did not render sampler, step count, long-track processing, variation seed, and sound style.");
 Assert::IsNull(
     FindDescendantByName(automation.get(), historyList.get(), queuedTrackTitle).get(),
     L"Queued queue item leaked into the Activity section.");

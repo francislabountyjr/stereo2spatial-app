@@ -41,7 +41,7 @@ inline constexpr std::array<ShellAboutLinkDefinition, 7> kShellAboutLinkDefiniti
     {L"github_profile", L"GitHub", L"https://github.com/francislabountyjr/"},
     {L"model_repo", L"Model Repo", L"https://github.com/francislabountyjr/stereo2spatial"},
     {L"app_repo", L"App Repo", L"https://github.com/francislabountyjr/stereo2spatial-app"},
-    {L"huggingface_v1", L"V1 Model on Hugging Face", L"https://huggingface.co/francislabounty/stereo2spatial-v1"},
+    {L"huggingface_v2", L"V2 Model on Hugging Face", L"https://huggingface.co/francislabounty/stereo2spatial-v2-binaural"},
     {L"app_docs", L"App Docs", L"https://stereo2spatial.francislabounty.com/docs"},
     {L"case_study", L"Case Study", L"https://francislabounty.com/blog/stereo2spatial"},
 }};

@@ -454,13 +454,32 @@ torch::Tensor WeightedSum(
 
 using CleanPredictionFunction =
     std::function<torch::Tensor(double, const torch::Tensor&)>;
+using SolverStepProgressCallback = std::function<void(int64_t, int64_t)>;
+
+bool ShouldEmitSolverStepProgress(
+    const int64_t currentStep,
+    const int64_t totalSteps,
+    const int64_t maximumIntermediateUpdates)
+{
+    const int64_t updateBudget = std::max<int64_t>(1, maximumIntermediateUpdates);
+    if (currentStep <= 1 || currentStep >= totalSteps || totalSteps <= updateBudget)
+    {
+        return true;
+    }
+
+    const int64_t stride = std::max<int64_t>(
+        1,
+        (totalSteps + updateBudget - 1) / updateBudget);
+    return (currentStep - 1) % stride == 0;
+}
 
 torch::Tensor IntegrateCleanPredictionField(
     const torch::Tensor& initialState,
     const std::string& solver,
     const int64_t solverSteps,
     const CleanPredictionFunction& predictClean,
-    const std::function<void()>& cancellationCheckpoint)
+    const std::function<void()>& cancellationCheckpoint,
+    const SolverStepProgressCallback& solverStepProgressCallback)
 {
     if (solverSteps <= 0)
     {
@@ -474,12 +493,20 @@ torch::Tensor IntegrateCleanPredictionField(
     {
         return CleanPredictionToVelocity(predictClean(tValue, state), state, tValue);
     };
+    auto reportSolverStepStarted = [&](const int64_t stepIndex)
+    {
+        if (solverStepProgressCallback)
+        {
+            solverStepProgressCallback(stepIndex + 1, solverSteps);
+        }
+    };
 
     if (canonicalSolver == "heun")
     {
         for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
         {
             RunCancellationCheckpoint(cancellationCheckpoint);
+            reportSolverStepStarted(stepIndex);
             const double t0 = static_cast<double>(stepIndex) * dt;
             const torch::Tensor v0 = predictVelocity(t0, zState);
             if (stepIndex + 1 == solverSteps)
@@ -507,6 +534,7 @@ torch::Tensor IntegrateCleanPredictionField(
         for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
         {
             RunCancellationCheckpoint(cancellationCheckpoint);
+            reportSolverStepStarted(stepIndex);
             const double t0 = static_cast<double>(stepIndex) * dt;
             const double t1 = static_cast<double>(stepIndex + 1) * dt;
             const torch::Tensor v0 = predictVelocity(t0, zState);
@@ -529,6 +557,7 @@ torch::Tensor IntegrateCleanPredictionField(
         for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
         {
             RunCancellationCheckpoint(cancellationCheckpoint);
+            reportSolverStepStarted(stepIndex);
             const double t0 = static_cast<double>(stepIndex) * dt;
             zState = zState + dt * predictVelocity(t0, zState);
         }
@@ -540,6 +569,7 @@ torch::Tensor IntegrateCleanPredictionField(
         for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
         {
             RunCancellationCheckpoint(cancellationCheckpoint);
+            reportSolverStepStarted(stepIndex);
             const double t0 = static_cast<double>(stepIndex) * dt;
             const double tMid = std::min(t0 + 0.5 * dt, kIntegrationEnd);
             const torch::Tensor v0 = predictVelocity(t0, zState);
@@ -574,6 +604,7 @@ torch::Tensor IntegrateCleanPredictionField(
         for (int64_t stepIndex = 0; stepIndex < solverSteps; ++stepIndex)
         {
             RunCancellationCheckpoint(cancellationCheckpoint);
+            reportSolverStepStarted(stepIndex);
             const double tBase = static_cast<double>(stepIndex) * dt;
             std::vector<torch::Tensor> velocities;
             velocities.reserve(c.size());
@@ -774,12 +805,37 @@ torch::Tensor SampleWindowMajor(
         }
         else
         {
+            auto const reportSolverStepStarted =
+                [&](const int64_t currentSolverStepIndex,
+                    const int64_t totalSolverStepCount)
+            {
+                if (!ShouldEmitSolverStepProgress(
+                        currentSolverStepIndex,
+                        totalSolverStepCount,
+                        4))
+                {
+                    return;
+                }
+                EmitPipelineProgress(
+                    options,
+                    {
+                        .stage = "sample_step",
+                        .currentChunkIndex = static_cast<int64_t>(index + 1),
+                        .totalChunkCount = static_cast<int64_t>(specs.size()),
+                        .currentSolverStepIndex = currentSolverStepIndex,
+                        .totalSolverStepCount = totalSolverStepCount,
+                        .segmentStartFrame = spec.startFrame,
+                        .segmentLengthFrames = spec.validFrames,
+                        .totalFrames = totalFrames,
+                    });
+            };
             finalState = IntegrateCleanPredictionField(
                 z0Chunk,
                 options.solver,
                 options.solverSteps,
                 predictClean,
-                options.cancellationCheckpoint);
+                options.cancellationCheckpoint,
+                reportSolverStepStarted);
         }
 
         const double finalTime = runtimeConfig.inference.flowOneStep ? 1.0 : kIntegrationEnd;
@@ -787,6 +843,21 @@ torch::Tensor SampleWindowMajor(
             {1},
             finalTime,
             torch::TensorOptions().dtype(torch::kFloat32).device(device));
+        if (runtimeConfig.inference.flowOneStep)
+        {
+            EmitPipelineProgress(
+                options,
+                {
+                    .stage = "sample_step",
+                    .currentChunkIndex = static_cast<int64_t>(index + 1),
+                    .totalChunkCount = static_cast<int64_t>(specs.size()),
+                    .currentSolverStepIndex = 1,
+                    .totalSolverStepCount = 1,
+                    .segmentStartFrame = spec.startFrame,
+                    .segmentLengthFrames = spec.validFrames,
+                    .totalFrames = totalFrames,
+                });
+        }
         torch::Tensor cleanChunk;
         if (mem.defined())
         {
@@ -809,7 +880,6 @@ torch::Tensor SampleWindowMajor(
                 options.mixStyle,
                 amplitudeGain);
         }
-
         const torch::Tensor predChunk = cleanChunk.squeeze(0)
                                             .slice(2, 0, spec.validFrames)
                                             .detach()
@@ -931,15 +1001,57 @@ torch::Tensor SampleTimestepMajor(
         {
             zState = torch::zeros_like(zState);
         }
-        return predictCleanGlobal(1.0, zState)[0].detach().cpu().to(torch::kFloat32).contiguous();
+        EmitPipelineProgress(
+            options,
+            {
+                .stage = "sample_step",
+                .currentChunkIndex = 0,
+                .totalChunkCount = static_cast<int64_t>(specs.size()),
+                .currentSolverStepIndex = 1,
+                .totalSolverStepCount = 1,
+                .segmentStartFrame = 0,
+                .segmentLengthFrames = totalFrames,
+                .totalFrames = totalFrames,
+            });
+        auto const clean = predictCleanGlobal(1.0, zState)[0]
+                               .detach()
+                               .cpu()
+                               .to(torch::kFloat32)
+                               .contiguous();
+        return clean;
     }
 
+    auto const reportSolverStepStarted =
+        [&](const int64_t currentSolverStepIndex,
+            const int64_t totalSolverStepCount)
+    {
+        if (!ShouldEmitSolverStepProgress(
+                currentSolverStepIndex,
+                totalSolverStepCount,
+                16))
+        {
+            return;
+        }
+        EmitPipelineProgress(
+            options,
+            {
+                .stage = "sample_step",
+                .currentChunkIndex = 0,
+                .totalChunkCount = static_cast<int64_t>(specs.size()),
+                .currentSolverStepIndex = currentSolverStepIndex,
+                .totalSolverStepCount = totalSolverStepCount,
+                .segmentStartFrame = 0,
+                .segmentLengthFrames = totalFrames,
+                .totalFrames = totalFrames,
+            });
+    };
     zState = IntegrateCleanPredictionField(
         zState,
         options.solver,
         options.solverSteps,
         predictCleanGlobal,
-        options.cancellationCheckpoint);
+        options.cancellationCheckpoint,
+        reportSolverStepStarted);
     return predictCleanGlobal(kIntegrationEnd, zState)[0]
         .detach()
         .cpu()

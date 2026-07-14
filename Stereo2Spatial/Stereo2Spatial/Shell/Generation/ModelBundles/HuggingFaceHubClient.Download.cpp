@@ -386,8 +386,8 @@ void DownloadHuggingFaceRepositorySnapshot(
         if (progressCallback)
         {
             progressCallback({
-                .headline = L"Downloading model bundle",
-                .detail = L"Downloading " + normalizedRelativePath.generic_wstring() + L" from " + normalizedSnapshot.repoId + L".",
+                .headline = L"Downloading model",
+                .detail = L"Downloading model files...",
                 .completedFileCount = completedFileCount,
                 .totalFileCount = totalFileCount,
             });
@@ -409,8 +409,10 @@ void DownloadHuggingFaceRepositorySnapshot(
         if (progressCallback)
         {
             progressCallback({
-                .headline = L"Downloading model bundle",
-                .detail = L"Downloaded " + normalizedRelativePath.generic_wstring() + L".",
+                .headline = L"Downloading model",
+                .detail = completedFileCount == totalFileCount
+                              ? L"Download complete. Checking the model..."
+                              : L"Downloading model files...",
                 .completedFileCount = completedFileCount,
                 .totalFileCount = totalFileCount,
             });

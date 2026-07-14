@@ -8,10 +8,8 @@
 #include <cctype>
 #include <cmath>
 #include <filesystem>
-#include <iomanip>
 #include <mutex>
 #include <optional>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -108,9 +106,8 @@ bool IsGenerationResourceExhaustionMessage(std::string_view const message)
 [[noreturn]] void ThrowGenerationResourceExhaustion()
 {
     throw std::runtime_error(
-        "Generation exhausted available memory while processing this track. "
-        "Stereo2Spatial no longer enforces a fixed duration cap, but this machine "
-        "could not hold the tensors required for this job.");
+        "Generation ran out of available memory for this track. "
+        "Try closing other apps or using a shorter track.");
 }
 
 void ThrowIfGenerationCancelled(
@@ -121,13 +118,6 @@ void ThrowIfGenerationCancelled(
     {
         throw Stereo2Spatial::GenerationCancelledException(std::string(detail));
     }
-}
-
-std::string FormatSecondsOneDecimal(double value)
-{
-    std::ostringstream stream;
-    stream << std::fixed << std::setprecision(1) << value;
-    return stream.str();
 }
 
 fs::path CanonicalExistingPath(fs::path const& path, char const* description)
@@ -314,8 +304,8 @@ void EmitInferenceProgress(
     {
         EmitProgress(
             progressCallback,
-            "Running Inference",
-            "Encoding conditioning audio with EAR-VAE before spatial generation.",
+            "Preparing audio",
+            "Preparing your track...",
             "infer");
         return;
     }
@@ -324,35 +314,47 @@ void EmitInferenceProgress(
     {
         EmitProgress(
             progressCallback,
-            "Running Inference",
-            "Sampling spatial latents across " +
-                std::to_string(progress.totalChunkCount) +
-                " chunk(s) using the trained 10s window and 2s overlap.",
+            "Creating audio",
+            "Creating your audio...",
+            "infer");
+        return;
+    }
+
+    if (progress.stage == "sample_step")
+    {
+        auto detail = std::string{"Creating your audio: step "} +
+                      std::to_string(progress.currentSolverStepIndex) +
+                      " of " +
+                      std::to_string(progress.totalSolverStepCount) + ".";
+        if (progress.currentChunkIndex > 0 && progress.totalChunkCount > 1)
+        {
+            detail = "Creating section " +
+                     std::to_string(progress.currentChunkIndex) +
+                     " of " +
+                     std::to_string(progress.totalChunkCount) +
+                     ": step " +
+                     std::to_string(progress.currentSolverStepIndex) +
+                     " of " +
+                     std::to_string(progress.totalSolverStepCount) + ".";
+        }
+
+        EmitProgress(
+            progressCallback,
+            "Creating audio",
+            std::move(detail),
             "infer");
         return;
     }
 
     if (progress.stage == "sample_chunk")
     {
-        auto const startSeconds =
-            static_cast<double>(progress.segmentStartFrame) /
-            static_cast<double>(s2s::model::kDefaultInferenceLatentFps);
-        auto const endSeconds =
-            static_cast<double>(progress.segmentStartFrame + progress.segmentLengthFrames) /
-            static_cast<double>(s2s::model::kDefaultInferenceLatentFps);
-
         EmitProgress(
             progressCallback,
-            "Running Inference",
-            "Sampling chunk " +
+            "Creating audio",
+            "Creating section " +
                 std::to_string(progress.currentChunkIndex) +
-                "/" +
-                std::to_string(progress.totalChunkCount) +
-                " (" +
-                FormatSecondsOneDecimal(startSeconds) +
-                "s to " +
-                FormatSecondsOneDecimal(endSeconds) +
-                "s).",
+                " of " +
+                std::to_string(progress.totalChunkCount) + ".",
             "infer");
         return;
     }
@@ -361,8 +363,8 @@ void EmitInferenceProgress(
     {
         EmitProgress(
             progressCallback,
-            "Running Inference",
-            "Decoding generated spatial latents back to 12-channel waveform audio.",
+            "Finishing audio",
+            "Finishing your audio...",
             "infer");
     }
 }
@@ -702,8 +704,8 @@ PreparedGenerationRequest PrepareGenerationRequest(
 {
     EmitProgress(
         progressCallback,
-        "Validating Bundle",
-        "Checking the exported bundle and runtime config before model execution.",
+        "Checking model",
+        "Checking the selected model...",
         "validate");
 
     PreparedGenerationRequest prepared;
@@ -731,8 +733,8 @@ PreparedGenerationRequest PrepareGenerationRequest(
 
     EmitProgress(
         progressCallback,
-        "Validating Input Audio",
-        "Inspecting and decoding the selected source track before model execution.",
+        "Preparing track",
+        "Preparing your track...",
         "validate");
 
     prepared.inspection.canonicalInputAudioPath =
@@ -840,8 +842,8 @@ NativeGenerationResult RunNativeGeneration(
     {
         EmitProgress(
             progressCallback,
-            "Runtime Booted",
-            "Generation started successfully.",
+            "Starting",
+            "Starting generation...",
             "boot");
 
         ThrowIfGenerationCancelled(cancellationCallback);
@@ -858,8 +860,8 @@ NativeGenerationResult RunNativeGeneration(
             {
                 EmitProgress(
                     progressCallback,
-                    "Reusing Existing Binaural",
-                    "The direct-binaural output already exists for this track.",
+                    "Checking existing audio",
+                    "This track already has the requested audio.",
                     "report");
                 ReuseExistingDirectBinauralArtifact(
                     directBinauralPath,
@@ -868,8 +870,8 @@ NativeGenerationResult RunNativeGeneration(
                     result);
                 EmitProgress(
                     progressCallback,
-                    "Runtime Succeeded",
-                    "The requested direct-binaural file already existed, so nothing else was needed.",
+                    "Done",
+                    "Your audio is ready.",
                     "complete");
                 return result;
             }
@@ -884,8 +886,8 @@ NativeGenerationResult RunNativeGeneration(
             {
                 EmitProgress(
                     progressCallback,
-                    "Reusing Existing Spatial",
-                    "Skipping 7.1.4 generation because a file already exists for this track.",
+                    "Checking existing audio",
+                    "This track already has surround audio. Finishing any remaining output...",
                     "report");
 
                 ReuseExistingSpatialArtifact(
@@ -900,10 +902,10 @@ NativeGenerationResult RunNativeGeneration(
 
                 EmitProgress(
                     progressCallback,
-                    "Runtime Succeeded",
+                    "Done",
                     result.noOp
-                        ? "The requested output files already existed, so nothing else was needed."
-                        : "Reused the existing 7.1.4 file and finished the remaining binaural work.",
+                        ? "Your audio is ready."
+                        : "Finished the remaining headphone audio.",
                     "complete");
 
                 return result;
@@ -912,8 +914,8 @@ NativeGenerationResult RunNativeGeneration(
 
         EmitProgress(
             progressCallback,
-            "Loading Models",
-            "Loading the selected model.",
+            "Loading model",
+            "Loading the selected model...",
             "load");
 
         ThrowIfGenerationCancelled(cancellationCallback);
@@ -929,21 +931,7 @@ NativeGenerationResult RunNativeGeneration(
         prepared.inspection.spatialComputeDType = modelResidency.spatialComputeDType;
         prepared.inspection.earVaeComputeDType = modelResidency.earVaeComputeDType;
 
-        EmitProgress(
-            progressCallback,
-            "Compute Precision",
-            "Preparing the selected model on " +
-                modelResidency.canonicalDevice +
-                ".",
-            "load");
-
         ThrowIfGenerationCancelled(cancellationCallback);
-        EmitProgress(
-            progressCallback,
-            "Running Inference",
-            "Running generation on the selected track.",
-            "infer");
-
         auto const inputAudio = MakeAudioBatchTensor(prepared.inputAudio);
         auto const inferenceOptions = ResolveNativeGenerationInferenceOptions(
             request,
@@ -991,8 +979,8 @@ NativeGenerationResult RunNativeGeneration(
         ThrowIfGenerationCancelled(cancellationCallback);
         EmitProgress(
             progressCallback,
-            "Writing Artifacts",
-            "Saving generated output files.",
+            "Saving audio",
+            "Saving your audio...",
             "report");
 
         WriteOutputArtifacts(
@@ -1008,8 +996,8 @@ NativeGenerationResult RunNativeGeneration(
 
         EmitProgress(
             progressCallback,
-            "Runtime Succeeded",
-            "Generation finished and saved the output files.",
+            "Done",
+            "Your audio is ready.",
             "complete");
 
         return result;

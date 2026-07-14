@@ -313,9 +313,8 @@ void UpdateMixStylePresentation(
         {
             state->mixStyleDescriptionText.Text(
                 IsConditionedMixStyle(state->draft.mixStyleModeId)
-                    ? L"This model does not expose an app-recognized mix-style schema. "
-                      L"The saved conditioning values are retained, but this queued run will be unconditioned."
-                    : L"This model does not expose an app-recognized mix-style schema, so this queued run will be unconditioned.");
+                    ? L"Sound styles aren't available for this model. Your saved settings will be kept for models that support them."
+                    : L"Sound styles aren't available for this model.");
         }
         return;
     }
@@ -327,12 +326,12 @@ void UpdateMixStylePresentation(
     if (state->draft.mixStyleModeId == L"unconditioned")
     {
         state->mixStyleDescriptionText.Text(
-            L"No mix-style conditioning vector will be sent to the selected model.");
+            L"Generate without a sound style.");
     }
     else if (state->draft.mixStyleModeId == L"custom")
     {
         state->mixStyleDescriptionText.Text(
-            L"Adjust the controls below. Moving any preset control creates a custom mix style.");
+            L"Adjust the controls below to make this style your own.");
     }
     else if (auto const* preset =
                  ::Stereo2Spatial::FindMixStylePreset(state->draft.mixStyleModeId))
@@ -533,9 +532,7 @@ void BuildProfileSection(
     StackPanel const& root,
     std::shared_ptr<GenerationOverrideDialogState> const& state)
 {
-    root.Children().Append(MakeTextBlock(L"Saved generation preset", 16.0));
-    root.Children().Append(MakeTextBlock(
-        L"Presets are stored by the app and apply sampler, step-count, and mix-style overrides to the currently selected model."));
+    root.Children().Append(MakeTextBlock(L"Saved presets", 16.0));
 
     state->profileComboBox = ComboBox{};
     state->profileComboBox.Header(box_value(L"Preset"));
@@ -545,12 +542,12 @@ void BuildProfileSection(
         L"GenerationOverrideProfileComboBox");
     AutomationProperties::SetName(
         state->profileComboBox,
-        L"Saved generation preset");
+        L"Saved preset");
     root.Children().Append(state->profileComboBox);
 
     state->profileNameTextBox = TextBox{};
     state->profileNameTextBox.Header(box_value(L"Preset name"));
-    state->profileNameTextBox.PlaceholderText(L"Name this sampler, step-count, and mix-style preset");
+    state->profileNameTextBox.PlaceholderText(L"Name these settings");
     state->profileNameTextBox.MaxLength(
         static_cast<int32_t>(
             ::Stereo2Spatial::kMaximumGenerationOverrideProfileNameLength));
@@ -632,7 +629,7 @@ void BuildSamplerSection(
 {
     root.Children().Append(MakeTextBlock(L"Sampler", 16.0));
     root.Children().Append(MakeTextBlock(
-        L"Model default uses the sampler and step count exported with the selected model."));
+        L"Model default uses the recommended settings for this model."));
 
     state->samplerComboBox = ComboBox{};
     state->samplerComboBox.Header(box_value(L"Sampler"));
@@ -648,7 +645,7 @@ void BuildSamplerSection(
     root.Children().Append(state->samplerComboBox);
 
     state->stepsNumberBox = NumberBox{};
-    state->stepsNumberBox.Header(box_value(L"Steps (explicit sampler only)"));
+    state->stepsNumberBox.Header(box_value(L"Steps"));
     state->stepsNumberBox.Minimum(1.0);
     state->stepsNumberBox.Maximum(256.0);
     state->stepsNumberBox.SmallChange(1.0);
@@ -778,7 +775,7 @@ void BuildMixStyleSection(
     StackPanel const& root,
     std::shared_ptr<GenerationOverrideDialogState> const& state)
 {
-    root.Children().Append(MakeTextBlock(L"Mix style", 16.0));
+    root.Children().Append(MakeTextBlock(L"Sound style", 16.0));
 
     if (!SupportsMixStyle(state->schema))
     {
@@ -791,10 +788,10 @@ void BuildMixStyleSection(
     }
 
     state->mixStyleComboBox = ComboBox{};
-    state->mixStyleComboBox.Header(box_value(L"Mix style"));
+    state->mixStyleComboBox.Header(box_value(L"Sound style"));
     state->mixStyleComboBox.MinWidth(280.0);
     state->mixStyleComboBox.Items().Append(
-        MakeComboBoxItem(L"Unconditioned (default)"));
+        MakeComboBoxItem(L"No style (default)"));
     for (auto const& preset : ::Stereo2Spatial::MixStylePresets())
     {
         state->mixStyleComboBox.Items().Append(
@@ -890,18 +887,11 @@ IAsyncAction ShowGenerationOverrideDialogAsync(
         content,
         L"GenerationOverrideDialogContent");
     content.Children().Append(MakeTextBlock(
-        L"These choices apply only to this queue action. Global generation settings are not changed."));
+        L"These settings apply only to this generation. Your defaults will stay the same."));
 
     BuildProfileSection(content, state);
     BuildSamplerSection(content, state);
     BuildMixStyleSection(content, state);
-
-    auto inheritedSettingsText = MakeTextBlock(
-        L"Sampling order, seed, output policy, and device continue to use the current app settings.");
-    AutomationProperties::SetAutomationId(
-        inheritedSettingsText,
-        L"GenerationOverrideInheritedSettingsText");
-    content.Children().Append(inheritedSettingsText);
 
     RefreshSavedProfileItems(state);
     ApplyDraftToControls(state);

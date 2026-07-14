@@ -244,7 +244,7 @@ TEST_CLASS(ShellGenerationAssetsTests){
                                                                                                                                                                                         .title = L"Stereo2Spatial Base",
                                                                                                                                                                                         .status = L"Validated",
                                                                                                                                                                                         .pathText = L"E:\\Models\\Stereo2Spatial Base",
-                                                                                                                                                                                        .capabilitySummary = L"V2 \u00b7 Waveform \u00b7 Direct binaural",
+                                                                                                                                                                                        .capabilitySummary = L"V2 \u00b7 Headphone audio",
                                                                                                                                                                                         .directBinaural = true,
                                                                                                                                                                                     };
 ::Stereo2Spatial::ShellGenerationAssetsUiState state;
@@ -253,8 +253,13 @@ state.loadedRuntimeModelPath = selectedModel.pathText;
 state.downloadRecommendedModelInFlight = true;
 
 Assert::AreEqual(
-    L"Stereo2Spatial Base - Loaded\nV2 \u00b7 Waveform \u00b7 Direct binaural",
+    L"Stereo2Spatial Base - Loaded\nV2 \u00b7 Headphone audio",
     ::Stereo2Spatial::BuildSelectedModelSummary(state, selectedModel).c_str());
+state.loadedRuntimeModelPath.clear();
+Assert::AreEqual(
+    L"Stereo2Spatial Base - Ready\nV2 \u00b7 Headphone audio",
+    ::Stereo2Spatial::BuildSelectedModelSummary(state, selectedModel).c_str());
+state.loadedRuntimeModelPath = selectedModel.pathText;
 Assert::AreEqual(
     L"No model selected.",
     ::Stereo2Spatial::BuildSelectedModelSummary(state, std::nullopt).c_str());
@@ -265,14 +270,23 @@ Assert::AreEqual(
     ::Stereo2Spatial::BuildModelResidencyButtonLabel(state).c_str());
 
 auto const summary = ::Stereo2Spatial::FormatHuggingFaceDownloadProgress({
-    .headline = L"Downloading",
-    .detail = L"Fetching model weights",
+    .headline = L"Downloading model",
+    .detail = L"Downloading model files...",
     .completedFileCount = 2,
     .totalFileCount = 5,
 });
 Assert::AreEqual(
-    L"Fetching model weights (2/5 files)",
+    L"Downloading model files... (2 of 5)",
     summary.c_str());
+auto const completionSummary = ::Stereo2Spatial::FormatHuggingFaceDownloadProgress({
+    .headline = L"Downloading model",
+    .detail = L"Download complete. Checking the model...",
+    .completedFileCount = 5,
+    .totalFileCount = 5,
+});
+Assert::AreEqual(
+    L"Download complete. Checking the model... (5 of 5)",
+    completionSummary.c_str());
 
 auto const waveformItem =
     winrt::make<winrt::Stereo2Spatial::implementation::ModelInventoryItem>(
@@ -289,10 +303,10 @@ auto const waveformItem =
         24000,
         L"binaural",
         10);
-Assert::AreEqual(L"V2 \u00b7 Waveform", waveformItem.ArchitectureLabel().c_str());
-Assert::AreEqual(L"Direct binaural", waveformItem.OutputLabel().c_str());
+Assert::AreEqual(L"V2", waveformItem.ArchitectureLabel().c_str());
+Assert::AreEqual(L"Headphone audio", waveformItem.OutputLabel().c_str());
 Assert::AreEqual(
-    L"V2 \u00b7 Waveform \u00b7 Direct binaural \u00b7 Mix-style controls available",
+    L"V2 \u00b7 Headphone audio \u00b7 Sound styles available",
     waveformItem.CapabilitySummary().c_str());
 Assert::IsTrue(waveformItem.SupportsMixStyleConditioning());
 Assert::AreEqual(10, waveformItem.MixStyleDim());
@@ -315,9 +329,9 @@ auto const legacyItem =
         12,
         48000,
         L"7.1.4");
-Assert::AreEqual(L"V1 \u00b7 EAR-VAE", legacyItem.ArchitectureLabel().c_str());
-Assert::AreEqual(L"7.1.4 speaker layout", legacyItem.OutputLabel().c_str());
-Assert::AreEqual(L"Unconditioned only", legacyItem.MixStyleCapabilityLabel().c_str());
+Assert::AreEqual(L"V1", legacyItem.ArchitectureLabel().c_str());
+Assert::AreEqual(L"7.1.4 surround + headphone audio", legacyItem.OutputLabel().c_str());
+Assert::AreEqual(L"No sound styles", legacyItem.MixStyleCapabilityLabel().c_str());
 Assert::IsFalse(legacyItem.SupportsMixStyleConditioning());
 Assert::IsTrue(legacyItem.UsesHrtf());
 
@@ -330,7 +344,7 @@ auto const unavailableV2 =
         false);
 Assert::AreEqual(L"stereo2spatial-v2", unavailableV2.ModelId().c_str());
 Assert::AreEqual(
-    L"V2 \u00b7 Waveform \u00b7 Direct binaural \u00b7 Not available yet",
+    L"V2 \u00b7 Headphone audio \u00b7 Not available yet",
     unavailableV2.CatalogSummary().c_str());
 Assert::IsFalse(unavailableV2.IsAvailable());
 } // namespace Stereo2Spatial::Tests
@@ -864,7 +878,7 @@ TEST_METHOD(CatalogModelDownloadRoutesSelectedPolicyAndRejectsUnavailableEntries
         []()
     {
         ::Stereo2Spatial::ApprovedHuggingFaceModelCatalog catalog;
-        catalog.recommendedModelId = L"stereo2spatial-v1";
+        catalog.recommendedModelId = L"stereo2spatial-v2";
         catalog.models = {
             ::Stereo2Spatial::ApprovedHuggingFaceModelCatalogEntry{
                 .modelId = L"stereo2spatial-v1",

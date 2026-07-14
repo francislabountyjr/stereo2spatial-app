@@ -1,7 +1,7 @@
 {
   "policy_kind": "approved_huggingface_model_catalog",
   "schema_version": 1,
-  "recommended_model_id": "stereo2spatial-v1",
+  "recommended_model_id": "stereo2spatial-v2",
   "models": [
     {
       "id": "stereo2spatial-v1",
@@ -50,11 +50,37 @@
       "display_name": "Stereo2Spatial V2",
       "architecture": "waveform",
       "output_kind": "direct_binaural",
-      "available": false,
-      "repo_id": "",
-      "requested_revision": "",
-      "resolved_revision": "",
-      "files": []
+      "available": true,
+      "repo_id": "https://huggingface.co/francislabounty/stereo2spatial-v2-binaural",
+      "requested_revision": "3abccfcac141c1effd3e260e43cd8814ae864efc",
+      "resolved_revision": "3abccfcac141c1effd3e260e43cd8814ae864efc",
+      "files": [
+        {
+          "relative_path": ".gitattributes",
+          "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+          "size_bytes": 1519
+        },
+        {
+          "relative_path": "LICENSE",
+          "sha256": "6840be776f09c31125bef61d9b6263f7627a2514f7d76aabdd61d98de0b2ccdf",
+          "size_bytes": 11346
+        },
+        {
+          "relative_path": "README.md",
+          "sha256": "3d094d58ca5d89018d1d69cc0b075b32c2110c2d76515d75b3e941f3982b244a",
+          "size_bytes": 5289
+        },
+        {
+          "relative_path": "config.json",
+          "sha256": "0425d2b7cc406d96594f798e3bef6b6ff9a452072ce9da852491d33b40c47b72",
+          "size_bytes": 1892
+        },
+        {
+          "relative_path": "model.safetensors",
+          "sha256": "e99c0720aeb0bad33d94fc0ab86412c8d488a7dfcfd9159a0b94bf1272583dcc",
+          "size_bytes": 1138461512
+        }
+      ]
     }
   ]
 }

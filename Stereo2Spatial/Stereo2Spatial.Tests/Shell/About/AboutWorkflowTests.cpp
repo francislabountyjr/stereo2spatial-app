@@ -59,9 +59,9 @@ AssertAboutLink(
     L"App Repo",
     L"https://github.com/francislabountyjr/stereo2spatial-app");
 AssertAboutLink(
-    L"huggingface_v1",
-    L"V1 Model on Hugging Face",
-    L"https://huggingface.co/francislabounty/stereo2spatial-v1");
+    L"huggingface_v2",
+    L"V2 Model on Hugging Face",
+    L"https://huggingface.co/francislabounty/stereo2spatial-v2-binaural");
 AssertAboutLink(
     L"app_docs",
     L"App Docs",

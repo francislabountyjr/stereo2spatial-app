@@ -14,55 +14,55 @@ constexpr std::array<Stereo2Spatial::MixStyleControlDefinition, kCanonicalMixSty
         Stereo2Spatial::MixStyleControlDefinition{
             L"center_focus",
             L"Center focus",
-            L"How strongly the mix gathers around the center image."},
+            L"Moves more of the sound toward the center."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"center_lock",
             L"Center lock",
-            L"How firmly lead content stays anchored at the center."},
+            L"Keeps vocals and lead sounds centered."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"front_width",
             L"Front width",
-            L"The apparent width of the front-stage presentation."},
+            L"Controls how wide the sound feels in front."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"surround_amount",
             L"Surround amount",
-            L"How much content extends away from the front image."},
+            L"Controls how much the sound wraps around you."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"rear_depth",
             L"Rear depth",
-            L"The perceived depth and activity behind the listener."},
+            L"Controls how much sound you hear behind you."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"height_amount",
             L"Height amount",
-            L"How much vertical space is used in the speaker image."},
+            L"Controls how much sound appears above you."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"lfe_amount",
             L"LFE amount",
-            L"The relative emphasis assigned to low-frequency effects."},
+            L"Controls the deepest bass in supported speaker setups."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"ambience_amount",
             L"Ambience amount",
-            L"How spacious and reverberant the rendered environment feels."},
+            L"Controls how spacious or room-like the sound feels."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"placement_sharpness",
             L"Placement sharpness",
-            L"How precise or diffuse individual source positions feel."},
+            L"Controls how precise each sound's position feels."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"spatial_contrast",
             L"Spatial contrast",
-            L"The contrast between compact and expansive sections."},
+            L"Controls the difference between narrow and wide moments."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"chorus_expansion",
             L"Chorus expansion",
-            L"How much the image opens up during larger musical sections."},
+            L"Controls how much choruses and bigger sections open up."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"lead_bloom",
             L"Lead bloom",
-            L"How broadly lead elements bloom around their core position."},
+            L"Controls how widely lead sounds spread."},
         Stereo2Spatial::MixStyleControlDefinition{
             L"motion_amount",
             L"Motion amount",
-            L"How animated the spatial presentation is over time."},
+            L"Controls how much sounds move around you over time."},
     };
 
 constexpr std::array<double, kCanonicalMixStyleControlCount> Values(
@@ -98,37 +98,37 @@ constexpr std::array<Stereo2Spatial::MixStylePresetDefinition, 7> kPresets{
     Stereo2Spatial::MixStylePresetDefinition{
         L"balanced",
         L"Balanced",
-        L"Neutral corpus-normalized style with no directional bias.",
+        L"A natural, even sound that works well for most tracks.",
         Values(0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50)},
     Stereo2Spatial::MixStylePresetDefinition{
         L"front_focus",
         L"Front focus",
-        L"Stable lead-focused image with reduced ambience and motion.",
+        L"Keeps vocals and lead sounds clearly in front.",
         Values(0.72, 0.75, 0.40, 0.32, 0.30, 0.72, 0.38, 0.35, 0.35, 0.25)},
     Stereo2Spatial::MixStylePresetDefinition{
         L"wide_studio",
         L"Wide studio",
-        L"Wider stereo-stage presentation while keeping the center controlled.",
+        L"Makes the sound feel wider while keeping the center clear.",
         Values(0.55, 0.58, 0.70, 0.58, 0.55, 0.55, 0.52, 0.55, 0.50, 0.42)},
     Stereo2Spatial::MixStylePresetDefinition{
         L"ambient_wide",
         L"Ambient wide",
-        L"Diffuse spacious render with more ambience and less pinpoint placement.",
+        L"Creates a spacious, roomier sound with softer placement.",
         Values(0.42, 0.38, 0.68, 0.78, 0.80, 0.28, 0.58, 0.60, 0.55, 0.45)},
     Stereo2Spatial::MixStylePresetDefinition{
         L"cinematic",
         L"Cinematic",
-        L"Large contrast and bloom for a bigger section-to-section image.",
+        L"Creates a bigger, more dramatic sound.",
         Values(0.55, 0.55, 0.62, 0.65, 0.62, 0.48, 0.78, 0.75, 0.70, 0.55)},
     Stereo2Spatial::MixStylePresetDefinition{
         L"energetic_motion",
         L"Energetic motion",
-        L"More animated spatial changes and chorus-style expansion.",
+        L"Adds more movement and opens up bigger sections.",
         Values(0.48, 0.42, 0.62, 0.60, 0.55, 0.45, 0.72, 0.72, 0.58, 0.78)},
     Stereo2Spatial::MixStylePresetDefinition{
         L"intimate",
         L"Intimate",
-        L"Close, dry, centered render with minimal ambience and motion.",
+        L"Keeps the sound close, focused, and less roomy.",
         Values(0.78, 0.82, 0.30, 0.22, 0.20, 0.78, 0.25, 0.22, 0.25, 0.18)},
 };
 

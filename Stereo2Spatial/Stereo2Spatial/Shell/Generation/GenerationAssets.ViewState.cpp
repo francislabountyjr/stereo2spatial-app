@@ -27,6 +27,10 @@ std::wstring BuildSelectedModelSummary(
     {
         summary += L" - Loaded";
     }
+    else if (IsValidatedModelBundleStatus(selectedModel->status))
+    {
+        summary += L" - Ready";
+    }
     else
     {
         summary += L" - ";
@@ -91,9 +95,9 @@ std::wstring FormatHuggingFaceDownloadProgress(HuggingFaceDownloadProgress const
     {
         summary += L" (" +
                    std::to_wstring(progress.completedFileCount) +
-                   L"/" +
+                   L" of " +
                    std::to_wstring(progress.totalFileCount) +
-                   L" files)";
+                   L")";
     }
 
     return summary;

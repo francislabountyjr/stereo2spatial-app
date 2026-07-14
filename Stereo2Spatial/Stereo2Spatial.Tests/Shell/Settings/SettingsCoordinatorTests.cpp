@@ -148,8 +148,23 @@ TEST_METHOD(LibraryQueueDefaultsSummaryReflectsConfiguredPolicy)
         true,
         false);
     Assert::AreEqual(
-        L"Model: Stereo2Spatial Base | UniPC | 24 steps | timestep-major | Seed 9001 | CPU only | remove 7.1.4 after binaural | binaural off",
+        L"Using Stereo2Spatial Base for 7.1.4 surround audio.",
         summary.c_str());
+
+    Assert::AreEqual(L"No style", coordinator.GenerationMixStyleDisplayName().c_str());
+    Assert::AreEqual(
+        L"Generates without a sound style.",
+        coordinator.GenerationMixStyleDescription().c_str());
+    Assert::AreEqual(
+        L"whole song",
+        ::Stereo2Spatial::ShellSettingsCoordinator::GenerationSamplingOrderDisplayName(
+            L"timestep_major")
+            .c_str());
+    Assert::AreEqual(
+        L"section by section",
+        ::Stereo2Spatial::ShellSettingsCoordinator::GenerationSamplingOrderDisplayName(
+            L"window_major")
+            .c_str());
 
     summary = coordinator.BuildLibraryQueueDefaultsSummary(
         L"Stereo2Spatial Waveform",
@@ -158,17 +173,29 @@ TEST_METHOD(LibraryQueueDefaultsSummaryReflectsConfiguredPolicy)
         true,
         true);
     Assert::AreEqual(
-        L"Model: Stereo2Spatial Waveform | UniPC | 24 steps | timestep-major | Seed 9001 | CPU only | Mix style: Unconditioned | direct binaural output",
+        L"Using Stereo2Spatial Waveform for headphone audio. Sound style: No style.",
         summary.c_str());
 
     Assert::IsTrue(coordinator.SetGenerationMixStyleModeId(L"cinematic"));
+    Assert::AreEqual(L"Cinematic", coordinator.GenerationMixStyleDisplayName().c_str());
+    Assert::AreEqual(
+        L"Creates a bigger, more dramatic sound.",
+        coordinator.GenerationMixStyleDescription().c_str());
     summary = coordinator.BuildLibraryQueueDefaultsSummary(
         L"Stereo2Spatial Waveform",
         true,
         false,
         true,
         true);
-    Assert::IsTrue(summary.find(L"Mix style: Cinematic") != std::wstring::npos);
+    Assert::AreEqual(
+        L"Using Stereo2Spatial Waveform for headphone audio. Sound style: Cinematic.",
+        summary.c_str());
+
+    Assert::IsTrue(coordinator.SetGenerationMixStyleModeId(L"custom"));
+    Assert::AreEqual(L"Custom", coordinator.GenerationMixStyleDisplayName().c_str());
+    Assert::AreEqual(
+        L"Uses your custom sound style.",
+        coordinator.GenerationMixStyleDescription().c_str());
 
     summary = coordinator.BuildLibraryQueueDefaultsSummary(
         {},

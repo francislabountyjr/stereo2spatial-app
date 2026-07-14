@@ -10,13 +10,13 @@ winrt::hstring FormatModelArchitectureLabel(
 {
     if (architecture == winrt::Stereo2Spatial::ModelArchitecture::Waveform)
     {
-        return L"V2 \u00b7 Waveform";
+        return L"V2";
     }
     if (architecture == winrt::Stereo2Spatial::ModelArchitecture::LegacyVae)
     {
-        return L"V1 \u00b7 EAR-VAE";
+        return L"V1";
     }
-    return L"Architecture unavailable";
+    return L"Version unavailable";
 }
 
 winrt::hstring FormatModelOutputLabel(
@@ -26,21 +26,21 @@ winrt::hstring FormatModelOutputLabel(
 {
     if (outputMode == winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural)
     {
-        return L"Direct binaural";
+        return L"Headphone audio";
     }
     if (outputMode == winrt::Stereo2Spatial::ModelOutputMode::SpeakerLayout)
     {
         if (!channelLayout.empty())
         {
-            return channelLayout + L" speaker layout";
+            return channelLayout + L" surround + headphone audio";
         }
         if (targetChannels > 0)
         {
-            return winrt::to_hstring(targetChannels) + L"-channel speaker layout";
+            return winrt::to_hstring(targetChannels) + L"-channel surround + headphone audio";
         }
-        return L"Speaker layout";
+        return L"Surround + headphone audio";
     }
-    return L"Output unavailable";
+    return L"Output details unavailable";
 }
 
 winrt::hstring FormatModelCapabilitySummary(
@@ -211,13 +211,13 @@ winrt::hstring ModelInventoryItem::MixStyleCapabilityLabel() const
     }
     if (SupportsMixStyleConditioning())
     {
-        return L"Mix-style controls available";
+        return L"Sound styles available";
     }
     if (m_mixStyleDim > 0)
     {
-        return L"Mix-style schema unsupported";
+        return L"Sound styles unavailable";
     }
-    return L"Unconditioned only";
+    return L"No sound styles";
 }
 
 bool ModelInventoryItem::SupportsMixStyleConditioning() const noexcept

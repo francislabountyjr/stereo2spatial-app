@@ -200,7 +200,7 @@ void ValidateNativeGenerationMixStyle(
     if (modelMixStyleDim <= 0)
     {
         throw std::runtime_error(
-            "The selected model does not support mix-style conditioning. Choose Unconditioned or select a compatible model.");
+            "The selected model does not support sound styles. Choose No style or select a compatible model.");
     }
 
     auto const& values = *request.mixStyle;

@@ -31,7 +31,7 @@ IAsyncAction ExecuteQueueLibraryTrackGenerationCommandAsync(
         auto const selectedModel = context.selectedModelDetails ? context.selectedModelDetails() : std::optional<ShellSelectedModelDetails>{};
         if (!selectedModel || !::Stereo2Spatial::IsValidatedModelBundleStatus(selectedModel->status))
         {
-            context.updateActionSummary(L"Select a validated model bundle before queueing library generation.");
+            context.updateActionSummary(L"Select a ready model before adding tracks to the queue.");
             co_return;
         }
 
@@ -47,7 +47,7 @@ IAsyncAction ExecuteQueueLibraryTrackGenerationCommandAsync(
                 L"Inspecting the selected model before queueing a library track failed.",
                 error);
             context.updateActionSummary(
-                hstring{L"The selected model bundle is no longer valid: "} +
+                hstring{L"The selected model is no longer ready: "} +
                 ToMessageHString(error));
             co_return;
         }
@@ -163,7 +163,7 @@ IAsyncAction ExecuteQueueSelectedLibraryTrackGenerationCommandAsync(
         auto const selectedModel = context.selectedModelDetails ? context.selectedModelDetails() : std::optional<ShellSelectedModelDetails>{};
         if (!selectedModel || !::Stereo2Spatial::IsValidatedModelBundleStatus(selectedModel->status))
         {
-            context.updateActionSummary(L"Select a validated model bundle before queueing library generation.");
+            context.updateActionSummary(L"Select a ready model before adding tracks to the queue.");
             co_return;
         }
 
@@ -179,7 +179,7 @@ IAsyncAction ExecuteQueueSelectedLibraryTrackGenerationCommandAsync(
                 L"Inspecting the selected model before queueing selected library tracks failed.",
                 error);
             context.updateActionSummary(
-                hstring{L"The selected model bundle is no longer valid: "} +
+                hstring{L"The selected model is no longer ready: "} +
                 ToMessageHString(error));
             co_return;
         }

@@ -860,6 +860,37 @@ TEST_METHOD(GenerationOverrideDialogQueuesBulkAndSingleWithPersistedPreset)
         std::chrono::seconds(10));
     Assert::IsNotNull(bulkDialog.get(), L"Bulk generation override dialog did not open.");
 
+    auto const dialogScopeSummary = WaitForDescendantByName(
+        automation.get(),
+        bulkDialog.get(),
+        L"These settings apply only to this generation. Your defaults will stay the same.",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        dialogScopeSummary.get(),
+        L"Generation settings did not explain their scope in plain language.");
+    auto const savedPresetsHeading = WaitForDescendantByName(
+        automation.get(),
+        bulkDialog.get(),
+        L"Saved presets",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        savedPresetsHeading.get(),
+        L"Generation settings did not expose the Saved presets heading.");
+    Assert::IsNull(
+        FindDescendantByName(
+            automation.get(),
+            bulkDialog.get(),
+            L"Presets are stored by the app and apply sampler, step-count, and mix-style overrides to the currently selected model.")
+            .get(),
+        L"Generation settings still showed the removed technical preset explanation.");
+    Assert::IsNull(
+        FindDescendantByAutomationId(
+            automation.get(),
+            bulkDialog.get(),
+            L"GenerationOverrideInheritedSettingsText")
+            .get(),
+        L"Generation settings still showed the removed inherited-settings explanation.");
+
     auto const bulkSamplerComboBox = WaitForDescendantByAutomationId(
         automation.get(),
         bulkDialog.get(),
@@ -897,6 +928,18 @@ TEST_METHOD(GenerationOverrideDialogQueuesBulkAndSingleWithPersistedPreset)
         bulkMixStyleComboBox.get(),
         L"Front focus",
         L"First-use override mix style did not inherit the current Settings value.");
+    auto const mixStyleDescription = WaitForDescendantByAutomationId(
+        automation.get(),
+        bulkDialog.get(),
+        L"GenerationOverrideMixStyleDescriptionText",
+        std::chrono::seconds(10));
+    Assert::IsNotNull(
+        mixStyleDescription.get(),
+        L"Override sound style description was not found.");
+    Assert::AreEqual(
+        L"Keeps vocals and lead sounds clearly in front.",
+        ReadElementName(mixStyleDescription.get()).c_str(),
+        L"Override sound style did not use the plain-language preset description.");
 
     auto const dialogScrollViewer = WaitForDescendantByAutomationId(
         automation.get(),
@@ -1024,6 +1067,10 @@ TEST_METHOD(GenerationOverrideDialogQueuesBulkAndSingleWithPersistedPreset)
         L"GenerationOverrideProfileComboBox",
         std::chrono::seconds(10));
     Assert::IsNotNull(profileComboBox.get(), L"Override saved-preset combo box was not found.");
+    Assert::AreEqual(
+        L"Saved preset",
+        ReadElementName(profileComboBox.get()).c_str(),
+        L"Saved-preset selector did not expose its updated accessible label.");
     AssertComboBoxSelection(
         automation.get(),
         desktopRoot.get(),
@@ -1105,7 +1152,7 @@ TEST_METHOD(GenerationOverrideDialogQueuesBulkAndSingleWithPersistedPreset)
         automation.get(),
         desktopRoot.get(),
         reopenedProfileComboBox.get(),
-        L"Last confirmed overrides",
+        L"Last used",
         L"Fresh dialog did not begin from the last confirmed custom values.");
 
     auto const profileComboBoxProcessId = ReadElementProcessId(
@@ -1280,9 +1327,10 @@ TEST_METHOD(GenerationOverrideDialogQueuesBulkAndSingleWithPersistedPreset)
     Assert::IsNotNull(
         unavailableMixStyleText.get(),
         L"V1 model did not expose the unsupported mix-style explanation.");
-    Assert::IsTrue(
-        ContainsCaseInsensitive(ReadElementName(unavailableMixStyleText.get()), L"unconditioned"),
-        L"V1 mix-style explanation did not describe the unconditioned queue behavior.");
+    Assert::AreEqual(
+        L"Sound styles aren't available for this model. Your saved settings will be kept for models that support them.",
+        ReadElementName(unavailableMixStyleText.get()).c_str(),
+        L"V1 sound-style explanation did not use the expected plain-language copy.");
     Assert::IsNull(
         FindDescendantByAutomationId(
             automation.get(),

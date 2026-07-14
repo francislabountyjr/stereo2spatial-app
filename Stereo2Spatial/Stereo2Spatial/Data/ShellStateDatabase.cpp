@@ -98,15 +98,15 @@ std::wstring FormatInferenceSummary(
         summary += L" | Steps: " + std::to_wstring(std::max<int64_t>(1, solverSteps));
     }
     summary += samplingOrder == L"window_major"
-                   ? L" | Window-major"
-                   : L" | Timestep-major";
-    summary += L" | Seed: " + std::to_wstring(generationSeed);
+                   ? L" | Section by section"
+                   : L" | Whole song";
+    summary += L" | Variation seed: " + std::to_wstring(generationSeed);
     summary += hasMixStyle
-                   ? L" | Mix style: " +
+                   ? L" | Sound style: " +
                          (mixStyleLabel.empty()
                               ? std::wstring(L"Custom")
                               : std::wstring(mixStyleLabel))
-                   : L" | Mix style: Unconditioned";
+                   : L" | Sound style: No style";
     return summary;
 }
 

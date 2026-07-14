@@ -73,7 +73,7 @@ ShellGenerationSettingsCardHost::ShellGenerationSettingsCardHost()
     }
     catch (...)
     {
-        m_downloadModelCatalogError = L"Approved model catalog is unavailable.";
+        m_downloadModelCatalogError = L"Model downloads are unavailable right now.";
     }
 }
 

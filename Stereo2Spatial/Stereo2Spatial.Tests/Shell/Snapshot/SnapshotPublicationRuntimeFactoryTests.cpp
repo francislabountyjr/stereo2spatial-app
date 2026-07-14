@@ -226,7 +226,7 @@ Assert::AreEqual(uint32_t{1}, harness.historyJobs.Size());
 Assert::AreEqual(uint32_t{1}, harness.modelInventory.Size());
 auto const projectedModel = harness.modelInventory.GetAt(0);
 Assert::AreEqual(
-    L"V2 \u00b7 Waveform \u00b7 Direct binaural \u00b7 Mix-style controls available",
+    L"V2 \u00b7 Headphone audio \u00b7 Sound styles available",
     projectedModel.CapabilitySummary().c_str());
 Assert::IsTrue(
     projectedModel.Architecture() ==

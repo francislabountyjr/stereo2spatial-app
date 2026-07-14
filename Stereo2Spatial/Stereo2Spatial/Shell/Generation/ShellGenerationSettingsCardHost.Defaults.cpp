@@ -197,19 +197,17 @@ hstring ShellGenerationSettingsCardHost::GenerationMixStyleAvailabilitySummary()
     auto const selectedModel = SelectedModel();
     if (!selectedModel || !selectedModel.HasCapabilities())
     {
-        return L"Select a validated model to see its mix-style capabilities.";
+        return L"Select a ready model to see its sound style options.";
     }
     if (selectedModel.SupportsMixStyleConditioning())
     {
-        return selectedModel.OutputMode() == winrt::Stereo2Spatial::ModelOutputMode::DirectBinaural
-                   ? L"This direct-binaural model exposes 10 trained mix-style controls."
-                   : L"This speaker-layout model exposes 13 trained mix-style controls.";
+        return L"This model lets you shape the sound with styles.";
     }
     if (selectedModel.MixStyleDim() > 0)
     {
-        return L"This model reports a mix-style schema the app does not recognize, so generation remains unconditioned.";
+        return L"Sound styles aren't available for this model.";
     }
-    return L"This model was not trained with mix-style conditioning; generation remains unconditioned.";
+    return L"This model doesn't support sound styles.";
 }
 
 hstring ShellGenerationSettingsCardHost::GenerationMixStyleDescription() const

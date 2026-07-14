@@ -97,14 +97,17 @@ Assert::IsNotNull(
         std::chrono::seconds(5))
         .get(),
     L"About section app repo button did not appear.");
+auto const huggingFaceButton = WaitForDescendantByAutomationId(
+    automation.get(),
+    rootElement.get(),
+    L"AboutHuggingFaceRepoButton",
+    std::chrono::seconds(5));
 Assert::IsNotNull(
-    WaitForDescendantByAutomationId(
-        automation.get(),
-        rootElement.get(),
-        L"AboutHuggingFaceRepoButton",
-        std::chrono::seconds(5))
-        .get(),
+    huggingFaceButton.get(),
     L"About section Hugging Face button did not appear.");
+Assert::AreEqual(
+    L"V2 Model on Hugging Face",
+    ReadElementName(huggingFaceButton.get()).c_str());
 Assert::IsNotNull(
     WaitForDescendantByAutomationId(
         automation.get(),
@@ -136,9 +139,10 @@ auto const versionText = WaitForDescendantByAutomationId(
     L"AboutSectionVersionText",
     std::chrono::seconds(5));
 Assert::IsNotNull(versionText.get(), L"About section version summary did not appear.");
-Assert::IsTrue(
-    ReadElementName(versionText.get()).find(L"Version ") == 0,
-    L"About section version summary should expose the package version.");
+Assert::AreEqual(
+    L"Version 2.0.0.0",
+    ReadElementName(versionText.get()).c_str(),
+    L"About section version summary should expose the release package version.");
 
 auto const checkForUpdatesButton = WaitForDescendantByAutomationId(
     automation.get(),

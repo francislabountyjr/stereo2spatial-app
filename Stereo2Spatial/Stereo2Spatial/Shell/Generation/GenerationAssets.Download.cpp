@@ -217,7 +217,7 @@ ShellRecommendedModelDownloadExecutionResult ExecuteRecommendedModelDownload(
             L"model.download",
             L"Downloading the " + policyDescription + L" failed.",
             error);
-        result.errorSummary = L"Failed to download model bundle: " + ToWideMessage(error);
+        result.errorSummary = L"Couldn't download the model: " + ToWideMessage(error);
         return result;
     }
     catch (...)
@@ -225,7 +225,7 @@ ShellRecommendedModelDownloadExecutionResult ExecuteRecommendedModelDownload(
         LogDiagnosticsUnknownException(
             L"model.download",
             L"Downloading the " + policyDescription + L" failed.");
-        result.errorSummary = L"Failed to download model bundle from Hugging Face.";
+        result.errorSummary = L"Couldn't download the model from Hugging Face.";
         return result;
     }
 

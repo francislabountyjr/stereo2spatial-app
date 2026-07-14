@@ -20,6 +20,8 @@ struct Stereo2SpatialPipelineProgress
     std::string stage;
     int64_t currentChunkIndex = 0;
     int64_t totalChunkCount = 0;
+    int64_t currentSolverStepIndex = 0;
+    int64_t totalSolverStepCount = 0;
     int64_t segmentStartFrame = 0;
     int64_t segmentLengthFrames = 0;
     int64_t totalFrames = 0;

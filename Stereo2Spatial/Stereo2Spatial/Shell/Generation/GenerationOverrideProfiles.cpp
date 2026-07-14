@@ -449,8 +449,8 @@ std::wstring_view GenerationOverrideProfileSourceLabel(
     bool const hasLastConfirmedOverrides) noexcept
 {
     return hasLastConfirmedOverrides
-               ? std::wstring_view{L"Last confirmed overrides"}
-               : std::wstring_view{L"Current Settings"};
+               ? std::wstring_view{L"Last used"}
+               : std::wstring_view{L"Default settings"};
 }
 
 ResolvedGenerationQueueOverrides ResolveGenerationQueueOverrides(

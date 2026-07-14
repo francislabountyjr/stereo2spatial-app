@@ -280,7 +280,7 @@ TEST_METHOD(HistoryPersistsInferenceSettingsForCompletedJobs)
     auto const history = LoadGenerationJobHistory(stateRoot.wstring());
     Assert::AreEqual(1, static_cast<int>(history.size()));
     Assert::AreEqual(
-        L"Sampler: UniPC | Steps: 27 | Window-major | Seed: 4242 | Mix style: Wide studio",
+        L"Sampler: UniPC | Steps: 27 | Section by section | Variation seed: 4242 | Sound style: Wide studio",
         history.front().inferenceSummary.c_str());
     Assert::IsTrue(history.front().mixStyle.has_value());
     Assert::IsTrue(*history.front().mixStyle == std::vector<float>({0.1F, 0.4F, 0.9F}));

@@ -174,7 +174,7 @@ RunAsyncAction(
             ::Stereo2Spatial::BindShellGenerationAssetOperationState(state));
     });
 
-Assert::AreEqual(L"Select a validated model bundle before loading it.", actionSummary.c_str());
+Assert::AreEqual(L"Select a ready model before loading it.", actionSummary.c_str());
 Assert::IsFalse(executeCalled);
 Assert::IsFalse(state.modelResidencyOperationInFlight);
 } // namespace Stereo2Spatial::Tests
@@ -274,13 +274,13 @@ TEST_METHOD(ExecuteDownloadRecommendedModelCommandReportsProgressAndPersistsSele
     {
         Assert::IsTrue(state.downloadRecommendedModelInFlight);
         Assert::AreEqual(
-            L"Inspecting the recommended model repository...",
+            L"Preparing the download...",
             state.recommendedModelDownloadSummary.c_str());
         Assert::AreEqual(1, generationRaiseCount);
         Assert::IsFalse(cancellationCallback && cancellationCallback());
         progressCallback(::Stereo2Spatial::HuggingFaceDownloadProgress{
-            .headline = L"Downloading weights",
-            .detail = L"Downloading model.safetensors",
+            .headline = L"Downloading model",
+            .detail = L"Downloading model files...",
             .completedFileCount = 1,
             .totalFileCount = 2,
         });
@@ -298,10 +298,10 @@ TEST_METHOD(ExecuteDownloadRecommendedModelCommandReportsProgressAndPersistsSele
                 ::Stereo2Spatial::BindShellGenerationAssetOperationState(state));
         });
 
-    Assert::AreEqual(L"Downloading model.safetensors (1/2 files)", progressSummary.c_str());
+    Assert::AreEqual(L"Downloading model files... (1 of 2)", progressSummary.c_str());
     Assert::AreEqual(L"C:\\managed-models\\recommended", persistedModelPath.c_str());
     Assert::AreEqual(L"Downloaded model.", refreshSummary.c_str());
-    Assert::AreEqual(L"Model downloaded and validated.", state.recommendedModelDownloadSummary.c_str());
+    Assert::AreEqual(L"The model is ready to use.", state.recommendedModelDownloadSummary.c_str());
     Assert::AreEqual(1, ensureModelInventoryLoadedCount);
     Assert::AreEqual(2, generationRaiseCount);
     Assert::IsFalse(state.downloadRecommendedModelInFlight);
@@ -433,7 +433,7 @@ TEST_METHOD(ExecuteDownloadRecommendedModelCommandMarksBusyBeforeBackgroundWorkS
         });
 
     Assert::AreEqual(
-        L"Inspecting the recommended model repository...",
+        L"Preparing the download...",
         summaryObservedByDownload.c_str());
     Assert::IsFalse(state.downloadRecommendedModelInFlight);
 }

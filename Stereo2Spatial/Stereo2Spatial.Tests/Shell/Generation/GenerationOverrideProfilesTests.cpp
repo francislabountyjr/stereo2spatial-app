@@ -205,7 +205,7 @@ auto initial = ResolveInitialGenerationOverrideProfile(state, settings);
 Assert::AreEqual(L"heun", initial.solverId.c_str());
 Assert::AreEqual(int64_t{24}, initial.solverSteps);
 Assert::AreEqual(
-    L"Current Settings",
+    L"Default settings",
     GenerationOverrideProfileSourceLabel(false).data());
 
 auto lastCustom = MakeProfile(L" Last used ", L"not-a-solver", 999, L"custom");
@@ -221,7 +221,7 @@ Assert::AreEqual(L"custom", initial.mixStyleModeId.c_str());
 Assert::AreEqual(0.0, initial.canonicalMixStyleValues[0], 0.0001);
 Assert::AreEqual(1.0, initial.canonicalMixStyleValues[1], 0.0001);
 Assert::AreEqual(
-    L"Last confirmed overrides",
+    L"Last used",
     GenerationOverrideProfileSourceLabel(true).data());
 } // namespace Stereo2Spatial::Tests
 

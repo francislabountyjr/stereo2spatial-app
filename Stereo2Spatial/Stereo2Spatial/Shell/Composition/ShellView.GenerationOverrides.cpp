@@ -164,7 +164,7 @@ IAsyncAction ShellView::QueueWithGenerationOverridesAsync(
             !::Stereo2Spatial::IsValidatedModelBundleStatus(selectedModelDetails->status))
         {
             m_generationOverrideDialogInFlight = false;
-            UpdateActionSummary(L"Select a validated model bundle before choosing generation settings.");
+            UpdateActionSummary(L"Select a ready model before choosing generation settings.");
             co_return;
         }
 

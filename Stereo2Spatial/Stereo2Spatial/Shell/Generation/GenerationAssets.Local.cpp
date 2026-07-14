@@ -291,7 +291,7 @@ ShellModelResidencyExecutionResult ExecuteModelResidencyTransition(
                                      PathTokensEqual(state.selectedModelPath, state.loadedRuntimeModelPath);
     if (!selectedModelLoaded && (!selectedModel || !IsValidatedModelBundleStatus(selectedModel->status)))
     {
-        result.errorSummary = L"Select a validated model bundle before loading it.";
+        result.errorSummary = L"Select a ready model before loading it.";
         return result;
     }
 

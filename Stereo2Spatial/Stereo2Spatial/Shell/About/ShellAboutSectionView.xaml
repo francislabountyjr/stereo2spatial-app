@@ -138,9 +138,9 @@
                             x:Name="AboutHuggingFaceRepoButton"
                             automation:AutomationProperties.AutomationId="AboutHuggingFaceRepoButton"
                             Click="OnOpenExternalLinkClick"
-                            Content="V1 Model on Hugging Face"
+                            Content="V2 Model on Hugging Face"
                             Padding="16,10"
-                            Tag="huggingface_v1" />
+                            Tag="huggingface_v2" />
                         <Button
                             Grid.Row="1"
                             Grid.Column="1"

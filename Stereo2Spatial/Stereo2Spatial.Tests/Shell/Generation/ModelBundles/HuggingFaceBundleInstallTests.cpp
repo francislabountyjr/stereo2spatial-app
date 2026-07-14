@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 
 #include "Shell/Generation/ModelBundles/HuggingFaceBundleInstall.h"
+#include "Shell/Generation/ModelBundles/HuggingFaceBundleInstall.Internal.h"
 #include "Shell/Generation/ModelBundles/ModelBundleValidation.h"
 
 #include <CppUnitTest.h>
@@ -13,6 +14,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <type_traits>
@@ -25,6 +27,32 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 namespace
 {
 namespace fs = std::filesystem;
+
+fs::path CurrentTestModuleDirectory()
+{
+    HMODULE moduleHandle = nullptr;
+    if (!::GetModuleHandleExW(
+            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+            reinterpret_cast<LPCWSTR>(&CurrentTestModuleDirectory),
+            &moduleHandle) ||
+        moduleHandle == nullptr)
+    {
+        throw std::runtime_error("Failed to resolve the test module path.");
+    }
+
+    std::wstring modulePath(32768, L'\0');
+    auto const length = ::GetModuleFileNameW(
+        moduleHandle,
+        modulePath.data(),
+        static_cast<DWORD>(modulePath.size()));
+    if (length == 0 || length >= modulePath.size())
+    {
+        throw std::runtime_error("Failed to read the test module path.");
+    }
+
+    modulePath.resize(length);
+    return fs::path(modulePath).parent_path();
+}
 
 std::string ReadUtf8File(fs::path const& path)
 {
@@ -253,7 +281,7 @@ TEST_CLASS(HuggingFaceBundleInstallTests){
                                                                                                                                             BEGIN_TEST_METHOD_ATTRIBUTE(HuggingFaceRepositoryIdNormalizesIdsAndRepositoryUrls)
                                                                                                                                                 TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                                                                                                     END_TEST_METHOD_ATTRIBUTE()
-                                                                                                                                                        BEGIN_TEST_METHOD_ATTRIBUTE(ApprovedHuggingFaceModelCatalogExposesV1AndUnavailableV2)
+                                                                                                                                                        BEGIN_TEST_METHOD_ATTRIBUTE(ApprovedHuggingFaceModelCatalogExposesAvailableV1AndV2)
                                                                                                                                                             TEST_METHOD_ATTRIBUTE(L"TestCategory", L"CI")
                                                                                                                                                                 END_TEST_METHOD_ATTRIBUTE()
                                                                                                                                                                     BEGIN_TEST_METHOD_ATTRIBUTE(ApprovedHuggingFaceModelCatalogSupportsDataOnlyV2Enablement)
@@ -326,10 +354,10 @@ TEST_METHOD(HuggingFaceRepositoryIdNormalizesIdsAndRepositoryUrls)
                                                 { (void)Stereo2Spatial::NormalizeHuggingFaceRepositoryId(L"model-only"); });
 }
 
-TEST_METHOD(ApprovedHuggingFaceModelCatalogExposesV1AndUnavailableV2)
+TEST_METHOD(ApprovedHuggingFaceModelCatalogExposesAvailableV1AndV2)
 {
     auto const& catalog = Stereo2Spatial::GetApprovedHuggingFaceModelCatalog();
-    Assert::AreEqual(L"stereo2spatial-v1", catalog.recommendedModelId.c_str());
+    Assert::AreEqual(L"stereo2spatial-v2", catalog.recommendedModelId.c_str());
     Assert::AreEqual(2, static_cast<int>(catalog.models.size()));
 
     auto const* v1 = Stereo2Spatial::FindApprovedHuggingFaceModelCatalogEntry(
@@ -347,29 +375,59 @@ TEST_METHOD(ApprovedHuggingFaceModelCatalogExposesV1AndUnavailableV2)
         catalog,
         L"stereo2spatial-v2");
     Assert::IsNotNull(v2);
-    Assert::IsFalse(v2->available);
+    Assert::IsTrue(v2->available);
     Assert::AreEqual(L"Stereo2Spatial V2", v2->displayName.c_str());
     Assert::AreEqual(L"waveform", v2->architecture.c_str());
     Assert::AreEqual(L"direct_binaural", v2->outputKind.c_str());
-    Assert::IsTrue(v2->bundlePolicy.repoId.empty());
-    Assert::IsTrue(v2->bundlePolicy.files.empty());
+    Assert::AreEqual(
+        L"francislabounty/stereo2spatial-v2-binaural",
+        v2->bundlePolicy.repoId.c_str());
+    Assert::AreEqual(
+        L"3abccfcac141c1effd3e260e43cd8814ae864efc",
+        v2->bundlePolicy.requestedRevision.c_str());
+    Assert::AreEqual(
+        v2->bundlePolicy.requestedRevision.c_str(),
+        v2->bundlePolicy.resolvedRevision.c_str());
+    Assert::AreEqual(5, static_cast<int>(v2->bundlePolicy.files.size()));
+
+    struct ExpectedFile
+    {
+        std::wstring sha256;
+        uint64_t sizeBytes;
+    };
+    std::unordered_map<std::wstring, ExpectedFile> const expectedV2Files{
+        {L".gitattributes", {L"11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361", 1519}},
+        {L"LICENSE", {L"6840be776f09c31125bef61d9b6263f7627a2514f7d76aabdd61d98de0b2ccdf", 11346}},
+        {L"README.md", {L"3d094d58ca5d89018d1d69cc0b075b32c2110c2d76515d75b3e941f3982b244a", 5289}},
+        {L"config.json", {L"0425d2b7cc406d96594f798e3bef6b6ff9a452072ce9da852491d33b40c47b72", 1892}},
+        {L"model.safetensors", {L"e99c0720aeb0bad33d94fc0ab86412c8d488a7dfcfd9159a0b94bf1272583dcc", 1138461512}},
+    };
+    for (auto const& file : v2->bundlePolicy.files)
+    {
+        auto const expected = expectedV2Files.find(file.relativePath);
+        Assert::IsTrue(
+            expected != expectedV2Files.end(),
+            L"V2 policy contained an unexpected file path.");
+        Assert::AreEqual(expected->second.sha256.c_str(), file.sha256.c_str());
+        Assert::IsTrue(expected->second.sizeBytes == file.sizeBytes);
+    }
 
     auto const& selectedV1 = Stereo2Spatial::SelectAvailableHuggingFaceModelCatalogEntry(
         catalog,
         L"stereo2spatial-v1");
     Assert::IsTrue(v1 == &selectedV1);
-    Assert::ExpectException<std::runtime_error>([&]()
-                                                { (void)Stereo2Spatial::SelectAvailableHuggingFaceModelCatalogEntry(
-                                                      catalog,
-                                                      L"stereo2spatial-v2"); });
+    auto const& selectedV2 = Stereo2Spatial::SelectAvailableHuggingFaceModelCatalogEntry(
+        catalog,
+        L"stereo2spatial-v2");
+    Assert::IsTrue(v2 == &selectedV2);
     Assert::ExpectException<std::runtime_error>([&]()
                                                 { (void)Stereo2Spatial::SelectAvailableHuggingFaceModelCatalogEntry(
                                                       catalog,
                                                       L"missing-model"); });
 
     auto const& compatibilityPolicy = Stereo2Spatial::GetRecommendedHuggingFaceBundlePolicy();
-    Assert::AreEqual(v1->bundlePolicy.repoId.c_str(), compatibilityPolicy.repoId.c_str());
-    Assert::AreEqual(v1->bundlePolicy.resolvedRevision.c_str(), compatibilityPolicy.resolvedRevision.c_str());
+    Assert::AreEqual(v2->bundlePolicy.repoId.c_str(), compatibilityPolicy.repoId.c_str());
+    Assert::AreEqual(v2->bundlePolicy.resolvedRevision.c_str(), compatibilityPolicy.resolvedRevision.c_str());
 }
 
 TEST_METHOD(ApprovedHuggingFaceModelCatalogSupportsDataOnlyV2Enablement)
@@ -555,19 +613,18 @@ TEST_METHOD(PrepareDownloadedHuggingFaceBundleForInstallRejectsDuplicateAndColli
 TEST_METHOD(RecommendedHuggingFaceBundlePolicyPinsImmutableRevisionAndDigests)
 {
     auto const& policy = Stereo2Spatial::GetRecommendedHuggingFaceBundlePolicy();
-    Assert::AreEqual(L"francislabounty/stereo2spatial-v1", policy.repoId.c_str());
+    Assert::AreEqual(L"francislabounty/stereo2spatial-v2-binaural", policy.repoId.c_str());
     Assert::IsFalse(policy.requestedRevision.empty());
     Assert::AreEqual(policy.requestedRevision.c_str(), policy.resolvedRevision.c_str());
     Assert::IsTrue(policy.requestedRevision.find(L"main") == std::wstring::npos);
-    Assert::AreEqual(6, static_cast<int>(policy.files.size()));
+    Assert::AreEqual(5, static_cast<int>(policy.files.size()));
 
     std::unordered_map<std::wstring, std::wstring> expectedDigestsByPath{
-        {L".gitattributes", L"3b6300daf8b8718a49de01999b869da4f38d6bbc7cc7202c1ef2a65a79398d7b"},
-        {L"README.md", L"5f8096a385603eef12ace3c82656d4c0b77bf0b5cf31b27f7bfcaec78ccc87bb"},
-        {L"config.json", L"47acf06d7e8be6d7f771693cd861c8fca21fa33b01b31a3c3332fb1566a7ea32"},
-        {L"model.safetensors", L"2bed64c792059092186c07fc82c3753e22e7f17624cb013a7a80d2b15c9b6ad2"},
-        {L"vae/ear_vae_v2.json", L"7797e3d5e7560487690987a0a52e3b2c715ba44dad6caca61ff8d920b93b8ba8"},
-        {L"vae/ear_vae_v2_48k.pyt", L"cc53f3f043aaae01307ffe1439b3a1c9d9e019652e6c13e089cd18d6037c2d3f"},
+        {L".gitattributes", L"11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"},
+        {L"LICENSE", L"6840be776f09c31125bef61d9b6263f7627a2514f7d76aabdd61d98de0b2ccdf"},
+        {L"README.md", L"3d094d58ca5d89018d1d69cc0b075b32c2110c2d76515d75b3e941f3982b244a"},
+        {L"config.json", L"0425d2b7cc406d96594f798e3bef6b6ff9a452072ce9da852491d33b40c47b72"},
+        {L"model.safetensors", L"e99c0720aeb0bad33d94fc0ab86412c8d488a7dfcfd9159a0b94bf1272583dcc"},
     };
 
     for (auto const& file : policy.files)
@@ -584,6 +641,26 @@ TEST_METHOD(RecommendedHuggingFaceBundlePolicyPinsImmutableRevisionAndDigests)
             expectedDigest->second.c_str(),
             file.sha256.c_str(),
             L"Recommended policy digests must match the approved SHA-256 allowlist for the pinned revision.");
+    }
+
+    auto const compatibilityPolicy =
+        Stereo2Spatial::Detail::HuggingFaceBundleInstall::LoadApprovedBundlePolicyFromFile(
+            CurrentTestModuleDirectory() /
+            L"ReleasePolicy" /
+            L"RecommendedHuggingFaceBundlePolicy.json");
+    Assert::AreEqual(policy.repoId.c_str(), compatibilityPolicy.repoId.c_str());
+    Assert::AreEqual(policy.requestedRevision.c_str(), compatibilityPolicy.requestedRevision.c_str());
+    Assert::AreEqual(policy.resolvedRevision.c_str(), compatibilityPolicy.resolvedRevision.c_str());
+    Assert::IsTrue(policy.files.size() == compatibilityPolicy.files.size());
+    for (size_t index = 0; index < policy.files.size(); ++index)
+    {
+        Assert::AreEqual(
+            policy.files[index].relativePath.c_str(),
+            compatibilityPolicy.files[index].relativePath.c_str());
+        Assert::AreEqual(
+            policy.files[index].sha256.c_str(),
+            compatibilityPolicy.files[index].sha256.c_str());
+        Assert::IsTrue(policy.files[index].sizeBytes == compatibilityPolicy.files[index].sizeBytes);
     }
 }
 

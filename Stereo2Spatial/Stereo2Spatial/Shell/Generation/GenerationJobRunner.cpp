@@ -68,19 +68,15 @@ GenerationJobExecutionUpdate ExecutePreparedGenerationJob(
     GenerationJobExecutionUpdate update;
     if (result.noOp)
     {
-        update.statusDetail = L"Skipped generation because the requested output files already existed.";
+        update.statusDetail = L"The requested audio was already available.";
     }
     else if (result.spatialArtifactReused)
     {
-        update.statusDetail =
-            L"Reused the existing 7.1.4 file on " + ToWide(result.canonicalDevice) +
-            L" and only ran the missing binaural step.";
+        update.statusDetail = L"Used the existing surround audio and created the missing headphone audio.";
     }
     else
     {
-        update.statusDetail =
-            L"Completed generation on " + ToWide(result.canonicalDevice) +
-            L" and saved output files.";
+        update.statusDetail = L"Your audio is ready.";
     }
     update.spatialArtifactPath = result.spatialArtifactPath.native();
     update.binauralArtifactPath =
